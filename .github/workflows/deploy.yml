@@ -23,8 +23,13 @@ jobs:
       - name: Deploy to VPS
         run: |
           ssh -o StrictHostKeyChecking=no ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} -p ${{ secrets.VPS_PORT }} << 'EOF'
-            cd /var/www/studyappbackend
-            git pull origin main
+            cd /var/www
+            if [ ! -d "studyappbackend/.git" ]; then
+              git clone git@github.com:CustomStudy/studyappbackend.git
+            fi
+            cd studyappbackend
+            git fetch origin main
+            git reset --hard origin/main
             npm install --production
             pm2 restart customstudy || pm2 start server.js --name customstudy
           EOF
