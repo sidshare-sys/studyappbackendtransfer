@@ -30,6 +30,6 @@ jobs:
             cd studyappbackend
             git fetch origin main
             git reset --hard origin/main
-            npm install --production
+            npm install --legacy-peer-deps --production
             pm2 restart customstudy || pm2 start server.js --name customstudy
           EOF
