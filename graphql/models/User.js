@@ -51,6 +51,9 @@ const User = sequelize.define("User", {
     type: DataTypes.STRING, 
     allowNull: false,
   },
+    otp: DataTypes.STRING, 
+  isVerified: { type: DataTypes.BOOLEAN, defaultValue: false }
+
 }, {
   timestamps: true, 
 });
