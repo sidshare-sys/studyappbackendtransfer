@@ -1,4 +1,4 @@
-const { GraphQLString } = require("graphql");
+const { GraphQLString, GraphQLInt } = require("graphql");
 const Country = require("../models/Country");
 const CountryType = require("../types/CountryType");
 
