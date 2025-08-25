@@ -31,5 +31,6 @@ jobs:
             git fetch origin main
             git reset --hard origin/main
             npm install --legacy-peer-deps --production
+            npx sequelize-cli db:migrate --env production
             pm2 restart customstudy || pm2 start server.js --name customstudy
           EOF

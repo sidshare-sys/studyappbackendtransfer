@@ -1,15 +1,15 @@
 {
   "development": {
-    "username": "customstudyuser",
-    "password": "CustomStudy@123!",
-    "database": "customstudyapp",
+    "username": "root",
+    "password": null,
+    "database": "customstudy",
     "host": "127.0.0.1",
     "dialect": "mysql"
   },
   "test": {
-    "username": "customstudyuser",
-    "password": "CustomStudy@123!",
-    "database": "customstudyapp",
+    "username": "root",
+    "password": null,
+    "database": "customstudy",
     "host": "127.0.0.1",
     "dialect": "mysql"
   },

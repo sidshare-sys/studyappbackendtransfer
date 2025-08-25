@@ -1,6 +1,7 @@
 const { GraphQLSchema, GraphQLObjectType } = require("graphql");
 const { Register, Login, VerifyOtp } = require("./mutations/AuthMutation");
 const { AdminLogin } = require("./mutations/AdminMutation");
+const { AddCountry } = require("./mutations/CountryMutation");
 const { verify } = require("jsonwebtoken");
 
 const Mutation = new GraphQLObjectType({
@@ -10,6 +11,7 @@ const Mutation = new GraphQLObjectType({
     login: Login,
     adminLogin: AdminLogin,
     verifyotp: VerifyOtp,
+    addCountry: AddCountry,
   },
 });
 

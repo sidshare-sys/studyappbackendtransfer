@@ -10,6 +10,7 @@
 //   .catch(err => console.error("❌ DB Error:", err));
 
 // module.exports = sequelize;
+
 require("dotenv").config(); // Add this line to load .env variables
 const { Sequelize } = require("sequelize");
 
