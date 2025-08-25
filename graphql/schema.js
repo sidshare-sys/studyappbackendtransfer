@@ -6,7 +6,7 @@ const {
 } = require("graphql");
 const { Register, Login, VerifyOtp } = require("./mutations/AuthMutation");
 const { AdminLogin } = require("./mutations/AdminMutation");
-const { AddCountry, DeleteCountry } = require("./mutations/CountryMutation");
+const { AddCountry, DeleteCountry, UpdateCountry } = require("./mutations/CountryMutation");
 const CountryType = require("./types/CountryType");
 const Country = require("./models/Country");
 const { verify } = require("jsonwebtoken");
@@ -20,6 +20,7 @@ const Mutation = new GraphQLObjectType({
     verifyotp: VerifyOtp,
     addCountry: AddCountry,
     deleteCountry: DeleteCountry,
+    updateCountry: UpdateCountry,
     
   },
 });

@@ -31,4 +31,21 @@ const DeleteCountry = {
   },
 };
 
-module.exports = { AddCountry, DeleteCountry };
+const UpdateCountry = {
+  type: CountryType,
+  args: {
+    id: { type: GraphQLInt },
+    name: { type: GraphQLString },
+    code: { type: GraphQLString },
+  },
+  async resolve(_, { id, name, code }) {
+    const country = await Country.findByPk(id);
+    if (!country) throw new Error("Country not found");
+    if (name !== undefined) country.name = name;
+    if (code !== undefined) country.code = code;
+    await country.save();
+    return country;
+  },
+};
+
+module.exports = { AddCountry, DeleteCountry, UpdateCountry };
