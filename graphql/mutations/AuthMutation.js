@@ -1,4 +1,4 @@
-const { GraphQLString, GraphQLNonNull } = require("graphql");
+const { GraphQLString, GraphQLNonNull ,GraphQLInt,GraphQLObjectType,GraphQLBoolean} = require("graphql");
 const UserType = require("../types/UserType");
 const MessageType = require("../types/MessageType");
 const User = require("../models/User");
@@ -12,74 +12,58 @@ const { sendEmailOtp } = require("../../utils/otp");
 const Register = {
   type: MessageType,
   args: {
-    fullname: { type: GraphQLString },
-    email: { type: GraphQLString },
-    mobile: { type: GraphQLString },
-    password: { type: GraphQLString },
-    dob: { type: GraphQLString },
-    gender: { type: GraphQLString },
-    class: { type: GraphQLString },
-    Country: { type: GraphQLString },
+    fullname: { type: GraphQLString, description: "Full name of the user" },
+email: { type: GraphQLString, description: "Valid email address (example: user@example.com)" },
+mobile: { type: GraphQLString, description: "Mobile number (example: 9876543210)" },
+password: { type: GraphQLString, description: "Password (will be hashed after verification)" },
+dob: { type: GraphQLString, description: "Date of Birth in format DD-MM-YYYY" },
+gender: { type: GraphQLString, description: "Gender: male | female | other" },
+class: { type: GraphQLString, description: "Class of student (1 to 10)" },
+country: { type: GraphQLString, description: "Country name (default: India)" },
+
   },
-  async resolve(
-    _,
-    {
-      fullname,
-      email,
-      mobile,
-      password,
-      dob,
-      gender,
-      class: userClass,
-      Country,
-    }
-  ) {
-    if (
-      !fullname ||
-      !email ||
-      !mobile ||
-      !password ||
-      !dob ||
-      !gender ||
-      !userClass
-    ) {
-      return { message: "All fields are required" };
+  async resolve(_, { fullname, email, mobile, password, dob, gender, class: userClass, country }) {
+    if (!fullname || !email || !mobile || !password || !dob || !gender || !userClass) {
+      return { success: false, message: "All fields are required" };
     }
 
     const existingUser = await User.findOne({ where: { mobile } });
     if (existingUser) {
-      return { message: "Mobile already registered", mobile };
+      return { success: false, message: "Mobile already registered" };
     }
 
-    const emailOtp = Math.floor(100000 + Math.random() * 900000).toString();
-    const mobileOtp = Math.floor(100000 + Math.random() * 900000).toString();
-    await PendingUser.destroy({
-      where: { email, mobile },
-    });
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
 
-    // save in temp table
-    await PendingUser.create({
+    await User.create({
       fullname,
       email,
       mobile,
-      password,
+      password, // hash after OTP verified
       dob,
       gender,
       class: userClass,
-      emailOtp,
-      mobileOtp,
+      country,
+      otp,
       isVerified: false,
-      Country,
     });
 
-    await sendEmailOtp(email, emailOtp);
-    // await sendSmsOtp(mobile, mobileOtp);
+    await sendEmailOtp(email, otp);
+    // await sendSmsOtp(mobile, otp);
 
-    return { message: "OTP sent to your email and mobile" };
+    return { success: true, message: "OTP sent to your email and mobile" };
   },
 };
+
 const Login = {
-  type: GraphQLString,
+  type: new GraphQLObjectType({
+    name: "LoginResponse",
+    fields: {
+      success: { type: GraphQLBoolean },
+      message: { type: GraphQLString },
+      token: { type: GraphQLString },
+      isVerified: { type: GraphQLBoolean },
+    },
+  }),
   args: {
     email: { type: GraphQLString },
     mobile: { type: GraphQLString },
@@ -87,47 +71,60 @@ const Login = {
   },
   async resolve(_, { email, mobile, password }) {
     const user = await User.findOne({ where: email ? { email } : { mobile } });
-    if (!user) throw new Error("User not found");
+    if (!user) return { success: false, message: "User not found", isVerified: false };
 
     const isValid = await comparePassword(password, user.password);
-    if (!isValid) throw new Error("Invalid credentials");
+    if (!isValid) return { success: false, message: "Invalid credentials", isVerified: false };
 
-    return generateToken(user);
+    // if user not verified → resend OTP automatically
+    if (!user.isVerified) {
+      const otp = Math.floor(100000 + Math.random() * 900000).toString();
+      user.otp = otp;
+      await user.save();
+
+      await sendEmailOtp(user.email, otp);
+      // await sendSmsOtp(user.mobile, otp);
+
+      return {
+        success: false,
+        message: "Account not verified. OTP resent to email and mobile.",
+        isVerified: false,
+      };
+    }
+
+    // if verified → allow login
+    const token = generateToken(user);
+    return { success: true, message: "Login successful", token:token, isVerified: true };
   },
 };
 
+
 const VerifyOtp = {
-  type: UserType,
+  type: MessageType,
   args: {
     email: { type: new GraphQLNonNull(GraphQLString) },
     mobile: { type: new GraphQLNonNull(GraphQLString) },
-    emailOtp: { type: new GraphQLNonNull(GraphQLString) },
-    mobileOtp: { type: new GraphQLNonNull(GraphQLString) },
+    otp: { type: new GraphQLNonNull(GraphQLString) },
   },
-  async resolve(_, { email, mobile, emailOtp, mobileOtp }) {
-    const pending = await PendingUser.findOne({ where: { email, mobile } });
-    if (!pending) throw new Error("No pending registration found");
+  async resolve(_, { email, mobile, otp }) {
+    const user = await User.findOne({ where: { email, mobile } });
+    if (!user) return { success: false, message: "User not found" };
 
-    if (pending.emailOtp !== emailOtp) {
-      throw new Error("Invalid OTPs");
+    if (user.isVerified) {
+      return { success: true, message: "User already verified" };
     }
 
-    const hashed = await hashPassword(pending.password);
+    if (user.otp !== otp) {
+      return { success: false, message: "Invalid OTP" };
+    }
 
-    const user = await User.create({
-      fullname: pending.fullname,
-      email: pending.email,
-      mobile: pending.mobile,
-      password: hashed,
-      dob: pending.dob,
-      gender: pending.gender,
-      class: pending.class,
-    });
+  
+    user.password = await hashPassword(user.password);
+    user.isVerified = true;
+    user.otp = null; 
+    await user.save();
 
-    await pending.destroy();
-
-    return user;
+    return { success: true, message: "User verified successfully" };
   },
 };
-
 module.exports = { Register, Login, VerifyOtp };
