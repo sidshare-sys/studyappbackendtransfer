@@ -18,4 +18,17 @@ const AddCountry = {
   },
 };
 
-module.exports = { AddCountry };
+const DeleteCountry = {
+  type: GraphQLString, // Return a message
+  args: {
+    id: { type: GraphQLInt },
+  },
+  async resolve(_, { id }) {
+    const country = await Country.findByPk(id);
+    if (!country) throw new Error("Country not found");
+    await country.destroy();
+    return "Country deleted successfully";
+  },
+};
+
+module.exports = { AddCountry, DeleteCountry };
