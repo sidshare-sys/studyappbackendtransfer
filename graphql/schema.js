@@ -1,4 +1,9 @@
-const { GraphQLSchema, GraphQLObjectType } = require("graphql");
+const {
+  GraphQLSchema,
+  GraphQLObjectType,
+  GraphQLList,
+  GraphQLString,
+} = require("graphql");
 const { Register, Login, VerifyOtp } = require("./mutations/AuthMutation");
 const { AdminLogin } = require("./mutations/AdminMutation");
 const { AddCountry } = require("./mutations/CountryMutation");
@@ -21,11 +26,11 @@ const RootQuery = new GraphQLObjectType({
   name: "Query",
   fields: {
     hello: {
-      type: require("graphql").GraphQLString,
+      type: GraphQLString,
       resolve: () => "Hello GraphQL!",
     },
     countries: {
-      type: require("graphql").GraphQLList(CountryType),
+      type: new GraphQLList(CountryType),
       resolve: async () => {
         return await Country.findAll();
       },
