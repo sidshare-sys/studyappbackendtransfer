@@ -1,5 +1,5 @@
 const { GraphQLString } = require("graphql");
-const Admin = require("../models/Admin");
+const {Admin} = require("../models");
 const { comparePassword, generateToken } = require("../../utils/auth");
 const AdminType = require("../types/AdminType");
 

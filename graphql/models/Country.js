@@ -1,16 +1,24 @@
-const { DataTypes } = require("sequelize");
-const sequelize = require("./index");
+const { Model } = require("sequelize");
 
-const Country = sequelize.define("Country", {
-  name: {
-    type: DataTypes.STRING,
-    allowNull: false,
-  },
-  code: {
-    type: DataTypes.STRING(2),
-    allowNull: false,
-    unique: true,
-  },
-});
+module.exports = (sequelize, DataTypes) => {
+  class Country extends Model {
+    static associate(models) {
 
-module.exports = Country;
+    }
+  }
+
+  Country.init(
+    {
+      name: { type: DataTypes.STRING, allowNull: false },
+      code: { type: DataTypes.STRING(2), allowNull: false, unique: true },
+    },
+    {
+      sequelize,
+      modelName: "Country",
+      tableName: "Countries",
+      timestamps: true,
+    }
+  );
+
+  return Country;
+};
