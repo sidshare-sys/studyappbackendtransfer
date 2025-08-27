@@ -1,12 +1,25 @@
-const { DataTypes } = require("sequelize");
-const sequelize = require("./index");
+const { Model } = require("sequelize");
 
-const Admin = sequelize.define("Admin", {
-  id: { type: DataTypes.INTEGER, autoIncrement: true, primaryKey: true },
-  username: { type: DataTypes.STRING, unique: true, allowNull: false },
-  password: { type: DataTypes.STRING, allowNull: false },
-}, {
-  timestamps: true,
-});
+module.exports = (sequelize, DataTypes) => {
+  class Admin extends Model {
+    static associate(models) {
+     
+    }
+  }
 
-module.exports = Admin;
+  Admin.init(
+    {
+      id: { type: DataTypes.INTEGER, autoIncrement: true, primaryKey: true },
+      username: { type: DataTypes.STRING, unique: true, allowNull: false },
+      password: { type: DataTypes.STRING, allowNull: false },
+    },
+    {
+      sequelize,
+      modelName: "Admin",
+      tableName: "Admins",
+      timestamps: true,
+    }
+  );
+
+  return Admin;
+};

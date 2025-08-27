@@ -4,7 +4,9 @@ const {
   GraphQLList,
   GraphQLString,
 } = require("graphql");
-const { Register, Login, VerifyOtp } = require("./mutations/AuthMutation");
+const { Register, Login, VerifyOtp,ForgotPassword,ResetPassword } = require("./mutations/AuthMutation");
+const{  CreateOrder, 
+  VerifyPayment }=require("./mutations/OrderMutation")
 const { AdminLogin } = require("./mutations/AdminMutation");
 const { AddCountry, DeleteCountry, UpdateCountry } = require("./mutations/CountryMutation");
 const CountryType = require("./types/CountryType");
@@ -21,7 +23,9 @@ const Mutation = new GraphQLObjectType({
     addCountry: AddCountry,
     deleteCountry: DeleteCountry,
     updateCountry: UpdateCountry,
-    
+      CreateOrder, 
+  VerifyPayment ,
+  ForgotPassword,ResetPassword
   },
 });
 

@@ -1,0 +1,92 @@
+const { GraphQLString, GraphQLInt, GraphQLObjectType, GraphQLNonNull } = require("graphql");
+const MessageType = require("../types/MessageType");
+const razorpay = require("../../utils/razorpay");
+const crypto = require("crypto");
+const { Payment } = require("../models"); 
+
+const CreateOrder = {
+  type: new GraphQLObjectType({
+    name: "OrderResponse",
+    fields: {
+      success: { type: GraphQLString },
+      orderId: { type: GraphQLString },
+      amount: { type: GraphQLInt },
+      currency: { type: GraphQLString },
+    },
+  }),
+  args: {
+    userId: { type: new GraphQLNonNull(GraphQLInt) }, 
+    amount: { type: new GraphQLNonNull(GraphQLInt) }, 
+    currency: { type: GraphQLString }, 
+    receipt: { type: GraphQLString }, 
+  },
+  async resolve(_, { userId, amount, currency = "INR", receipt = "receipt#1" }) {
+    try {
+      const options = {
+        amount,
+        currency,
+        receipt,
+      };
+      const order = await razorpay.orders.create(options);
+
+
+      await Payment.create({
+        userId,
+        orderId: order.id,
+        amount: order.amount,
+        currency: order.currency,
+        receipt: order.receipt,
+        status: "created", // default until payment is verified
+      });
+
+      return {
+        success: "true",
+        orderId: order.id,
+        amount: order.amount,
+        currency: order.currency,
+      };
+    } catch (error) {
+      console.error("Razorpay Order Error:", error);
+      return { success: "false", message: "Failed to create order" };
+    }
+  },
+};
+
+const VerifyPayment = {
+  type: MessageType,
+  args: {
+    orderId: { type: new GraphQLNonNull(GraphQLString) },
+    paymentId: { type: new GraphQLNonNull(GraphQLString) },
+    signature: { type: new GraphQLNonNull(GraphQLString) },
+  },
+  async resolve(_, { orderId, paymentId, signature }) {
+    const body = orderId + "|" + paymentId;
+    const expectedSignature = crypto
+      .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
+      .update(body.toString())
+      .digest("hex");
+
+    if (expectedSignature === signature) {
+    
+      await Payment.update(
+        { paymentId, signature, status: "paid" },
+        { where: { orderId } }
+      );
+
+      return { success: true, message: "Payment verified successfully" };
+    } else {
+      
+      await Payment.update(
+        { status: "failed" },
+        { where: { orderId } }
+      );
+
+      return { success: false, message: "Payment verification failed" };
+    }
+  },
+};
+
+module.exports = { 
+  CreateOrder, 
+  VerifyPayment 
+};

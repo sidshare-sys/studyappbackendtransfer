@@ -1,32 +1,25 @@
-// const { Sequelize } = require("sequelize");
+const Sequelize = require("sequelize");
+const sequelize = require("../../config/conection");
 
-// const sequelize = new Sequelize("customstudy", "root", "", {
-//   host: "localhost",
-//   dialect: "mysql",
-// });
+const Payment = require("./Payment")(sequelize, Sequelize.DataTypes);
+const Admin = require("./Admin")(sequelize, Sequelize.DataTypes);
+const Country = require("./Country")(sequelize, Sequelize.DataTypes);
+const User = require("./User")(sequelize, Sequelize.DataTypes);
 
-// sequelize.authenticate()
-//   .then(() => console.log("✅ DB Connected"))
-//   .catch(err => console.error("❌ DB Error:", err));
+const db = {
+  Payment,
+  Admin,
+  Country,
+  User,
+  sequelize,
+  Sequelize,
+};
 
-// module.exports = sequelize;
 
-require("dotenv").config(); // Add this line to load .env variables
-const { Sequelize } = require("sequelize");
-
-const sequelize = new Sequelize(
-  process.env.DB_NAME,
-  process.env.DB_USER,
-  process.env.DB_PASSWORD,
-  {
-    host: process.env.DB_HOST,
-    dialect: process.env.DB_DIALECT || "mysql",
+Object.keys(db).forEach((modelName) => {
+  if (db[modelName].associate) {
+    db[modelName].associate(db);
   }
-);
+});
 
-sequelize
-  .authenticate()
-  .then(() => console.log("✅ DB Connected"))
-  .catch((err) => console.error("❌ DB Error:", err));
-
-module.exports = sequelize;
+module.exports = db;

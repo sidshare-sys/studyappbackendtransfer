@@ -1,8 +1,8 @@
 const { GraphQLString, GraphQLNonNull ,GraphQLInt,GraphQLObjectType,GraphQLBoolean} = require("graphql");
 const UserType = require("../types/UserType");
 const MessageType = require("../types/MessageType");
-const User = require("../models/User");
-const PendingUser = require("../models/PendingUser");
+const {User} = require("../models");
+
 const {
   hashPassword,
   comparePassword,
@@ -14,7 +14,7 @@ const Register = {
   args: {
     fullname: { type: GraphQLString, description: "Full name of the user" },
 email: { type: GraphQLString, description: "Valid email address (example: user@example.com)" },
-mobile: { type: GraphQLString, description: "Mobile number (example: 9876543210)" },
+mobile: { type: GraphQLString, description: "Mobile number (example:  9876543210)" },
 password: { type: GraphQLString, description: "Password (will be hashed after verification)" },
 dob: { type: GraphQLString, description: "Date of Birth in format DD-MM-YYYY" },
 gender: { type: GraphQLString, description: "Gender: male | female | other" },
@@ -53,6 +53,52 @@ country: { type: GraphQLString, description: "Country name (default: India)" },
     return { success: true, message: "OTP sent to your email and mobile" };
   },
 };
+const ForgotPassword = {
+  type: MessageType,
+  args: {
+    email: { type: GraphQLString },
+    mobile: { type: GraphQLString },
+  },
+  async resolve(_, { email, mobile }) {
+    const user = await User.findOne({ where: email ? { email } : { mobile } });
+    if (!user) return { success: false, message: "User not found" };
+
+    // generate OTP
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    user.otp = otp;
+    await user.save();
+
+    // send OTP
+    await sendEmailOtp(user.email, otp);
+    // await sendSmsOtp(user.mobile, otp);
+
+    return { success: true, message: "OTP sent to your email/mobile" };
+  },
+};
+const ResetPassword = {
+  type: MessageType,
+  args: {
+    email: { type: GraphQLString },
+    mobile: { type: GraphQLString },
+    otp: { type: new GraphQLNonNull(GraphQLString) },
+    newPassword: { type: new GraphQLNonNull(GraphQLString) },
+  },
+  async resolve(_, { email, mobile, otp, newPassword }) {
+    const user = await User.findOne({ where: email ? { email } : { mobile } });
+    if (!user) return { success: false, message: "User not found" };
+
+    if (user.otp !== otp) {
+      return { success: false, message: "Invalid OTP" };
+    }
+
+    user.password = await hashPassword(newPassword);
+    user.otp = null;
+    await user.save();
+
+    return { success: true, message: "Password reset successful" };
+  },
+};
+
 
 const Login = {
   type: new GraphQLObjectType({
@@ -127,4 +173,4 @@ const VerifyOtp = {
     return { success: true, message: "User verified successfully" };
   },
 };
-module.exports = { Register, Login, VerifyOtp };
+module.exports = { Register, Login, VerifyOtp ,ForgotPassword,ResetPassword };

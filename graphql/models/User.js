@@ -1,61 +1,43 @@
-const { DataTypes } = require("sequelize");
-const sequelize = require("./index");
+const { Model } = require("sequelize");
 
-const User = sequelize.define("User", {
-  id: {
-    type: DataTypes.INTEGER,
-    autoIncrement: true,
-    primaryKey: true,
-  },
+module.exports = (sequelize, DataTypes) => {
+  class User extends Model {
+    static associate(models) {
+     
+      User.hasMany(models.Payment, { foreignKey: "userId" });
+      
+    }
+  }
 
-  fullname: {
-    type: DataTypes.STRING,
-    allowNull: false,
-  },
-
-  email: {
-    type: DataTypes.STRING,
-    unique: true,
-    allowNull: false, 
-    validate: {
-      isEmail: true, 
+  User.init(
+    {
+      fullname: { type: DataTypes.STRING, allowNull: false },
+      email: { 
+        type: DataTypes.STRING, 
+        unique: true, 
+        allowNull: false, 
+        validate: { isEmail: true } 
+      },
+      mobile: { 
+        type: DataTypes.STRING, 
+        unique: true, 
+        allowNull: false, 
+        validate: { isNumeric: true, len: [10, 15] } 
+      },
+      password: { type: DataTypes.STRING, allowNull: false },
+      dob: { type: DataTypes.DATEONLY, allowNull: false },
+      gender: { type: DataTypes.ENUM("male", "female", "other"), allowNull: false },
+      class: { type: DataTypes.STRING, allowNull: false },
+      otp: { type: DataTypes.STRING },
+      isVerified: { type: DataTypes.BOOLEAN, defaultValue: false },
     },
-  },
+    {
+      sequelize,
+      modelName: "User",
+      tableName: "users",
+      timestamps: true,
+    }
+  );
 
-  mobile: {
-    type: DataTypes.STRING,
-    unique: true,
-    allowNull: false,
-    validate: {
-      isNumeric: true, 
-      len: [10, 15],   
-    },
-  },
-
-  password: {
-    type: DataTypes.STRING,
-    allowNull: false,
-  },
-
-  dob: {
-    type: DataTypes.DATEONLY, 
-    allowNull: false,
-  },
-
-  gender: {
-    type: DataTypes.ENUM("male", "female", "other"),
-    allowNull: false,
-  },
-
-  class: {
-    type: DataTypes.STRING, 
-    allowNull: false,
-  },
-    otp: DataTypes.STRING, 
-  isVerified: { type: DataTypes.BOOLEAN, defaultValue: false }
-
-}, {
-  timestamps: true, 
-});
-
-module.exports = User;
+  return User;
+};
