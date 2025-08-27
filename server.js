@@ -12,7 +12,7 @@ async function startServer() {
   const app = express();
   app.use(cors());
   app.get("/test", (req, res) => {
-    res.json({ message: "Test endpoint working! test" });
+    res.json({ message: "Test endpoint test" });
   });
 
   const server = new ApolloServer({
