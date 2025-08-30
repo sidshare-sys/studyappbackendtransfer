@@ -186,7 +186,7 @@ const VerifyOtp = {
     user.otp = null; 
     await user.save();
 
-    return { success: true, message: "User verified successfully" };
+    return { success: true, message: "OTP  verified successfully" };
   },
 };
 module.exports = { Register, Login, VerifyOtp ,ForgotPassword,ResetPassword };
