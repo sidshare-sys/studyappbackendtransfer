@@ -20,7 +20,6 @@ module.exports = (sequelize, DataTypes) => {
       },
       mobile: { 
         type: DataTypes.STRING, 
-        unique: true, 
         allowNull: false, 
         validate: { isNumeric: true, len: [10, 15] } 
       },
