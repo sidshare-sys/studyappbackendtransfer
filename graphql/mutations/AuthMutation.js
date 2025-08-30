@@ -172,9 +172,7 @@ const VerifyOtp = {
       const user = await User.findOne({ where: { email } });
     if (!user) return { success: false, message: "User not found" };
 
-    if (user.isVerified) {
-      return { success: true, message: "User already verified" };
-    }
+
 
     if (user.otp !== otp) {
       return { success: false, message: "Invalid OTP" };
