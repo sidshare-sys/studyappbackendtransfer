@@ -125,7 +125,16 @@ const Login = {
      const user = await User.findOne({ where: { email } });
     if (!user) return { success: false, message: "User not found", isVerified: false, isExist: false  };
 
-    const isValid = await comparePassword(password, user.password);
+    let isValid = false;
+
+
+if (user.isVerified) {
+  isValid = await comparePassword(password, user.password);
+} else {
+
+  isValid = password === user.password;
+}
+
     if (!isValid) return { success: false, message: "Invalid credentials", isVerified: false,isExist: true  };
 
     // if user not verified → resend OTP automatically
