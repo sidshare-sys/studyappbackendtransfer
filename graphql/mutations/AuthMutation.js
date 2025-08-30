@@ -25,12 +25,12 @@ country: { type: GraphQLString, description: "Country name (default: India)" },
   },
   async resolve(_, { fullname, email, mobile, password, dob, gender, class: userClass, country }) {
     if (!fullname || !email || !mobile || !password || !dob || !gender || !userClass) {
-      return { success: false, message: "All fields are required" };
+      return { success: false, message: "All fields are required." };
     }
 
     const existingUser = await User.findOne({ where: { email } });
     if (existingUser) {
-      return { success: false, message: "Email already registered" };
+      return { success: false, message: "This email is already used. Try another one 📧." };
     }
     const formattedDob = moment(dob, "DD-MM-YYYY").format("YYYY-MM-DD");
 
@@ -54,7 +54,7 @@ country: { type: GraphQLString, description: "Country name (default: India)" },
 
     // await sendSmsOtp(mobile, otp);
 
-    return { success: true, message: "OTP sent to your email and mobile" };
+    return { success: true, message: "OTP sent to your email." };
   },
 };
 const ForgotPassword = {
@@ -66,7 +66,7 @@ const ForgotPassword = {
   async resolve(_, { email }) {
   
      const user = await User.findOne({ where: { email } });
-    if (!user) return { success: false, message: "User not found" };
+    if (!user) return { success: false, message: "User not found." };
 
     // generate OTP
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
@@ -77,7 +77,7 @@ const ForgotPassword = {
 await sendEmailOtp(email, otp, "forgotPassword");
     // await sendSmsOtp(user.mobile, otp);
 
-    return { success: true, message: "OTP sent to your email" };
+    return { success: true, message: "OTP sent to your email." };
   },
 };
 const ResetPassword = {
@@ -89,13 +89,13 @@ const ResetPassword = {
   async resolve(_, { email, newPassword }) {
      
     const user = await User.findOne({ where: { email } });
-    if (!user) return { success: false, message: "User not found" };
+    if (!user) return { success: false, message: "User not found." };
 
     
     user.password = await hashPassword(newPassword);
     await user.save();
 
-    return { success: true, message: "Password reset successful" };
+    return { success: true, message: "Password reset successfully." };
   },
 };
 
@@ -118,7 +118,7 @@ const Login = {
   async resolve(_, { email, password }) {
   
      const user = await User.findOne({ where: { email } });
-    if (!user) return { success: false, message: "User not found", isVerified: false, isExist: false  };
+    if (!user) return { success: false, message: "User not found.", isVerified: false, isExist: false  };
 
     let isValid = false;
 
@@ -130,7 +130,7 @@ if (user.isVerified) {
   isValid = password === user.password;
 }
 
-    if (!isValid) return { success: false, message: "Invalid credentials", isVerified: false,isExist: true  };
+    if (!isValid) return { success: false, message: "Invalid credentials.", isVerified: false,isExist: true  };
 
     // if user not verified → resend OTP automatically
     if (!user.isVerified) {
@@ -143,7 +143,7 @@ if (user.isVerified) {
 
       return {
         success: false,
-        message: "Account not verified. OTP resent to email",
+        message: "Account not verified. OTP resent to email.",
         isVerified: false,
         isExist: true 
       };
@@ -151,7 +151,7 @@ if (user.isVerified) {
 
     // if verified → allow login
     const token = generateToken(user);
-    return { success: true, message: "Login successful", token:token, isVerified: true,isExist: true  };
+    return { success: true, message: "Login successfully.", token:token, isVerified: true,isExist: true  };
   },
 };
 
@@ -164,10 +164,10 @@ const VerifyOtp = {
   },
   async resolve(_, { email, otp }) {
     const user = await User.findOne({ where: { email } });
-    if (!user) return { success: false, message: "User not found" };
+    if (!user) return { success: false, message: "User not found." };
 
     if (user.otp !== otp) {
-      return { success: false, message: "Invalid OTP" };
+      return { success: false, message: "Invalid OTP." };
     }
 
     if (!user.isVerified) {
@@ -177,17 +177,17 @@ const VerifyOtp = {
       user.otp = null;
      
       await user.save();
-      return { success: true, message: "User verified successfully" };
+      return { success: true, message: "User verified successfully." };
     }
 
     if (user.isVerified) {
       
       user.otp = null;
       await user.save();
-      return { success: true, message: "OTP verified for password reset" };
+      return { success: true, message: "OTP verified for password reset." };
     }
 
-    return { success: false, message: "Invalid OTP flow" };
+    return { success: false, message: "Invalid OTP flow." };
   },
 };
 
