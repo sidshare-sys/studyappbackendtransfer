@@ -113,6 +113,7 @@ const Login = {
       message: { type: GraphQLString },
       token: { type: GraphQLString },
       isVerified: { type: GraphQLBoolean },
+      isExist: { type: GraphQLBoolean }, 
     },
   }),
   args: {
@@ -122,10 +123,10 @@ const Login = {
   async resolve(_, { email, password }) {
   
      const user = await User.findOne({ where: { email } });
-    if (!user) return { success: false, message: "User not found", isVerified: false };
+    if (!user) return { success: false, message: "User not found", isVerified: false, isExist: false  };
 
     const isValid = await comparePassword(password, user.password);
-    if (!isValid) return { success: false, message: "Invalid credentials", isVerified: false };
+    if (!isValid) return { success: false, message: "Invalid credentials", isVerified: false,isExist: true  };
 
     // if user not verified → resend OTP automatically
     if (!user.isVerified) {
@@ -140,12 +141,13 @@ const Login = {
         success: false,
         message: "Account not verified. OTP resent to email",
         isVerified: false,
+        isExist: true 
       };
     }
 
     // if verified → allow login
     const token = generateToken(user);
-    return { success: true, message: "Login successful", token:token, isVerified: true };
+    return { success: true, message: "Login successful", token:token, isVerified: true,isExist: true  };
   },
 };
 
