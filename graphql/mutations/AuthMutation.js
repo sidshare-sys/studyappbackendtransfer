@@ -27,9 +27,9 @@ country: { type: GraphQLString, description: "Country name (default: India)" },
       return { success: false, message: "All fields are required" };
     }
 
-    const existingUser = await User.findOne({ where: { mobile } });
+    const existingUser = await User.findOne({ where: { email } });
     if (existingUser) {
-      return { success: false, message: "Mobile already registered" };
+      return { success: false, message: "Email already registered" };
     }
 
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
@@ -47,7 +47,8 @@ country: { type: GraphQLString, description: "Country name (default: India)" },
       isVerified: false,
     });
 
-    await sendEmailOtp(email, otp);
+    await sendEmailOtp(email, otp, "register");
+
     // await sendSmsOtp(mobile, otp);
 
     return { success: true, message: "OTP sent to your email and mobile" };
@@ -56,11 +57,12 @@ country: { type: GraphQLString, description: "Country name (default: India)" },
 const ForgotPassword = {
   type: MessageType,
   args: {
-    email: { type: GraphQLString },
-    mobile: { type: GraphQLString },
+    email: { type:new GraphQLNonNull(GraphQLString) },
+    
   },
-  async resolve(_, { email, mobile }) {
-    const user = await User.findOne({ where: email ? { email } : { mobile } });
+  async resolve(_, { email }) {
+  
+     const user = await User.findOne({ where: { email } });
     if (!user) return { success: false, message: "User not found" };
 
     // generate OTP
@@ -69,22 +71,22 @@ const ForgotPassword = {
     await user.save();
 
     // send OTP
-    await sendEmailOtp(user.email, otp);
+await sendEmailOtp(email, otp, "forgotPassword");
     // await sendSmsOtp(user.mobile, otp);
 
-    return { success: true, message: "OTP sent to your email/mobile" };
+    return { success: true, message: "OTP sent to your email" };
   },
 };
 const ResetPassword = {
   type: MessageType,
   args: {
     email: { type: GraphQLString },
-    mobile: { type: GraphQLString },
     otp: { type: new GraphQLNonNull(GraphQLString) },
     newPassword: { type: new GraphQLNonNull(GraphQLString) },
   },
-  async resolve(_, { email, mobile, otp, newPassword }) {
-    const user = await User.findOne({ where: email ? { email } : { mobile } });
+  async resolve(_, { email,  otp, newPassword }) {
+     
+    const user = await User.findOne({ where: { email } });
     if (!user) return { success: false, message: "User not found" };
 
     if (user.otp !== otp) {
@@ -111,12 +113,12 @@ const Login = {
     },
   }),
   args: {
-    email: { type: GraphQLString },
-    mobile: { type: GraphQLString },
-    password: { type: GraphQLString },
+    email: { type: new GraphQLNonNull(GraphQLString) },
+    password: { type: new GraphQLNonNull(GraphQLString) },
   },
-  async resolve(_, { email, mobile, password }) {
-    const user = await User.findOne({ where: email ? { email } : { mobile } });
+  async resolve(_, { email, password }) {
+  
+     const user = await User.findOne({ where: { email } });
     if (!user) return { success: false, message: "User not found", isVerified: false };
 
     const isValid = await comparePassword(password, user.password);
@@ -128,12 +130,12 @@ const Login = {
       user.otp = otp;
       await user.save();
 
-      await sendEmailOtp(user.email, otp);
+      await sendEmailOtp(email, otp, "verifyEmail");
       // await sendSmsOtp(user.mobile, otp);
 
       return {
         success: false,
-        message: "Account not verified. OTP resent to email and mobile.",
+        message: "Account not verified. OTP resent to email",
         isVerified: false,
       };
     }
@@ -149,11 +151,11 @@ const VerifyOtp = {
   type: MessageType,
   args: {
     email: { type: new GraphQLNonNull(GraphQLString) },
-    mobile: { type: new GraphQLNonNull(GraphQLString) },
     otp: { type: new GraphQLNonNull(GraphQLString) },
   },
-  async resolve(_, { email, mobile, otp }) {
-    const user = await User.findOne({ where: { email, mobile } });
+  async resolve(_, { email, otp }) {
+    
+      const user = await User.findOne({ where: { email } });
     if (!user) return { success: false, message: "User not found" };
 
     if (user.isVerified) {
