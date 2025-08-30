@@ -84,20 +84,15 @@ const ResetPassword = {
   type: MessageType,
   args: {
     email: { type: GraphQLString },
-    otp: { type: new GraphQLNonNull(GraphQLString) },
     newPassword: { type: new GraphQLNonNull(GraphQLString) },
   },
-  async resolve(_, { email,  otp, newPassword }) {
+  async resolve(_, { email, newPassword }) {
      
     const user = await User.findOne({ where: { email } });
     if (!user) return { success: false, message: "User not found" };
 
-    if (user.otp !== otp) {
-      return { success: false, message: "Invalid OTP" };
-    }
-
+    
     user.password = await hashPassword(newPassword);
-    user.otp = null;
     await user.save();
 
     return { success: true, message: "Password reset successful" };
@@ -168,23 +163,32 @@ const VerifyOtp = {
     otp: { type: new GraphQLNonNull(GraphQLString) },
   },
   async resolve(_, { email, otp }) {
-    
-      const user = await User.findOne({ where: { email } });
+    const user = await User.findOne({ where: { email } });
     if (!user) return { success: false, message: "User not found" };
-
-
 
     if (user.otp !== otp) {
       return { success: false, message: "Invalid OTP" };
     }
 
-  
-    user.password = await hashPassword(user.password);
-    user.isVerified = true;
-    user.otp = null; 
-    await user.save();
+    if (!user.isVerified) {
 
-    return { success: true, message: "OTP  verified successfully" };
+      user.password = await hashPassword(user.password);
+      user.isVerified = true;
+      user.otp = null;
+     
+      await user.save();
+      return { success: true, message: "User verified successfully" };
+    }
+
+    if (user.isVerified) {
+      
+      user.otp = null;
+      await user.save();
+      return { success: true, message: "OTP verified for password reset" };
+    }
+
+    return { success: false, message: "Invalid OTP flow" };
   },
 };
+
 module.exports = { Register, Login, VerifyOtp ,ForgotPassword,ResetPassword };
