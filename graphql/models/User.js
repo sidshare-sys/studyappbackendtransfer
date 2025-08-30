@@ -27,6 +27,7 @@ module.exports = (sequelize, DataTypes) => {
       dob: { type: DataTypes.DATEONLY, allowNull: false },
       gender: { type: DataTypes.ENUM("male", "female", "other"), allowNull: false },
       class: { type: DataTypes.STRING, allowNull: false },
+      country: { type: DataTypes.STRING, allowNull: false, defaultValue: "India" },
       otp: { type: DataTypes.STRING },
       isVerified: { type: DataTypes.BOOLEAN, defaultValue: false },
     },
