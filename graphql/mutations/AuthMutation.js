@@ -2,6 +2,7 @@ const { GraphQLString, GraphQLNonNull ,GraphQLInt,GraphQLObjectType,GraphQLBoole
 const UserType = require("../types/UserType");
 const MessageType = require("../types/MessageType");
 const {User} = require("../models");
+const moment = require("moment");
 
 const {
   hashPassword,
@@ -31,6 +32,8 @@ country: { type: GraphQLString, description: "Country name (default: India)" },
     if (existingUser) {
       return { success: false, message: "Email already registered" };
     }
+    const formattedDob = moment(dob, "DD-MM-YYYY").format("YYYY-MM-DD");
+
 
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
 
@@ -39,7 +42,7 @@ country: { type: GraphQLString, description: "Country name (default: India)" },
       email,
       mobile,
       password, // hash after OTP verified
-      dob,
+      dob:formattedDob,
       gender,
       class: userClass,
       country,
