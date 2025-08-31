@@ -1,4 +1,4 @@
-const { GraphQLObjectType, GraphQLID, GraphQLString } = require("graphql");
+const { GraphQLObjectType, GraphQLID, GraphQLString, GraphQLBoolean } = require("graphql");
 
 const UserType = new GraphQLObjectType({
   name: "User",
@@ -6,7 +6,14 @@ const UserType = new GraphQLObjectType({
     id: { type: GraphQLID },
     fullname: { type: GraphQLString },
     email: { type: GraphQLString },
-    mobile: { type: GraphQLString }
+    mobile: { type: GraphQLString },
+    dob: { type: GraphQLString }, 
+    gender: { type: GraphQLString },
+    class: { type: GraphQLString },
+    country: { type: GraphQLString },
+    isVerified: { type: GraphQLBoolean },
+    createdAt: { type: GraphQLString },
+    updatedAt: { type: GraphQLString },
   }),
 });
 
