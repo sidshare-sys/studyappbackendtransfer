@@ -5,6 +5,7 @@ const {
   GraphQLString,
 } = require("graphql");
 const { Register, Login, VerifyOtp,ForgotPassword,ResetPassword } = require("./mutations/AuthMutation");
+const {getAllUsers}=require("./queries/GetAllUsers");
 const{  CreateOrder, 
   VerifyPayment }=require("./mutations/OrderMutation")
 const { AdminLogin } = require("./mutations/AdminMutation");
@@ -12,6 +13,7 @@ const { AddCountry, DeleteCountry, UpdateCountry } = require("./mutations/Countr
 const CountryType = require("./types/CountryType");
 const Country = require("./models/Country");
 const { verify } = require("jsonwebtoken");
+const {getAllCountries }= require("./queries/getAllCountries");
 
 const Mutation = new GraphQLObjectType({
   name: "Mutation",
@@ -32,17 +34,9 @@ const Mutation = new GraphQLObjectType({
 const RootQuery = new GraphQLObjectType({
   name: "Query",
   fields: {
-    hello: {
-      type: GraphQLString,
-      resolve: () => "Hello GraphQL!",
-    },
-    countries: {
-      type: new GraphQLList(CountryType),
-      resolve: async () => {
-        return await Country.findAll();
-      },
-    },
-  },
+getAllUsers, 
+getAllCountries,
+},
 });
 
 module.exports = new GraphQLSchema({
