@@ -7,7 +7,7 @@ const getAllCountries = {
   resolve: async () => {
     try {
       return await Country.findAll({
-        order: [["createdAt", "DESC"]],
+        order: [["name", "ASC"]], // 👈 A to Z by name
       });
     } catch (error) {
       throw new Error(error.message);

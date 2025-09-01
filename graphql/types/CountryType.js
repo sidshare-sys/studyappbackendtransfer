@@ -1,4 +1,4 @@
-const { GraphQLObjectType, GraphQLInt, GraphQLString } = require("graphql");
+const { GraphQLObjectType, GraphQLInt, GraphQLString, GraphQLFloat } = require("graphql");
 
 const CountryType = new GraphQLObjectType({
   name: "Country",
@@ -6,6 +6,7 @@ const CountryType = new GraphQLObjectType({
     id: { type: GraphQLInt },
     name: { type: GraphQLString },
     code: { type: GraphQLString },
+    price: { type: GraphQLFloat },
   }),
 });
 

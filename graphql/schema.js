@@ -4,16 +4,25 @@ const {
   GraphQLList,
   GraphQLString,
 } = require("graphql");
-const { Register, Login, VerifyOtp,ForgotPassword,ResetPassword } = require("./mutations/AuthMutation");
-const {getAllUsers}=require("./queries/GetAllUsers");
-const{  CreateOrder, 
-  VerifyPayment }=require("./mutations/OrderMutation")
+const {
+  Register,
+  Login,
+  VerifyOtp,
+  ForgotPassword,
+  ResetPassword,
+} = require("./mutations/AuthMutation");
+const { getAllUsers } = require("./queries/GetAllUsers");
+const { CreateOrder, VerifyPayment } = require("./mutations/OrderMutation");
 const { AdminLogin } = require("./mutations/AdminMutation");
-const { AddCountry, DeleteCountry, UpdateCountry } = require("./mutations/CountryMutation");
+const {
+  AddCountry,
+  DeleteCountry,
+  UpdateCountry,
+} = require("./mutations/CountryMutation");
 const CountryType = require("./types/CountryType");
 const Country = require("./models/Country");
 const { verify } = require("jsonwebtoken");
-const {getAllCountries }= require("./queries/getAllCountries");
+const { getAllCountries } = require("./queries/getAllCountries");
 
 const Mutation = new GraphQLObjectType({
   name: "Mutation",
@@ -25,18 +34,19 @@ const Mutation = new GraphQLObjectType({
     addCountry: AddCountry,
     deleteCountry: DeleteCountry,
     updateCountry: UpdateCountry,
-      CreateOrder, 
-  VerifyPayment ,
-  ForgotPassword,ResetPassword
+    CreateOrder,
+    VerifyPayment,
+    ForgotPassword,
+    ResetPassword,
   },
 });
 
 const RootQuery = new GraphQLObjectType({
   name: "Query",
   fields: {
-getAllUsers, 
-getAllCountries,
-},
+    getAllUsers,
+    countries: getAllCountries,
+  },
 });
 
 module.exports = new GraphQLSchema({
