@@ -18,6 +18,7 @@ const {
   AddCountry,
   DeleteCountry,
   UpdateCountry,
+  BulkUpdateCountries,
 } = require("./mutations/CountryMutation");
 const CountryType = require("./types/CountryType");
 const Country = require("./models/Country");
@@ -34,6 +35,7 @@ const Mutation = new GraphQLObjectType({
     addCountry: AddCountry,
     deleteCountry: DeleteCountry,
     updateCountry: UpdateCountry,
+    bulkUpdateCountries: BulkUpdateCountries,
     CreateOrder,
     VerifyPayment,
     ForgotPassword,

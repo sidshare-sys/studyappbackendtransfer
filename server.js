@@ -19,7 +19,7 @@ async function startServer() {
     schema,
     introspection: true,
     plugins: [
-      ApolloServerPluginLandingPageLocalDefault({ embed: true }), // 👈 this adds the>
+      ApolloServerPluginLandingPageLocalDefault({ embed: true }),
     ],
   });
 
