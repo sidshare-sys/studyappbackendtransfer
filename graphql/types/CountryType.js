@@ -4,7 +4,7 @@ const {
   GraphQLString,
   GraphQLFloat,
 } = require("graphql");
-const GraphQLJSON = require("graphql-type-json");
+const { GraphQLJSON } = require("graphql-type-json");
 
 const CountryType = new GraphQLObjectType({
   name: "Country",
