@@ -1,28 +1,35 @@
-const { GraphQLString, GraphQLInt, GraphQLFloat, GraphQLList } = require("graphql");
+const {
+  GraphQLString,
+  GraphQLInt,
+  GraphQLFloat,
+  GraphQLList,
+} = require("graphql");
 const { Country } = require("../models");
 const CountryType = require("../types/CountryType");
 const CountryInputType = require("../types/CountryInputType");
 
-
+// Add Country
 const AddCountry = {
   type: CountryType,
   args: {
     name: { type: GraphQLString },
     code: { type: GraphQLString },
     price: { type: GraphQLFloat },
-    currency: { type: GraphQLString }, // Accept stringified JSON
+    currency: { type: GraphQLString }, // accept stringified JSON
     flag: { type: GraphQLString },
     isoCode: { type: GraphQLString },
   },
   async resolve(_, { name, code, price, currency, flag, isoCode }) {
     const existing = await Country.findOne({ where: { code } });
     if (existing) throw new Error("Country code already exists");
-    // Handle parsing currency string to JSON (if passed as string)
-    let currencyObj = currency;
-    try {
-      currencyObj = currency ? JSON.parse(currency) : null;
-    } catch (e) {
-      currencyObj = currency;
+
+    let currencyObj = null;
+    if (currency) {
+      try {
+        currencyObj = JSON.parse(currency);
+      } catch (e) {
+        throw new Error("Invalid currency JSON");
+      }
     }
 
     const country = await Country.create({
@@ -37,6 +44,7 @@ const AddCountry = {
   },
 };
 
+// Delete Country
 const DeleteCountry = {
   type: GraphQLString,
   args: {
@@ -50,6 +58,7 @@ const DeleteCountry = {
   },
 };
 
+// Update Country
 const UpdateCountry = {
   type: CountryType,
   args: {
@@ -57,25 +66,33 @@ const UpdateCountry = {
     name: { type: GraphQLString },
     code: { type: GraphQLString },
     price: { type: GraphQLFloat },
-    currency: { type: GraphQLString },
+    currency: { type: GraphQLString }, // still string arg
     flag: { type: GraphQLString },
     isoCode: { type: GraphQLString },
   },
   async resolve(_, { id, name, code, price, currency, flag, isoCode }) {
     const country = await Country.findByPk(id);
     if (!country) throw new Error("Country not found");
+
     if (name !== undefined) country.name = name;
     if (code !== undefined) country.code = code;
     if (price !== undefined) country.price = price;
+
     if (currency !== undefined) {
-      try {
-        country.currency = currency ? JSON.parse(currency) : null;
-      } catch (e) {
-        country.currency = currency;
+      if (currency) {
+        try {
+          country.currency = JSON.parse(currency);
+        } catch (e) {
+          throw new Error("Invalid currency JSON");
+        }
+      } else {
+        country.currency = null;
       }
     }
+
     if (flag !== undefined) country.flag = flag;
     if (isoCode !== undefined) country.isoCode = isoCode;
+
     await country.save();
     return country;
   },
@@ -114,4 +131,9 @@ const BulkUpdateCountries = {
   },
 };
 
-module.exports = { AddCountry, DeleteCountry, UpdateCountry, BulkUpdateCountries };
+module.exports = {
+  AddCountry,
+  DeleteCountry,
+  UpdateCountry,
+  BulkUpdateCountries,
+};
