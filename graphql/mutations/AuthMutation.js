@@ -21,24 +21,70 @@ const { sendEmailOtp } = require("../../utils/otp");
 const Register = {
   type: RegisterResponseType,
   args: {
-  fullname: { type: GraphQLString, description: "Full name of the user" },
-  email: { type: GraphQLString, description: "Valid email address (example: user@example.com)" },
-   mobile: { type: GraphQLString, description: "Mobile number (example: 9876543210)" },
-    password: { type: GraphQLString, description: "Password (will be hashed after verification)" },
-     dob: { type: GraphQLString, description: "Date of Birth in format DD-MM-YYYY" }, 
-     gender: { type: GraphQLString, description: "Gender: male | female | other" }, 
-     class: { type: GraphQLString, description: "Class of student (1 to 10)" }, 
-     country: { type: GraphQLString, description: "Country name (default: India)" },
+    fullname: { type: GraphQLString, description: "Full name of the user" },
+    email: {
+      type: GraphQLString,
+      description: "Valid email address (example: user@example.com)",
+    },
+    mobile: {
+      type: GraphQLString,
+      description: "Mobile number (example: 9876543210)",
+    },
+    password: {
+      type: GraphQLString,
+      description: "Password (will be hashed after verification)",
+    },
+    dob: {
+      type: GraphQLString,
+      description: "Date of Birth in format DD-MM-YYYY",
+    },
+    gender: {
+      type: GraphQLString,
+      description: "Gender: male | female | other",
+    },
+    class: { type: GraphQLString, description: "Class of student (1 to 10)" },
+    country: {
+      type: GraphQLString,
+      description: "Country name (default: India)",
+    },
   },
-  async resolve(_, { fullname, email, mobile, password, dob, gender, class: userClass, country }) {
+  async resolve(
+    _,
+    {
+      fullname,
+      email,
+      mobile,
+      password,
+      dob,
+      gender,
+      class: userClass,
+      country,
+    }
+  ) {
     try {
-      if (!fullname || !email || !mobile || !password || !dob || !gender || !userClass) {
-        return { success: false, message: "All fields are required.", user: null };
+      if (
+        !fullname ||
+        !email ||
+        !mobile ||
+        !password ||
+        !dob ||
+        !gender ||
+        !userClass
+      ) {
+        return {
+          success: false,
+          message: "All fields are required.",
+          user: null,
+        };
       }
 
       const existingUser = await User.findOne({ where: { email } });
       if (existingUser) {
-        return { success: false, message: "This email is already used. Try another one 📧.", user: null };
+        return {
+          success: false,
+          message: "This email is already used. Try another one 📧.",
+          user: null,
+        };
       }
 
       const formattedDob = moment(dob, "DD-MM-YYYY").format("YYYY-MM-DD");
@@ -55,14 +101,23 @@ const Register = {
         country,
         otp,
         isVerified: false,
+        isPaid: false,
       });
 
       await sendEmailOtp(email, otp, "register");
 
-      return { success: true, message: "OTP sent to your email.", user: newUser };
+      return {
+        success: true,
+        message: "OTP sent to your email.",
+        user: newUser,
+      };
     } catch (error) {
       console.error("Register error:", error);
-      return { success: false, message: "Registration failed. " + error.message, user: null };
+      return {
+        success: false,
+        message: "Registration failed. " + error.message,
+        user: null,
+      };
     }
   },
 };
@@ -86,7 +141,10 @@ const ForgotPassword = {
       return { success: true, message: "OTP sent to your email." };
     } catch (error) {
       console.error("ForgotPassword error:", error);
-      return { success: false, message: "Something went wrong. " + error.message };
+      return {
+        success: false,
+        message: "Something went wrong. " + error.message,
+      };
     }
   },
 };
@@ -113,6 +171,63 @@ const ResetPassword = {
   },
 };
 
+// const Login = {
+//   type: new GraphQLObjectType({
+//     name: "LoginResponse",
+//     fields: {
+//       success: { type: GraphQLBoolean },
+//       message: { type: GraphQLString },
+//       token: { type: GraphQLString },
+//       isVerified: { type: GraphQLBoolean },
+//       isExist: { type: GraphQLBoolean },
+//       user: { type: UserType },
+//     },
+//   }),
+//   args: {
+//     email: { type: new GraphQLNonNull(GraphQLString) },
+//     password: { type: new GraphQLNonNull(GraphQLString) },
+//   },
+//   async resolve(_, { email, password }) {
+//     try {
+//       const user = await User.findOne({ where: { email } });
+//       if (!user)
+//         return { success: false, message: "User not found.", isVerified: false, isExist: false, user: null };
+
+//       let isValid = false;
+//       if (user.isVerified) {
+//         isValid = await comparePassword(password, user.password);
+//       } else {
+//         isValid = password === user.password;
+//       }
+
+//       if (!isValid)
+//         return { success: false, message: "Invalid credentials.", isVerified: false, isExist: true, user: null };
+
+//       if (!user.isVerified) {
+//         const otp = Math.floor(100000 + Math.random() * 900000).toString();
+//         user.otp = otp;
+//         await user.save();
+
+//         await sendEmailOtp(email, otp, "verifyEmail");
+
+//         return {
+//           success: false,
+//           message: "Account not verified. OTP resent to email.",
+//           isVerified: false,
+//           isExist: true,
+//           user: null,
+//         };
+//       }
+
+//       const token = generateToken(user);
+//       return { success: true, message: "Login successfully.", token, isVerified: true, isExist: true, user };
+//     } catch (error) {
+//       console.error("Login error:", error);
+//       return { success: false, message: "Login failed. " + error.message, isVerified: false, isExist: false, user: null };
+//     }
+//   },
+// };
+
 const Login = {
   type: new GraphQLObjectType({
     name: "LoginResponse",
@@ -122,6 +237,7 @@ const Login = {
       token: { type: GraphQLString },
       isVerified: { type: GraphQLBoolean },
       isExist: { type: GraphQLBoolean },
+      isPaid: { type: GraphQLBoolean }, // ✅ add this
       user: { type: UserType },
     },
   }),
@@ -133,7 +249,14 @@ const Login = {
     try {
       const user = await User.findOne({ where: { email } });
       if (!user)
-        return { success: false, message: "User not found.", isVerified: false, isExist: false, user: null };
+        return {
+          success: false,
+          message: "User not found.",
+          isVerified: false,
+          isExist: false,
+          isPaid: false,
+          user: null,
+        };
 
       let isValid = false;
       if (user.isVerified) {
@@ -143,7 +266,14 @@ const Login = {
       }
 
       if (!isValid)
-        return { success: false, message: "Invalid credentials.", isVerified: false, isExist: true, user: null };
+        return {
+          success: false,
+          message: "Invalid credentials.",
+          isVerified: false,
+          isExist: true,
+          isPaid: false,
+          user: null,
+        };
 
       if (!user.isVerified) {
         const otp = Math.floor(100000 + Math.random() * 900000).toString();
@@ -157,15 +287,44 @@ const Login = {
           message: "Account not verified. OTP resent to email.",
           isVerified: false,
           isExist: true,
+          isPaid: false,
           user: null,
         };
       }
 
+      // ✅ Check payment status
+      if (!user.isPaid) {
+        return {
+          success: false,
+          message: "Payment required to continue.",
+          isVerified: true,
+          isExist: true,
+          isPaid: false,
+          user,
+        };
+      }
+
+      // ✅ User verified and paid → generate token
       const token = generateToken(user);
-      return { success: true, message: "Login successfully.", token, isVerified: true, isExist: true, user };
+      return {
+        success: true,
+        message: "Login successful.",
+        token,
+        isVerified: true,
+        isExist: true,
+        isPaid: true,
+        user,
+      };
     } catch (error) {
       console.error("Login error:", error);
-      return { success: false, message: "Login failed. " + error.message, isVerified: false, isExist: false, user: null };
+      return {
+        success: false,
+        message: "Login failed. " + error.message,
+        isVerified: false,
+        isExist: false,
+        isPaid: false,
+        user: null,
+      };
     }
   },
 };
@@ -202,7 +361,10 @@ const VerifyOtp = {
       return { success: false, message: "Invalid OTP flow." };
     } catch (error) {
       console.error("VerifyOtp error:", error);
-      return { success: false, message: "Verification failed. " + error.message };
+      return {
+        success: false,
+        message: "Verification failed. " + error.message,
+      };
     }
   },
 };

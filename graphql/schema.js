@@ -20,10 +20,23 @@ const {
   UpdateCountry,
   BulkUpdateCountries,
 } = require("./mutations/CountryMutation");
+const { getAllCountries } = require("./queries/getAllCountries");
+const {
+  getAllExamPackages,
+  getExamPackageById,
+  getExamPackageCountries,
+} = require("./queries/ExamPackageQuery");
+const {
+  AddExamPackage,
+  UpdateExamPackage,
+  DeleteExamPackage,
+  UpsertExamPackageCountry,
+  BulkUpsertExamPackageCountries,
+  DeleteExamPackageCountry,
+} = require("./mutations/ExamPackageMutation");
 const CountryType = require("./types/CountryType");
 const Country = require("./models/Country");
 const { verify } = require("jsonwebtoken");
-const { getAllCountries } = require("./queries/getAllCountries");
 
 const Mutation = new GraphQLObjectType({
   name: "Mutation",
@@ -40,6 +53,12 @@ const Mutation = new GraphQLObjectType({
     VerifyPayment,
     ForgotPassword,
     ResetPassword,
+    AddExamPackage,
+    UpdateExamPackage,
+    DeleteExamPackage,
+    UpsertExamPackageCountry,
+    BulkUpsertExamPackageCountries,
+    DeleteExamPackageCountry,
   },
 });
 
@@ -48,6 +67,9 @@ const RootQuery = new GraphQLObjectType({
   fields: {
     getAllUsers,
     countries: getAllCountries,
+    getAllExamPackages,
+    getExamPackageById,
+    getExamPackageCountries,
   },
 });
 
