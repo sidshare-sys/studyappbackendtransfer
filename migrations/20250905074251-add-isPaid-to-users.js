@@ -2,15 +2,16 @@
 
 module.exports = {
   async up(queryInterface, Sequelize) {
-    await queryInterface.addColumn('Users', 'isPaid', {
+    await queryInterface.addColumn('users', 'isPaid', {
       type: Sequelize.BOOLEAN,
       allowNull: false,
       defaultValue: false,
+      after: 'isVerified'
     });
   },
 
   async down(queryInterface, Sequelize) {
-    await queryInterface.removeColumn('Users', 'isPaid');
+    await queryInterface.removeColumn('users', 'isPaid');
   }
 };
 
