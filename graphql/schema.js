@@ -25,6 +25,7 @@ const {
   getAllExamPackages,
   getExamPackageById,
   getExamPackageCountries,
+  getUserPackageByClassAndCountry
 } = require("./queries/ExamPackageQuery");
 const {
   AddExamPackage,
@@ -70,6 +71,7 @@ const RootQuery = new GraphQLObjectType({
     getAllExamPackages,
     getExamPackageById,
     getExamPackageCountries,
+    getUserPackageByClassAndCountry
   },
 });
 
