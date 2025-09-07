@@ -6,7 +6,7 @@ const {
   GraphQLBoolean,
 } = require("graphql");
 
-// Nested input type for marking scheme
+
 const MarkingSchemeInputType = new GraphQLInputObjectType({
   name: "MarkingSchemeInput",
   fields: () => ({
@@ -15,20 +15,20 @@ const MarkingSchemeInputType = new GraphQLInputObjectType({
   }),
 });
 
-// Main input type for Exam Package
+
 const ExamPackageInputType = new GraphQLInputObjectType({
   name: "ExamPackageInput",
   fields: () => ({
     name: { type: GraphQLString },
     description: { type: GraphQLString },
-    applicableGrades: { type: new GraphQLList(GraphQLString) }, // array of strings
-    subjects: { type: new GraphQLList(GraphQLString) },          // array of strings
+    applicableGrades: { type: GraphQLInt },
+    subjects: { type: GraphQLString },
     examType: { type: GraphQLString },
-    questionTypes: { type: new GraphQLList(GraphQLString) },     // array of strings
+    questionTypes: { type: new GraphQLList(GraphQLString) },    
     totalQuestions: { type: GraphQLInt },
     duration: { type: GraphQLInt },
-    markingScheme: { type: MarkingSchemeInputType },             // nested object
-    languageOptions: { type: new GraphQLList(GraphQLString) },   // array of strings
+    markingScheme: { type: MarkingSchemeInputType },            
+    languageOptions: { type: new GraphQLList(GraphQLString) },  
   }),
 });
 
