@@ -1,9 +1,9 @@
 const {
   GraphQLString,
   GraphQLInt,
-  GraphQLFloat,
-  GraphQLBoolean,
   GraphQLList,
+  GraphQLObjectType,
+  GraphQLBoolean,
 } = require("graphql");
 const { ExamPackage, ExamPackageCountry } = require("../models");
 const ExamPackageType = require("../types/ExamPackageType");
@@ -12,104 +12,164 @@ const ExamPackageInputType = require("../types/ExamPackageInputType");
 const ExamPackageCountryInputType = require("../types/ExamPackageCountryInputType");
 
 
+const ExamPackageResponseType = new GraphQLObjectType({
+  name: "ExamPackageResponse",
+  fields: {
+    success: { type: GraphQLBoolean },
+    message: { type: GraphQLString },
+    data: { type: ExamPackageType },
+  },
+});
+
+const ExamPackageCountryResponseType = new GraphQLObjectType({
+  name: "ExamPackageCountryResponse",
+  fields: {
+    success: { type: GraphQLBoolean },
+    message: { type: GraphQLString },
+    data: { type: ExamPackageCountryType },
+  },
+});
+
+const ExamPackageCountryListResponseType = new GraphQLObjectType({
+  name: "ExamPackageCountryListResponse",
+  fields: {
+    success: { type: GraphQLBoolean },
+    message: { type: GraphQLString },
+    data: { type: new GraphQLList(ExamPackageCountryType) },
+  },
+});
+
+
 const AddExamPackage = {
-  type: ExamPackageType,
+  type: ExamPackageResponseType,
   args: { input: { type: ExamPackageInputType } },
   async resolve(_, { input }) {
-    const data = {
-      ...input,
-      // ensure all array fields are arrays (or null)
-      applicableGrades: Array.isArray(input.applicableGrades) ? input.applicableGrades : [],
-      subjects: Array.isArray(input.subjects) ? input.subjects : [],
-      questionTypes: Array.isArray(input.questionTypes) ? input.questionTypes : [],
-      languageOptions: Array.isArray(input.languageOptions) ? input.languageOptions : [],
-      markingScheme: input.markingScheme || null,
-    };
+    try {
+      const data = {
+        ...input,
+        applicableGrades: input.applicableGrades || null,
+        subjects: input.subjects || null,
+        questionTypes: Array.isArray(input.questionTypes)
+          ? input.questionTypes
+          : [],
+        languageOptions: Array.isArray(input.languageOptions)
+          ? input.languageOptions
+          : [],
+        markingScheme: input.markingScheme || null,
+      };
 
-    return await ExamPackage.create(data);
+      const pkg = await ExamPackage.create(data);
+      return { success: true, message: "ExamPackage created successfully", data: pkg };
+    } catch (error) {
+      return { success: false, message: "Failed to create ExamPackage: " + error.message, data: null };
+    }
   },
 };
 
-
 const UpdateExamPackage = {
-  type: ExamPackageType,
+  type: ExamPackageResponseType,
   args: { id: { type: GraphQLInt }, input: { type: ExamPackageInputType } },
   async resolve(_, { id, input }) {
-    const pkg = await ExamPackage.findByPk(id);
-    if (!pkg) throw new Error("ExamPackage not found");
-    const parsed = { ...input };
-    [
-      "applicableGrades",
-      "subjects",
-      "questionTypes",
-      "markingScheme",
-      "languageOptions",
-    ].forEach((field) => {
-      try {
-        parsed[field] = input[field] ? JSON.parse(input[field]) : null;
-      } catch {
-        parsed[field] = input[field];
-      }
-    });
-    await pkg.update(parsed);
-    return pkg;
+    try {
+      const pkg = await ExamPackage.findByPk(id);
+      if (!pkg) return { success: false, message: "ExamPackage not found", data: null };
+
+      const parsed = { ...input };
+      parsed.applicableGrades = input.applicableGrades || null;
+      parsed.subjects = input.subjects || null;
+
+      ["questionTypes", "markingScheme", "languageOptions"].forEach((field) => {
+        try {
+          parsed[field] = input[field] ? JSON.parse(input[field]) : null;
+        } catch {
+          parsed[field] = input[field];
+        }
+      });
+
+      await pkg.update(parsed);
+      return { success: true, message: "ExamPackage updated successfully", data: pkg };
+    } catch (error) {
+      return { success: false, message: "Failed to update ExamPackage: " + error.message, data: null };
+    }
   },
 };
 
 const DeleteExamPackage = {
-  type: GraphQLString,
+  type: ExamPackageResponseType,
   args: { id: { type: GraphQLInt } },
   async resolve(_, { id }) {
-    const pkg = await ExamPackage.findByPk(id);
-    if (!pkg) throw new Error("ExamPackage not found");
-    await pkg.destroy();
-    return "ExamPackage deleted successfully";
+    try {
+      const pkg = await ExamPackage.findByPk(id);
+      if (!pkg) return { success: false, message: "ExamPackage not found", data: null };
+
+      await pkg.destroy();
+      return { success: true, message: "ExamPackage deleted successfully", data: pkg };
+    } catch (error) {
+      return { success: false, message: "Failed to delete ExamPackage: " + error.message, data: null };
+    }
   },
 };
 
 const UpsertExamPackageCountry = {
-  type: ExamPackageCountryType,
+  type: ExamPackageCountryResponseType,
   args: { input: { type: ExamPackageCountryInputType } },
   async resolve(_, { input }) {
-    const existing = await ExamPackageCountry.findOne({
-      where: { examPackageId: input.examPackageId, countryId: input.countryId },
-    });
-    if (existing) {
-      await existing.update(input);
-      return existing;
+    try {
+      const existing = await ExamPackageCountry.findOne({
+        where: { examPackageId: input.examPackageId, countryId: input.countryId },
+      });
+
+      if (existing) {
+        await existing.update(input);
+        return { success: true, message: "ExamPackageCountry updated successfully", data: existing };
+      }
+
+      const created = await ExamPackageCountry.create(input);
+      return { success: true, message: "ExamPackageCountry created successfully", data: created };
+    } catch (error) {
+      return { success: false, message: "Failed to upsert ExamPackageCountry: " + error.message, data: null };
     }
-    return await ExamPackageCountry.create(input);
   },
 };
 
 const BulkUpsertExamPackageCountries = {
-  type: new GraphQLList(ExamPackageCountryType),
+  type: ExamPackageCountryListResponseType,
   args: { inputs: { type: new GraphQLList(ExamPackageCountryInputType) } },
   async resolve(_, { inputs }) {
-    const results = [];
-    for (let data of inputs) {
-      const existing = await ExamPackageCountry.findOne({
-        where: { examPackageId: data.examPackageId, countryId: data.countryId },
-      });
-      if (existing) {
-        await existing.update(data);
-        results.push(existing);
-      } else {
-        results.push(await ExamPackageCountry.create(data));
+    try {
+      const results = [];
+      for (let data of inputs) {
+        const existing = await ExamPackageCountry.findOne({
+          where: { examPackageId: data.examPackageId, countryId: data.countryId },
+        });
+
+        if (existing) {
+          await existing.update(data);
+          results.push(existing);
+        } else {
+          results.push(await ExamPackageCountry.create(data));
+        }
       }
+      return { success: true, message: "ExamPackageCountries upserted successfully", data: results };
+    } catch (error) {
+      return { success: false, message: "Failed bulk upsert: " + error.message, data: [] };
     }
-    return results;
   },
 };
 
 const DeleteExamPackageCountry = {
-  type: GraphQLString,
+  type: ExamPackageCountryResponseType,
   args: { id: { type: GraphQLInt } },
   async resolve(_, { id }) {
-    const mapping = await ExamPackageCountry.findByPk(id);
-    if (!mapping) throw new Error("Mapping not found");
-    await mapping.destroy();
-    return "ExamPackageCountry deleted successfully";
+    try {
+      const mapping = await ExamPackageCountry.findByPk(id);
+      if (!mapping) return { success: false, message: "Mapping not found", data: null };
+
+      await mapping.destroy();
+      return { success: true, message: "ExamPackageCountry deleted successfully", data: mapping };
+    } catch (error) {
+      return { success: false, message: "Failed to delete ExamPackageCountry: " + error.message, data: null };
+    }
   },
 };
 

@@ -237,7 +237,6 @@ const Login = {
       token: { type: GraphQLString },
       isVerified: { type: GraphQLBoolean },
       isExist: { type: GraphQLBoolean },
-      isPaid: { type: GraphQLBoolean }, // ✅ add this
       user: { type: UserType },
     },
   }),
@@ -254,7 +253,6 @@ const Login = {
           message: "User not found.",
           isVerified: false,
           isExist: false,
-          isPaid: false,
           user: null,
         };
 
@@ -271,7 +269,6 @@ const Login = {
           message: "Invalid credentials.",
           isVerified: false,
           isExist: true,
-          isPaid: false,
           user: null,
         };
 
@@ -287,24 +284,13 @@ const Login = {
           message: "Account not verified. OTP resent to email.",
           isVerified: false,
           isExist: true,
-          isPaid: false,
           user: null,
         };
       }
 
-      // ✅ Check payment status
-      if (!user.isPaid) {
-        return {
-          success: false,
-          message: "Payment required to continue.",
-          isVerified: true,
-          isExist: true,
-          isPaid: false,
-          user,
-        };
-      }
+      
 
-      // ✅ User verified and paid → generate token
+    
       const token = generateToken(user);
       return {
         success: true,
@@ -312,7 +298,7 @@ const Login = {
         token,
         isVerified: true,
         isExist: true,
-        isPaid: true,
+       
         user,
       };
     } catch (error) {
@@ -322,7 +308,6 @@ const Login = {
         message: "Login failed. " + error.message,
         isVerified: false,
         isExist: false,
-        isPaid: false,
         user: null,
       };
     }
