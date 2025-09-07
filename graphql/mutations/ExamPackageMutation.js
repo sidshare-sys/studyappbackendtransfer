@@ -11,27 +11,25 @@ const ExamPackageCountryType = require("../types/ExamPackageCountryType");
 const ExamPackageInputType = require("../types/ExamPackageInputType");
 const ExamPackageCountryInputType = require("../types/ExamPackageCountryInputType");
 
+
 const AddExamPackage = {
   type: ExamPackageType,
   args: { input: { type: ExamPackageInputType } },
   async resolve(_, { input }) {
-    const parsed = { ...input };
-    [
-      "applicableGrades",
-      "subjects",
-      "questionTypes",
-      "markingScheme",
-      "languageOptions",
-    ].forEach((field) => {
-      try {
-        parsed[field] = input[field] ? JSON.parse(input[field]) : null;
-      } catch {
-        parsed[field] = input[field];
-      }
-    });
-    return await ExamPackage.create(parsed);
+    const data = {
+      ...input,
+      // ensure all array fields are arrays (or null)
+      applicableGrades: Array.isArray(input.applicableGrades) ? input.applicableGrades : [],
+      subjects: Array.isArray(input.subjects) ? input.subjects : [],
+      questionTypes: Array.isArray(input.questionTypes) ? input.questionTypes : [],
+      languageOptions: Array.isArray(input.languageOptions) ? input.languageOptions : [],
+      markingScheme: input.markingScheme || null,
+    };
+
+    return await ExamPackage.create(data);
   },
 };
+
 
 const UpdateExamPackage = {
   type: ExamPackageType,

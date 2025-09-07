@@ -3,8 +3,18 @@ const {
   GraphQLInt,
   GraphQLString,
   GraphQLList,
+  GraphQLBoolean,
 } = require("graphql");
 const ExamPackageCountryType = require("./ExamPackageCountryType");
+
+// Nested type for MarkingScheme
+const MarkingSchemeType = new GraphQLObjectType({
+  name: "MarkingScheme",
+  fields: () => ({
+    perQuestion: { type: GraphQLInt },
+    negative: { type: GraphQLBoolean },
+  }),
+});
 
 const ExamPackageType = new GraphQLObjectType({
   name: "ExamPackage",
@@ -12,15 +22,17 @@ const ExamPackageType = new GraphQLObjectType({
     id: { type: GraphQLInt },
     name: { type: GraphQLString },
     description: { type: GraphQLString },
-    applicableGrades: { type: GraphQLString }, // JSON string
-    subjects: { type: GraphQLString }, // JSON string
+    applicableGrades: { type: new GraphQLList(GraphQLString) }, // array
+    subjects: { type: new GraphQLList(GraphQLString) },         // array
     examType: { type: GraphQLString },
-    questionTypes: { type: GraphQLString }, // JSON string
+    questionTypes: { type: new GraphQLList(GraphQLString) },    // array
     totalQuestions: { type: GraphQLInt },
     duration: { type: GraphQLInt },
-    markingScheme: { type: GraphQLString }, // JSON string
-    languageOptions: { type: GraphQLString }, // JSON string
+    markingScheme: { type: MarkingSchemeType },                 // nested object
+    languageOptions: { type: new GraphQLList(GraphQLString) },  // array
     countries: { type: new GraphQLList(ExamPackageCountryType) },
+    createdAt: { type: GraphQLString },
+    updatedAt: { type: GraphQLString },
   }),
 });
 
