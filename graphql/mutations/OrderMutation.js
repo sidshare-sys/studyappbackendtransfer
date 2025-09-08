@@ -7,7 +7,7 @@ const {
 const MessageType = require("../types/MessageType");
 const razorpay = require("../../utils/razorpay");
 const crypto = require("crypto");
-const { Payment } = require("../models");
+const { Payment,User } = require("../models");
 
 const CreateOrder = {
   type: new GraphQLObjectType({
