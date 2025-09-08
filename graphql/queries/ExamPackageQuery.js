@@ -285,6 +285,20 @@ const getUserPackageByClassAndCountry = {
         languageOptions: safeParseArray(pkg.languageOptions),
         isPaid: user.isPaid,
         examStatus: "upcoming",
+
+        countries: pkgJson.countries.map((c) => ({
+          id: c.country.id, // take country.id as main id
+          name: c.country.name,
+          code: c.country.code,
+          isoCode: c.country.isoCode,
+          flag: c.country.flag,
+          currency: c.country.currency,
+          price: c.price,
+          startDateTime: c.startDateTime,
+          endDateTime: c.endDateTime,
+          validity: c.validity,
+          isActive: c.isActive,
+        })),
       }));
 
       return {
