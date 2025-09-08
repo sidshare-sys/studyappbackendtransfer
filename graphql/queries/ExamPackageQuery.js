@@ -265,6 +265,9 @@ const getUserPackageByClassAndCountry = {
       // ✅ Sanitize packages
       const sanitized = examPackages.map((pkg) => ({
         ...pkg.toJSON(),
+        subjects: pkg.subjects
+          ? String(pkg.subjects).replace(/^"|"$/g, "")
+          : null,
         questionTypes: safeParseArray(pkg.questionTypes),
         languageOptions: safeParseArray(pkg.languageOptions),
         isPaid: user.isPaid,
