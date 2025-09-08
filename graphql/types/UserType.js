@@ -10,6 +10,7 @@ const UserType = new GraphQLObjectType({
     dob: { type: GraphQLString }, 
     gender: { type: GraphQLString },
     class: { type: GraphQLString },
+    isOnlineExam:{type:GraphQLBoolean},
     country: { type: GraphQLString },
     isVerified: { type: GraphQLBoolean },
     isPaid: {type: GraphQLBoolean },

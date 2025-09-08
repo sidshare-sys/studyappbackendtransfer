@@ -28,6 +28,11 @@ module.exports = (sequelize, DataTypes) => {
         allowNull: false,
       },
       class: { type: DataTypes.STRING, allowNull: false },
+      isOnlineExam:{
+        type: DataTypes.BOOLEAN,
+         allowNull: false,
+      defaultValue: false,
+      },
       country: {
         type: DataTypes.STRING,
         allowNull: false,
