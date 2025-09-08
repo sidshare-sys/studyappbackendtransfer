@@ -25,7 +25,8 @@ const ExamPackageResponse = new GraphQLObjectType({
   fields: {
     success: { type: GraphQLBoolean },
     message: { type: GraphQLString },
-    data: { type: ExamPackageType },
+    // data: { type: ExamPackageType },
+    data: { type: new GraphQLList(ExamPackageType) },
   },
 });
 
