@@ -5,6 +5,7 @@ const {
   GraphQLString,
   GraphQLBoolean,
 } = require("graphql");
+const CountryType = require("./CountryType");
 
 const ExamPackageCountryType = new GraphQLObjectType({
   name: "ExamPackageCountry",
@@ -17,6 +18,7 @@ const ExamPackageCountryType = new GraphQLObjectType({
     endDateTime: { type: GraphQLString },
     validity: { type: GraphQLInt },
     isActive: { type: GraphQLBoolean },
+    country: { type: CountryType },
   }),
 });
 
