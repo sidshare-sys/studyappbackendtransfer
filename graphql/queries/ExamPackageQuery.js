@@ -222,29 +222,19 @@ const getUserPackageByClassAndCountry = {
         };
 
       const userClass = user.class;
+      console.log("this is userid", userClass);
 
       const examPackages = await ExamPackage.findAll({
-        where: { applicableGrades: userClass },
+        where: {
+          applicableGrades: userClass, // direct number comparison
+        },
         include: [
           {
             model: ExamPackageCountry,
             as: "countries",
             required: true,
             where: { countryId: country.id, isActive: true },
-            include: [
-              {
-                model: Country,
-                as: "country",
-                attributes: [
-                  "id",
-                  "name",
-                  "code",
-                  "currency",
-                  "flag",
-                  "isoCode",
-                ],
-              },
-            ],
+            include: [{ model: Country, as: "country", attributes: ["id", "name", "code", "currency", "flag", "isoCode"], }],
           },
         ],
       });
@@ -257,7 +247,7 @@ const getUserPackageByClassAndCountry = {
         };
       }
 
-      // ✅ Helper to parse stringified arrays
+      // ✅ Helper for parsing array-like fields
       function safeParseArray(value) {
         if (!value) return [];
         if (Array.isArray(value)) return value;
@@ -265,48 +255,24 @@ const getUserPackageByClassAndCountry = {
         try {
           return JSON.parse(value);
         } catch {
+          // fallback if it's a comma-separated string
           return typeof value === "string"
             ? value.split(",").map((v) => v.trim())
             : [];
         }
       }
 
-      // ✅ Helper to sanitize & flatten a package
-      function sanitizePackage(pkg, user) {
-        const pkgJson = pkg.toJSON();
-
-        return {
-          ...pkgJson,
-          subjects: pkgJson.subjects
-            ? String(pkgJson.subjects).replace(/^"|"$/g, "")
-            : null,
-          questionTypes: safeParseArray(pkgJson.questionTypes),
-          languageOptions: safeParseArray(pkgJson.languageOptions),
-          isPaid: user.isPaid,
-          examStatus: "upcoming",
-
-          // ✅ Flatten countries with currency & flag directly
-          countries: (pkgJson.countries || []).map((c) => {
-            const country = c.country || {};
-            return {
-              id: country.id || null,
-              name: country.name || null,
-              code: country.code || null,
-              isoCode: country.isoCode || null,
-              flag: country.flag || null,
-              currency: country.currency || null, // JSON { code, name, symbol }
-              price: c.price,
-              startDateTime: c.startDateTime,
-              endDateTime: c.endDateTime,
-              validity: c.validity,
-              isActive: c.isActive,
-            };
-          }),
-        };
-      }
-
-      // ✅ Apply sanitizer to all examPackages
-      const sanitized = examPackages.map((pkg) => sanitizePackage(pkg, user));
+      // ✅ Sanitize packages
+      const sanitized = examPackages.map((pkg) => ({
+        ...pkg.toJSON(),
+        subjects: pkg.subjects
+          ? String(pkg.subjects).replace(/^"|"$/g, "")
+          : null,
+        questionTypes: safeParseArray(pkg.questionTypes),
+        languageOptions: safeParseArray(pkg.languageOptions),
+        isPaid: user.isPaid,
+        examStatus: "upcoming",
+      }));
 
       return {
         success: true,
