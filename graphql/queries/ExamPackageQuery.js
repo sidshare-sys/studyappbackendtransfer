@@ -271,6 +271,7 @@ const getUserPackageByClassAndCountry = {
         questionTypes: safeParseArray(pkg.questionTypes),
         languageOptions: safeParseArray(pkg.languageOptions),
         isPaid: user.isPaid,
+        examStatus: "upcoming",
       }));
 
       return {
