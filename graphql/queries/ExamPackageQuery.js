@@ -246,13 +246,26 @@ const getUserPackageByClassAndCountry = {
         };
       }
 
-      // ✅ Parse only questionTypes & languageOptions
+      // ✅ Helper for parsing array-like fields
+      function safeParseArray(value) {
+        if (!value) return [];
+        if (Array.isArray(value)) return value;
+
+        try {
+          return JSON.parse(value);
+        } catch {
+          // fallback if it's a comma-separated string
+          return typeof value === "string"
+            ? value.split(",").map((v) => v.trim())
+            : [];
+        }
+      }
+
+      // ✅ Sanitize packages
       const sanitized = examPackages.map((pkg) => ({
         ...pkg.toJSON(),
-        questionTypes: pkg.questionTypes ? JSON.parse(pkg.questionTypes) : [],
-        languageOptions: pkg.languageOptions
-          ? JSON.parse(pkg.languageOptions)
-          : [],
+        questionTypes: safeParseArray(pkg.questionTypes),
+        languageOptions: safeParseArray(pkg.languageOptions),
         isPaid: user.isPaid,
       }));
 
