@@ -113,6 +113,94 @@ const getExamPackageCountries = {
   },
 };
 
+// const getUserPackageByClassAndCountry = {
+//   type: ExamPackageResponse,
+//   args: {
+//     userId: { type: new GraphQLNonNull(GraphQLInt) },
+//   },
+//   async resolve(_, { userId }) {
+//     try {
+//       const user = await User.findByPk(userId);
+//       if (!user)
+//         return { success: false, message: "User not found", data: null };
+
+//       const country = await Country.findOne({ where: { name: user.country } });
+//       if (!country)
+//         return {
+//           success: false,
+//           message: "User's country not found",
+//           data: null,
+//         };
+
+//       const userClass = user.class;
+//       console.log("this is userid", userClass);
+//       // const examPackages = await ExamPackage.findAll({
+//       //   where: Sequelize.where(
+//       //     Sequelize.fn(
+//       //       "JSON_CONTAINS",
+//       //       Sequelize.col("applicableGrades"),
+//       //       JSON.stringify([userClass])
+//       //     ),
+//       //     1
+//       //   ),
+//       //   include: [
+//       //     {
+//       //       model: ExamPackageCountry,
+//       //       as: "countries",
+//       //       required: true,
+//       //       where: { countryId: country.id, isActive: true },
+//       //       include: [{ model: Country, as: "country" }],
+//       //     },
+//       //   ],
+//       // });
+//       const examPackages = await ExamPackage.findAll({
+//         where: {
+//           applicableGrades: userClass, // direct number comparison
+//         },
+//         include: [
+//           {
+//             model: ExamPackageCountry,
+//             as: "countries",
+//             required: true,
+//             where: { countryId: country.id, isActive: true },
+//             include: [{ model: Country, as: "country" }], // ✅ Include details
+//           },
+//         ],
+//       });
+
+//       if (!examPackages || examPackages.length === 0) {
+//         return {
+//           success: false,
+//           message: "No active package found",
+//           data: null,
+//         };
+//       }
+
+//       const firstPackage = examPackages[0];
+
+//       return {
+//         success: true,
+//         message: "Exam package found successfully",
+//         data: {
+//           ...firstPackage.toJSON(),
+//           applicableGrades: JSON.parse(firstPackage.applicableGrades || "[]"),
+//           subjects: JSON.parse(firstPackage.subjects || "[]"),
+//           questionTypes: JSON.parse(firstPackage.questionTypes || "[]"),
+//           languageOptions: JSON.parse(firstPackage.languageOptions || "[]"),
+//           markingScheme: JSON.parse(firstPackage.markingScheme || "{}"),
+//           isPaid: user.isPaid,
+//         },
+//       };
+//     } catch (error) {
+//       return {
+//         success: false,
+//         message: "Failed: " + error.message,
+//         data: null,
+//       };
+//     }
+//   },
+// };
+
 const getUserPackageByClassAndCountry = {
   type: ExamPackageResponse,
   args: {
@@ -134,25 +222,7 @@ const getUserPackageByClassAndCountry = {
 
       const userClass = user.class;
       console.log("this is userid", userClass);
-      // const examPackages = await ExamPackage.findAll({
-      //   where: Sequelize.where(
-      //     Sequelize.fn(
-      //       "JSON_CONTAINS",
-      //       Sequelize.col("applicableGrades"),
-      //       JSON.stringify([userClass])
-      //     ),
-      //     1
-      //   ),
-      //   include: [
-      //     {
-      //       model: ExamPackageCountry,
-      //       as: "countries",
-      //       required: true,
-      //       where: { countryId: country.id, isActive: true },
-      //       include: [{ model: Country, as: "country" }],
-      //     },
-      //   ],
-      // });
+
       const examPackages = await ExamPackage.findAll({
         where: {
           applicableGrades: userClass, // direct number comparison
@@ -163,7 +233,7 @@ const getUserPackageByClassAndCountry = {
             as: "countries",
             required: true,
             where: { countryId: country.id, isActive: true },
-            include: [{ model: Country, as: "country" }], // ✅ Include details
+            include: [{ model: Country, as: "country" }],
           },
         ],
       });
@@ -176,20 +246,20 @@ const getUserPackageByClassAndCountry = {
         };
       }
 
-      const firstPackage = examPackages[0];
+      // ✅ Parse only questionTypes & languageOptions
+      const sanitized = examPackages.map((pkg) => ({
+        ...pkg.toJSON(),
+        questionTypes: pkg.questionTypes ? JSON.parse(pkg.questionTypes) : [],
+        languageOptions: pkg.languageOptions
+          ? JSON.parse(pkg.languageOptions)
+          : [],
+        isPaid: user.isPaid,
+      }));
 
       return {
         success: true,
-        message: "Exam package found successfully",
-        data: {
-          ...firstPackage.toJSON(),
-          applicableGrades: JSON.parse(firstPackage.applicableGrades || "[]"),
-          subjects: JSON.parse(firstPackage.subjects || "[]"),
-          questionTypes: JSON.parse(firstPackage.questionTypes || "[]"),
-          languageOptions: JSON.parse(firstPackage.languageOptions || "[]"),
-          markingScheme: JSON.parse(firstPackage.markingScheme || "{}"),
-          isPaid: user.isPaid,
-        },
+        message: "Exam package(s) found successfully",
+        data: sanitized,
       };
     } catch (error) {
       return {
