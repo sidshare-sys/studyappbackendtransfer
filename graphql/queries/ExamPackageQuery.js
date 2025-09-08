@@ -276,7 +276,6 @@ const getUserPackageByClassAndCountry = {
       }
 
       // ✅ Sanitize packages
-      // ✅ Sanitize packages
       const sanitized = examPackages.map((pkg) => {
         const pkgJson = pkg.toJSON();
 
@@ -290,7 +289,7 @@ const getUserPackageByClassAndCountry = {
           isPaid: user.isPaid,
           examStatus: "upcoming",
 
-          // 👇 Flatten countries
+          // 👇 overwrite countries with flattened objects
           countries: (pkgJson.countries || []).map((c) => ({
             id: c.country?.id,
             name: c.country?.name,
