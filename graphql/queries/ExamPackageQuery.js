@@ -6,16 +6,10 @@ const {
   GraphQLBoolean,
   GraphQLString,
 } = require("graphql");
-const {
-  ExamPackage,
-  ExamPackageCountry,
-  User,
-  Country,
-} = require("../models");
+const { ExamPackage, ExamPackageCountry, User, Country } = require("../models");
 const ExamPackageType = require("../types/ExamPackageType");
 const ExamPackageCountryType = require("../types/ExamPackageCountryType");
 const { Sequelize } = require("sequelize");
-
 
 const ExamPackageListResponse = new GraphQLObjectType({
   name: "ExamPackageListResponse",
@@ -44,7 +38,6 @@ const ExamPackageCountryListResponse = new GraphQLObjectType({
   },
 });
 
-
 const getAllExamPackages = {
   type: ExamPackageListResponse,
   async resolve() {
@@ -53,10 +46,18 @@ const getAllExamPackages = {
         include: [{ model: ExamPackageCountry, as: "countries" }],
       });
 
+      const sanitized = packages.map((pkg) => ({
+        ...pkg.toJSON(),
+        questionTypes: pkg.questionTypes ? JSON.parse(pkg.questionTypes) : [],
+        languageOptions: pkg.languageOptions
+          ? JSON.parse(pkg.languageOptions)
+          : [],
+      }));
+
       return {
         success: true,
         message: "Exam packages fetched successfully",
-        data: packages,
+        data: sanitized,
       };
     } catch (error) {
       return { success: false, message: "Failed: " + error.message, data: [] };
@@ -83,7 +84,11 @@ const getExamPackageById = {
         data: pkg,
       };
     } catch (error) {
-      return { success: false, message: "Failed: " + error.message, data: null };
+      return {
+        success: false,
+        message: "Failed: " + error.message,
+        data: null,
+      };
     }
   },
 };
@@ -121,10 +126,14 @@ const getUserPackageByClassAndCountry = {
 
       const country = await Country.findOne({ where: { name: user.country } });
       if (!country)
-        return { success: false, message: "User's country not found", data: null };
+        return {
+          success: false,
+          message: "User's country not found",
+          data: null,
+        };
 
       const userClass = user.class;
-console.log("this is userid",userClass);
+      console.log("this is userid", userClass);
       // const examPackages = await ExamPackage.findAll({
       //   where: Sequelize.where(
       //     Sequelize.fn(
@@ -145,22 +154,26 @@ console.log("this is userid",userClass);
       //   ],
       // });
       const examPackages = await ExamPackage.findAll({
-  where: {
-    applicableGrades: userClass, // direct number comparison
-  },
-  include: [
-    {
-      model: ExamPackageCountry,
-      as: "countries",
-      required: true,
-      where: { countryId: country.id, isActive: true },
-      include: [{ model: Country, as: "country" }], // ✅ Include details
-    },
-  ],
-});
+        where: {
+          applicableGrades: userClass, // direct number comparison
+        },
+        include: [
+          {
+            model: ExamPackageCountry,
+            as: "countries",
+            required: true,
+            where: { countryId: country.id, isActive: true },
+            include: [{ model: Country, as: "country" }], // ✅ Include details
+          },
+        ],
+      });
 
       if (!examPackages || examPackages.length === 0) {
-        return { success: false, message: "No active package found", data: null };
+        return {
+          success: false,
+          message: "No active package found",
+          data: null,
+        };
       }
 
       const firstPackage = examPackages[0];
@@ -179,7 +192,11 @@ console.log("this is userid",userClass);
         },
       };
     } catch (error) {
-      return { success: false, message: "Failed: " + error.message, data: null };
+      return {
+        success: false,
+        message: "Failed: " + error.message,
+        data: null,
+      };
     }
   },
 };
