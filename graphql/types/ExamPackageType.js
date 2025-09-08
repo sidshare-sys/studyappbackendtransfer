@@ -47,6 +47,11 @@ const ExamPackageType = new GraphQLObjectType({
       },
     },
     countries: { type: new GraphQLList(ExamPackageCountryType) },
+    examStatus: {
+      type: GraphQLString,
+      description:
+        "Static or dynamic status of the exam (upcoming, completed, failed)",
+    },
     createdAt: { type: GraphQLString },
     updatedAt: { type: GraphQLString },
   }),
