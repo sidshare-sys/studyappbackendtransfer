@@ -276,30 +276,36 @@ const getUserPackageByClassAndCountry = {
       }
 
       // ✅ Sanitize packages
-      const sanitized = examPackages.map((pkg) => ({
-        ...pkg.toJSON(),
-        subjects: pkg.subjects
-          ? String(pkg.subjects).replace(/^"|"$/g, "")
-          : null,
-        questionTypes: safeParseArray(pkg.questionTypes),
-        languageOptions: safeParseArray(pkg.languageOptions),
-        isPaid: user.isPaid,
-        examStatus: "upcoming",
+      // ✅ Sanitize packages
+      const sanitized = examPackages.map((pkg) => {
+        const pkgJson = pkg.toJSON();
 
-        countries: pkgJson.countries.map((c) => ({
-          id: c.country.id, // take country.id as main id
-          name: c.country.name,
-          code: c.country.code,
-          isoCode: c.country.isoCode,
-          flag: c.country.flag,
-          currency: c.country.currency,
-          price: c.price,
-          startDateTime: c.startDateTime,
-          endDateTime: c.endDateTime,
-          validity: c.validity,
-          isActive: c.isActive,
-        })),
-      }));
+        return {
+          ...pkgJson,
+          subjects: pkg.subjects
+            ? String(pkg.subjects).replace(/^"|"$/g, "")
+            : null,
+          questionTypes: safeParseArray(pkg.questionTypes),
+          languageOptions: safeParseArray(pkg.languageOptions),
+          isPaid: user.isPaid,
+          examStatus: "upcoming",
+
+          // 👇 Flatten countries
+          countries: (pkgJson.countries || []).map((c) => ({
+            id: c.country?.id,
+            name: c.country?.name,
+            code: c.country?.code,
+            isoCode: c.country?.isoCode,
+            flag: c.country?.flag,
+            currency: c.country?.currency,
+            price: c.price, // from ExamPackageCountry
+            startDateTime: c.startDateTime,
+            endDateTime: c.endDateTime,
+            validity: c.validity,
+            isActive: c.isActive,
+          })),
+        };
+      });
 
       return {
         success: true,
