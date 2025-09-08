@@ -23,29 +23,29 @@ const ExamPackageType = new GraphQLObjectType({
     applicableGrades: { type: GraphQLInt },
     subjects: { type: GraphQLString },
     examType: { type: GraphQLString },
-    // questionTypes: { type: new GraphQLList(GraphQLString) },
-    questionTypes: {
-      type: new GraphQLList(GraphQLString),
-      resolve(parent) {
-        if (!parent.questionTypes) return []; // 👈 ensure always array
-        return Array.isArray(parent.questionTypes)
-          ? parent.questionTypes
-          : JSON.parse(parent.questionTypes || "[]");
-      },
-    },
+    questionTypes: { type: new GraphQLList(GraphQLString) },
+    // questionTypes: {
+    //   type: new GraphQLList(GraphQLString),
+    //   resolve(parent) {
+    //     if (!parent.questionTypes) return []; // 👈 ensure always array
+    //     return Array.isArray(parent.questionTypes)
+    //       ? parent.questionTypes
+    //       : JSON.parse(parent.questionTypes || "[]");
+    //   },
+    // },
     totalQuestions: { type: GraphQLInt },
     duration: { type: GraphQLInt },
     markingScheme: { type: MarkingSchemeType },
-    // languageOptions: { type: new GraphQLList(GraphQLString) },
-    languageOptions: {
-      type: new GraphQLList(GraphQLString),
-      resolve(parent) {
-        if (!parent.languageOptions) return []; // 👈 ensure always array
-        return Array.isArray(parent.languageOptions)
-          ? parent.languageOptions
-          : JSON.parse(parent.languageOptions || "[]");
-      },
-    },
+    languageOptions: { type: new GraphQLList(GraphQLString) },
+    // languageOptions: {
+    //   type: new GraphQLList(GraphQLString),
+    //   resolve(parent) {
+    //     if (!parent.languageOptions) return []; // 👈 ensure always array
+    //     return Array.isArray(parent.languageOptions)
+    //       ? parent.languageOptions
+    //       : JSON.parse(parent.languageOptions || "[]");
+    //   },
+    // },
     countries: { type: new GraphQLList(ExamPackageCountryType) },
     createdAt: { type: GraphQLString },
     updatedAt: { type: GraphQLString },
