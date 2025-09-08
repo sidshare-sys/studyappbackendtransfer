@@ -47,7 +47,7 @@ const Register = {
       type: GraphQLString,
       description: "Country name (default: India)",
     },
-isOnlineExam: { type: GraphQLNonNull(GraphQLBoolean) } 
+isOnlineExam: { type: new GraphQLNonNull(GraphQLBoolean) } 
   },
   async resolve(
     _,
