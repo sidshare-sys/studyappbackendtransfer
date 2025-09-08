@@ -14,6 +14,7 @@ const CreateOrder = {
     name: "OrderResponse",
     fields: {
       success: { type: GraphQLString },
+      key:{type:GraphQLString},
       orderId: { type: GraphQLString },
       amount: { type: GraphQLInt },
       currency: { type: GraphQLString },
@@ -30,28 +31,32 @@ const CreateOrder = {
     { userId, amount, currency = "INR", receipt = "receipt#1" }
   ) {
     try {
-      const options = {
-        amount,
-        currency,
-        receipt,
-      };
+      
+     const options = {
+  amount: amount * 100,
+  currency,
+  receipt,
+};
+
       const order = await razorpay.orders.create(options);
 
       await Payment.create({
         userId,
         orderId: order.id,
-        amount: order.amount * 100,
+        amount: order.amount,
         currency: order.currency,
         receipt: order.receipt,
         status: "created", // default until payment is verified
       });
 
-      return {
-        success: "true",
-        orderId: order.id,
-        amount: order.amount,
-        currency: order.currency,
-      };
+     return {
+  success: "true",
+  key: process.env.RAZORPAY_KEY_ID,
+  orderId: order.id,
+  amount: order.amount / 100, 
+  currency: order.currency,
+};
+
     } catch (error) {
       console.error("Razorpay Order Error:", error);
       return { success: "false", message: "Failed to create order" };
