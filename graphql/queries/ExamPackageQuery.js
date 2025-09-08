@@ -234,7 +234,20 @@ const getUserPackageByClassAndCountry = {
             as: "countries",
             required: true,
             where: { countryId: country.id, isActive: true },
-            include: [{ model: Country, as: "country" }],
+            include: [
+              {
+                model: Country,
+                as: "country",
+                attributes: [
+                  "id",
+                  "name",
+                  "code",
+                  "currency",
+                  "flag",
+                  "isoCode",
+                ],
+              },
+            ],
           },
         ],
       });

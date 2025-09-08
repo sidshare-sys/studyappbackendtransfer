@@ -17,6 +17,7 @@ const ExamPackageCountryType = new GraphQLObjectType({
     endDateTime: { type: GraphQLString },
     validity: { type: GraphQLInt },
     isActive: { type: GraphQLBoolean },
+    country: { type: CountryType },
   }),
 });
 
