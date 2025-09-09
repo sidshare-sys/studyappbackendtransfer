@@ -32,7 +32,6 @@ async function sendEmailOtp(email, otp, flow = "default") {
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; border: 1px solid #eee; border-radius: 8px; padding: 20px; background: #ffffff;">
         <div style="text-align: center; margin-bottom: 20px;">
           <img src="cid:companylogo" alt="Twilight Finland Logo" style="max-width: 150px; margin-bottom: 10px;" />
-          <h2 style="margin: 0; color: #2c3e50;">TWILIGHT FINLAND</h2>
         </div>
 
         <div style="padding: 15px; background: #f9f9f9; border-radius: 6px; font-size: 16px; color: #333;">
