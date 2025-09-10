@@ -10,6 +10,7 @@ const { ExamPackage, ExamPackageCountry, User, Country } = require("../models");
 const ExamPackageType = require("../types/ExamPackageType");
 const ExamPackageCountryType = require("../types/ExamPackageCountryType");
 const { Sequelize } = require("sequelize");
+const { Op } = require("sequelize");
 
 const ExamPackageListResponse = new GraphQLObjectType({
   name: "ExamPackageListResponse",
@@ -244,6 +245,7 @@ const getUserPackageByClassAndCountry = {
                   "code",
                   "currency",
                   "flag",
+                  "price",
                   "isoCode",
                 ],
               },
@@ -302,9 +304,89 @@ const getUserPackageByClassAndCountry = {
   },
 };
 
+// 1. Get ExamPackages (without country relation) for Admin Panel
+const getExamPackagesAdmin = {
+  type: ExamPackageListResponse,
+  args: {
+    search: { type: GraphQLString },
+    limit: { type: GraphQLInt },
+    offset: { type: GraphQLInt },
+  },
+  async resolve(_, { search, limit = 10, offset = 0 }) {
+    try {
+      const where = {};
+      if (search) {
+        where.name = { [Op.like]: `%${search}%` };
+      }
+
+      const { rows, count } = await ExamPackage.findAndCountAll({
+        where,
+        order: [["createdAt", "DESC"]],
+        limit,
+        offset,
+      });
+
+      const sanitized = rows.map((pkg) => ({
+        ...pkg.toJSON(),
+        questionTypes: pkg.questionTypes ? JSON.parse(pkg.questionTypes) : [],
+        languageOptions: pkg.languageOptions
+          ? JSON.parse(pkg.languageOptions)
+          : [],
+      }));
+
+      return {
+        success: true,
+        message: "Exam packages (admin) fetched successfully",
+        data: sanitized,
+        total: count,
+      };
+    } catch (error) {
+      return { success: false, message: "Failed: " + error.message, data: [] };
+    }
+  },
+};
+
+// 2. Get ExamPackageCountries with pagination + search
+const getExamPackageCountriesAdmin = {
+  type: ExamPackageCountryListResponse,
+  args: {
+    examPackageId: { type: GraphQLInt },
+    search: { type: GraphQLString },
+    limit: { type: GraphQLInt },
+    offset: { type: GraphQLInt },
+  },
+  async resolve(_, { examPackageId, search, limit = 10, offset = 0 }) {
+    try {
+      const where = { examPackageId };
+      if (search) {
+        where["$country.name$"] = { [Op.like]: `%${search}%` };
+      }
+
+      const { rows, count } = await ExamPackageCountry.findAndCountAll({
+        where,
+        include: [{ model: Country, as: "country" }],
+        order: [["createdAt", "DESC"]],
+        limit,
+        offset,
+      });
+
+      return {
+        success: true,
+        message: "Exam package countries (admin) fetched successfully",
+        data: rows,
+        total: count,
+      };
+    } catch (error) {
+      return { success: false, message: "Failed: " + error.message, data: [] };
+    }
+  },
+};
+
 module.exports = {
   getAllExamPackages,
   getExamPackageById,
   getExamPackageCountries,
   getUserPackageByClassAndCountry,
+  getExamPackagesAdmin,
+  getExamPackageCountriesAdmin,
 };
