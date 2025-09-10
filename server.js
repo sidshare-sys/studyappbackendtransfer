@@ -1,5 +1,6 @@
 const {
   ApolloServerPluginLandingPageLocalDefault,
+  ApolloServerPluginLandingPageDisabled,
 } = require("apollo-server-core");
 require("dotenv").config();
 const { ApolloServer } = require("apollo-server-express");
@@ -27,15 +28,23 @@ async function startServer() {
     supportMailer
   );
 
+  const isProd = process.env.NODE_ENV === "production";
+
   const server = new ApolloServer({
     schema,
-    introspection: true,
-    plugins: [ApolloServerPluginLandingPageLocalDefault({ embed: true })],
+    // ❌ Disable introspection + landing page in production
+    introspection: !isProd,
+    plugins: [
+      isProd
+        ? ApolloServerPluginLandingPageDisabled()
+        : ApolloServerPluginLandingPageLocalDefault({ embed: true }),
+    ],
   });
 
   await server.start();
   server.applyMiddleware({ app, path: "/graphql" });
-  const PORT = process.env.PORT || 3000;
+  
+  const PORT = process.env.PORT || 4001;
   app.listen(PORT, () => {
     console.log(`Server ready at http://localhost:${PORT}/graphql`);
   });
