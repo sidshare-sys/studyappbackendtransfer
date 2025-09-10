@@ -17,7 +17,7 @@ async function startServer() {
   app.use("/assets", express.static("assets"));
 
   app.get("/test", (req, res) => {
-    res.json({ message: "Test endpoint test 2" });
+    res.json({ message: "Test endpoint" });
   });
 
   const bodyParser = require("body-parser");
@@ -43,7 +43,7 @@ async function startServer() {
 
   await server.start();
   server.applyMiddleware({ app, path: "/graphql" });
-  
+
   const PORT = process.env.PORT || 4001;
   app.listen(PORT, () => {
     console.log(`Server ready at http://localhost:${PORT}/graphql`);
