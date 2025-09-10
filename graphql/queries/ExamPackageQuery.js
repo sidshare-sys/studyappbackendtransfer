@@ -18,6 +18,7 @@ const ExamPackageListResponse = new GraphQLObjectType({
     success: { type: GraphQLBoolean },
     message: { type: GraphQLString },
     data: { type: new GraphQLList(ExamPackageType) },
+    total: { type: GraphQLInt },
   },
 });
 
@@ -37,6 +38,7 @@ const ExamPackageCountryListResponse = new GraphQLObjectType({
     success: { type: GraphQLBoolean },
     message: { type: GraphQLString },
     data: { type: new GraphQLList(ExamPackageCountryType) },
+    total: { type: GraphQLInt },
   },
 });
 
@@ -327,13 +329,65 @@ const getExamPackagesAdmin = {
         offset,
       });
 
-      const sanitized = rows.map((pkg) => ({
-        ...pkg.toJSON(),
-        questionTypes: pkg.questionTypes ? JSON.parse(pkg.questionTypes) : [],
-        languageOptions: pkg.languageOptions
-          ? JSON.parse(pkg.languageOptions)
-          : [],
-      }));
+      const sanitized = rows.map((pkg) => {
+        const raw = pkg.toJSON();
+
+        const parseMaybeArray = (v) => {
+          if (!v) return [];
+          if (Array.isArray(v)) return v;
+          if (typeof v === "string") {
+            try {
+              return JSON.parse(v);
+            } catch {
+              return String(v)
+                .split(",")
+                .map((s) => s.trim())
+                .filter(Boolean);
+            }
+          }
+          return [];
+        };
+
+        const parseMaybeObject = (v) => {
+          if (!v) return null;
+          if (typeof v === "object") return v;
+          if (typeof v === "string") {
+            try {
+              return JSON.parse(v);
+            } catch {
+              try {
+                return JSON.parse(String(v).replace(/^"|"$/g, ""));
+              } catch {
+                return null;
+              }
+            }
+          }
+          return null;
+        };
+
+        // normalize subjects: prefer array-friendly result as comma string (frontend knows how to split it)
+        let subjectsVal = raw.subjects;
+        if (subjectsVal) {
+          if (Array.isArray(subjectsVal)) subjectsVal = subjectsVal.join(",");
+          else if (typeof subjectsVal === "string") {
+            try {
+              const sp = JSON.parse(subjectsVal);
+              if (Array.isArray(sp)) subjectsVal = sp.join(",");
+              else subjectsVal = String(sp).replace(/^"|"$/g, "");
+            } catch {
+              subjectsVal = String(subjectsVal).replace(/^"|"$/g, "");
+            }
+          }
+        }
+
+        return {
+          ...raw,
+          questionTypes: parseMaybeArray(raw.questionTypes),
+          languageOptions: parseMaybeArray(raw.languageOptions),
+          markingScheme: parseMaybeObject(raw.markingScheme),
+          subjects: subjectsVal,
+        };
+      });
 
       return {
         success: true,
