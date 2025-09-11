@@ -43,7 +43,7 @@ jobs:
             cd devstudyappbackend
             git fetch origin main
             git reset --hard origin/main
-            npm install --legacy-peer-deps --production
-            npx sequelize-cli db:migrate --env production
+            npm install --legacy-peer-deps --devlopment
+            npx sequelize-cli db:migrate --env development
             pm2 restart devcsa || pm2 start server.js --name devcsa
           EOF
