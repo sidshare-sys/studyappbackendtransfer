@@ -37,6 +37,28 @@ const {
   BulkUpsertExamPackageCountries,
   DeleteExamPackageCountry,
 } = require("./mutations/ExamPackageMutation");
+
+// Import new subject mutations and queries
+const {
+  AddSubject,
+  UpdateSubject,
+  DeleteSubject,
+} = require("./mutations/SubjectMutation");
+const {
+  AddMainTopic,
+  UpdateMainTopic,
+  DeleteMainTopic,
+} = require("./mutations/MainTopicMutation");
+const {
+  AddSubTopic,
+  UpdateSubTopic,
+  DeleteSubTopic,
+} = require("./mutations/SubTopicMutation");
+const {
+  getAllSubjects,
+  getSubjectById,
+} = require("./queries/SubjectQuery");
+
 const CountryType = require("./types/CountryType");
 const Country = require("./models/Country");
 const { verify } = require("jsonwebtoken");
@@ -62,6 +84,17 @@ const Mutation = new GraphQLObjectType({
     UpsertExamPackageCountry,
     BulkUpsertExamPackageCountries,
     DeleteExamPackageCountry,
+    
+    // Add new subject mutations
+    AddSubject,
+    UpdateSubject,
+    DeleteSubject,
+    AddMainTopic,
+    UpdateMainTopic,
+    DeleteMainTopic,
+    AddSubTopic,
+    UpdateSubTopic,
+    DeleteSubTopic,
   },
 });
 
@@ -76,6 +109,10 @@ const RootQuery = new GraphQLObjectType({
     getUserPackageByClassAndCountry,
     getExamPackagesAdmin,
     getExamPackageCountriesAdmin,
+    
+    // Add new subject queries
+    getAllSubjects,
+    getSubjectById,
   },
 });
 

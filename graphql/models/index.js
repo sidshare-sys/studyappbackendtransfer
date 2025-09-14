@@ -7,6 +7,10 @@ const Country = require("./Country")(sequelize, Sequelize.DataTypes);
 const User = require("./User")(sequelize, Sequelize.DataTypes);
 const ExamPackage = require("./ExamPackage")(sequelize, Sequelize.DataTypes);
 const ExamPackageCountry=require("./ExamPackageCountry")(sequelize, Sequelize.DataTypes);
+const Subject = require("./Subject")(sequelize, Sequelize.DataTypes);
+const MainTopic = require("./MainTopic")(sequelize, Sequelize.DataTypes);
+const SubTopic = require("./SubTopic")(sequelize, Sequelize.DataTypes);
+
 const db = {
   Payment,
   Admin,
@@ -15,7 +19,10 @@ const db = {
   sequelize,
   Sequelize,
   ExamPackage,
-  ExamPackageCountry
+  ExamPackageCountry,
+  Subject,
+  MainTopic,
+  SubTopic
 };
 
 
