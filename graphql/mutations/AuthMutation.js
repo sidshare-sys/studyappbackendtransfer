@@ -124,6 +124,43 @@ isOnlineExam: { type: new GraphQLNonNull(GraphQLBoolean) }
     }
   },
 };
+const ResendVerificationOtp = {
+  type: MessageType,
+  args: {
+    email: { type: new GraphQLNonNull(GraphQLString) },
+  },
+  async resolve(_, { email }) {
+    try {
+      const user = await User.findOne({ where: { email } });
+      if (!user) {
+        return { success: false, message: "User not found." };
+      }
+
+      if (user.isVerified) {
+        return { success: false, message: "User already verified." };
+      }
+
+      
+      const otp = Math.floor(100000 + Math.random() * 900000).toString();
+      user.otp = otp;
+      await user.save();
+
+      await sendEmailOtp(email, otp, "verifyEmail");
+
+      return {
+        success: true,
+        message: "OTP resent successfully to your email.",
+      };
+    } catch (error) {
+      console.error("ResendVerificationOtp error:", error);
+      return {
+        success: false,
+        message: "Failed to resend OTP. " + error.message,
+      };
+    }
+  },
+};
+
 
 const ForgotPassword = {
   type: MessageType,
@@ -356,5 +393,117 @@ const VerifyOtp = {
     }
   },
 };
+const AddUser = {
+  type: RegisterResponseType, // returns { success, message, user }
+  args: {
+    fullname: { type: new GraphQLNonNull(GraphQLString) },
+    email: { type: new GraphQLNonNull(GraphQLString) },
+    mobile: { type: new GraphQLNonNull(GraphQLString) },
+    password: { type: new GraphQLNonNull(GraphQLString) },
+    dob: { type: new GraphQLNonNull(GraphQLString) },
+    gender: { type: new GraphQLNonNull(GraphQLString) },
+    class: { type: new GraphQLNonNull(GraphQLString) },
+    isOnlineExam: { type: GraphQLBoolean },
+    country: { type: GraphQLString },
+  },
+  async resolve(
+    _,
+    { fullname, email, mobile, password, dob, gender, class: userClass, isOnlineExam, country }
+  ) {
+    try {
+      const existing = await User.findOne({ where: { email } });
+      if (existing) {
+        return {
+          success: false,
+          message: "Email already exists.",
+          user: null,
+        };
+      }
 
-module.exports = { Register, Login, VerifyOtp, ForgotPassword, ResetPassword };
+      const formattedDob = moment(dob, "DD-MM-YYYY").format("YYYY-MM-DD");
+      const hashedPassword = await hashPassword(password);
+
+      const user = await User.create({
+        fullname,
+        email,
+        mobile,
+        password: hashedPassword,
+        dob: formattedDob,
+        gender,
+        class: userClass,
+        isOnlineExam: isOnlineExam || false,
+        country: country || "India",
+        isVerified: true,
+      });
+
+      return {
+        success: true,
+        message: "User added successfully",
+        user,
+      };
+    } catch (error) {
+      console.error("AddUser error:", error);
+      return {
+        success: false,
+        message: "AddUser failed. " + error.message,
+        user: null,
+      };
+    }
+  },
+};
+
+const UpdateUser = {
+  type: RegisterResponseType,
+  args: {
+    id: { type: new GraphQLNonNull(GraphQLInt) },
+    fullname: { type: GraphQLString },
+    email: { type: GraphQLString },
+    mobile: { type: GraphQLString },
+    password: { type: GraphQLString },
+    dob: { type: GraphQLString },
+    gender: { type: GraphQLString },
+    class: { type: GraphQLString },
+    isOnlineExam: { type: GraphQLBoolean },
+    country: { type: GraphQLString },
+    isVerified: { type: GraphQLBoolean },
+    isPaid: { type: GraphQLBoolean },
+  },
+  async resolve(_, args) {
+    try {
+      const user = await User.findByPk(args.id);
+      if (!user) {
+        return {
+          success: false,
+          message: "User not found.",
+          user: null,
+        };
+      }
+
+      if (args.password) {
+        args.password = await hashPassword(args.password);
+      }
+
+      if (args.dob) {
+        args.dob = moment(args.dob, "DD-MM-YYYY").format("YYYY-MM-DD");
+      }
+
+      await user.update(args);
+
+      return {
+        success: true,
+        message: "User updated successfully ",
+        user,
+      };
+    } catch (error) {
+      console.error("UpdateUser error:", error);
+      return {
+        success: false,
+        message: "UpdateUser failed. " + error.message,
+        user: null,
+      };
+    }
+  },
+};
+
+
+module.exports = { Register, Login, VerifyOtp, ForgotPassword, ResetPassword ,AddUser ,UpdateUser,ResendVerificationOtp };

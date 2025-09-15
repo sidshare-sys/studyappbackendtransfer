@@ -10,6 +10,9 @@ const {
   VerifyOtp,
   ForgotPassword,
   ResetPassword,
+  AddUser ,
+  UpdateUser ,
+  ResendVerificationOtp
 } = require("./mutations/AuthMutation");
 const { getAllUsers } = require("./queries/GetAllUsers");
 const { CreateOrder, VerifyPayment } = require("./mutations/OrderMutation");
@@ -95,6 +98,9 @@ const Mutation = new GraphQLObjectType({
     AddSubTopic,
     UpdateSubTopic,
     DeleteSubTopic,
+    UpdateUser,
+    AddUser ,
+    ResendVerificationOtp
   },
 });
 
