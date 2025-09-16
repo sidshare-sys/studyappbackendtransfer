@@ -31,9 +31,10 @@ const getAllUsers = {
   async resolve(_, { page = 1, limit = 10, search = "" }) {
     try {
       const where = {};
-      if (search) {
-        where.name = { $like: `%${search}%` }; 
-      }
+    if (search) {
+        where.fullname = { [Op.like]: `%${search}%` };
+            }
+
 
       const offset = (page - 1) * limit;
       const { rows, count } = await User.findAndCountAll({
