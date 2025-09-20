@@ -8,6 +8,7 @@ const {
 } = require("graphql");
 const { ExamPackage, ExamPackageCountry, User, Country } = require("../models");
 const ExamPackageType = require("../types/ExamPackageType");
+const ExamPackageResponseType=require("../types/ExamPakageResponseType");
 const ExamPackageCountryType = require("../types/ExamPackageCountryType");
 const { Sequelize } = require("sequelize");
 const { Op } = require("sequelize");
@@ -28,10 +29,18 @@ const ExamPackageResponse = new GraphQLObjectType({
     success: { type: GraphQLBoolean },
     message: { type: GraphQLString },
     // data: { type: ExamPackageType },
-    data: { type: new GraphQLList(ExamPackageType) },
+    data: { type: new GraphQLList(ExamPackageResponseType) },
   },
 });
-
+const ExamPackageByIdResponse = new GraphQLObjectType({
+  name: "ExamPackageResponseSingle2",
+  fields: {
+    success: { type: GraphQLBoolean },
+    message: { type: GraphQLString },
+    // data: { type: ExamPackageType },
+    data: { type: ExamPackageType },
+  },
+});
 const ExamPackageCountryListResponse = new GraphQLObjectType({
   name: "ExamPackageCountryListQueryResponse",
   fields: {
@@ -69,8 +78,35 @@ const getAllExamPackages = {
   },
 };
 
+// const getExamPackageById = {
+//   type: ExamPackageByIdResponse,
+//   args: { id: { type: GraphQLInt } },
+//   async resolve(_, { id }) {
+//     try {
+//       const pkg = await ExamPackage.findByPk(id, {
+//         include: [{ model: ExamPackageCountry, as: "countries" }],
+//       });
+
+//       if (!pkg) {
+//         return { success: false, message: "ExamPackage not found", data: null };
+//       }
+// console.log("this is pakage",pkg);
+//       return {
+//         success: true,
+//         message: "Exam package fetched successfully",
+//         data: pkg,
+//       };
+//     } catch (error) {
+//       return {
+//         success: false,
+//         message: "Failed: " + error.message,
+//         data: null,
+//       };
+//     }
+//   },
+// };
 const getExamPackageById = {
-  type: ExamPackageResponse,
+  type: ExamPackageByIdResponse,
   args: { id: { type: GraphQLInt } },
   async resolve(_, { id }) {
     try {
@@ -82,10 +118,40 @@ const getExamPackageById = {
         return { success: false, message: "ExamPackage not found", data: null };
       }
 
+      const pkgData = pkg.get({ plain: true });
+
+      const parseJSONField = (value) => {
+        if (!value) return [];
+        if (Array.isArray(value)) return value;
+        try {
+          return JSON.parse(value);
+        } catch {
+          return [value]; // wrap single value
+        }
+      };
+
+      const sanitizedPackage = {
+        id: pkgData.id,
+        name: pkgData.name,
+        description: pkgData.description,
+        applicableGrades: parseJSONField(pkgData.applicableGrades),
+        subjects: pkgData.subjects ? String(pkgData.subjects).replace(/^"|"$/g, "") : null,
+        examType: pkgData.examType,
+        questionTypes: parseJSONField(pkgData.questionTypes),
+        totalQuestions: pkgData.totalQuestions,
+        duration: pkgData.duration,
+        markingScheme: pkgData.markingScheme ? JSON.parse(pkgData.markingScheme) : {},
+        languageOptions: parseJSONField(pkgData.languageOptions),
+        countries: pkgData.countries || [],
+        examStatus: pkgData.examStatus || null,
+        createdAt: pkgData.createdAt,
+        updatedAt: pkgData.updatedAt,
+      };
+
       return {
         success: true,
         message: "Exam package fetched successfully",
-        data: pkg,
+        data: sanitizedPackage, // ✅ single object
       };
     } catch (error) {
       return {
@@ -96,6 +162,7 @@ const getExamPackageById = {
     }
   },
 };
+
 
 const getExamPackageCountries = {
   type: ExamPackageCountryListResponse,
@@ -228,9 +295,15 @@ const getUserPackageByClassAndCountry = {
       console.log("this is userid", userClass);
 
       const examPackages = await ExamPackage.findAll({
-        where: {
-          applicableGrades: userClass, // direct number comparison
-        },
+      where: Sequelize.where(
+  Sequelize.fn(
+    "JSON_CONTAINS",
+    Sequelize.col("applicableGrades"),
+    JSON.stringify([userClass])
+  ),
+  1
+),
+
         include: [
           {
             model: ExamPackageCountry,
@@ -279,10 +352,24 @@ const getUserPackageByClassAndCountry = {
             : [];
         }
       }
+      function safeParseArray(value) {
+  if (!value) return [];
+  if (Array.isArray(value)) return value;
+
+  try {
+    return JSON.parse(value);
+  } catch {
+    return typeof value === "string"
+      ? value.split(",").map((v) => v.trim())
+      : [value]; // wrap single int/string in array
+  }
+}
+
 
       // ✅ Sanitize packages
       const sanitized = examPackages.map((pkg) => ({
         ...pkg.toJSON(),
+          applicableGrades: userClass, 
         subjects: pkg.subjects
           ? String(pkg.subjects).replace(/^"|"$/g, "")
           : null,
