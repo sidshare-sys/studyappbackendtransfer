@@ -2,7 +2,7 @@
   "development": {
     "username": "customstudyuser",
     "password": "CustomStudy@123!",
-    "database": "devcustomstudy",
+    "database": "devstudyapp",
     "host": "127.0.0.1",
     "dialect": "mysql"
   },
