@@ -17,7 +17,7 @@ async function startServer() {
   app.use("/assets", express.static("assets"));
 
   app.get("/test", (req, res) => {
-    res.json({ message: "Test endpoint for development environment" });
+    res.json({ message: "Test Working" });
   });
 
   const bodyParser = require("body-parser");
