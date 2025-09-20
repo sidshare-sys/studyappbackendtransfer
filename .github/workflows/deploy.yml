@@ -1,32 +1,82 @@
-name: Deploy to VPS
+# name: Deploy to VPS
+
+# on:
+#   push:
+#     branches:
+#       - main   # or your deployment branch
+
+# jobs:
+#   deploy:
+#     runs-on: ubuntu-latest
+
+#     steps:
+#       - name: Checkout Code
+#         uses: actions/checkout@v3
+#         with:
+#           token: ${{ secrets.PERSONAL_ACCESS_TOKEN }}  # use your PAT
+
+#       - name: Set up SSH
+#         uses: webfactory/ssh-agent@v0.8.0
+#         with:
+#           ssh-private-key: ${{ secrets.VPS_SSH_KEY }}
+
+#       - name: Deploy to VPS
+#         run: |
+#           ssh -o StrictHostKeyChecking=no ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} -p ${{ secrets.VPS_PORT }} << 'EOF'
+#             ### --- Production ---
+#             cd /var/www
+#             if [ ! -d "studyappbackend/.git" ]; then
+#               git clone git@github.com:CustomStudy/studyappbackend.git
+#             fi
+#             cd studyappbackend
+#             git fetch origin main
+#             git reset --hard origin/main
+#             npm install --legacy-peer-deps --production
+#             npx sequelize-cli db:migrate --env production
+#             pm2 restart csa || pm2 start server.js --name csa
+
+#             ### --- Development ---
+#             cd /var/www
+#             if [ ! -d "devstudyappbackend/.git" ]; then
+#               git clone git@github.com:CustomStudy/studyappbackend.git devstudyappbackend
+#             fi
+#             cd devstudyappbackend
+#             git fetch origin main
+#             git reset --hard origin/main
+#             npm install --legacy-peer-deps --devlopment
+#             npx sequelize-cli db:migrate --env development
+#             pm2 restart devcsa || pm2 start server.js --name devcsa
+#           EOF
+
+name: TwilightX Deploy to VPS
 
 on:
   push:
     branches:
-      - main   # or your deployment branch
+      - main
+      - develop # added dev branch
 
 jobs:
-  deploy:
+  deploy-production:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout Code
         uses: actions/checkout@v3
         with:
-          token: ${{ secrets.PERSONAL_ACCESS_TOKEN }}  # use your PAT
+          token: ${{ secrets.PERSONAL_ACCESS_TOKEN }}
 
       - name: Set up SSH
         uses: webfactory/ssh-agent@v0.8.0
         with:
           ssh-private-key: ${{ secrets.VPS_SSH_KEY }}
 
-      - name: Deploy to VPS
+      - name: Deploy Production
         run: |
           ssh -o StrictHostKeyChecking=no ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} -p ${{ secrets.VPS_PORT }} << 'EOF'
-            ### --- Production ---
             cd /var/www
             if [ ! -d "studyappbackend/.git" ]; then
-              git clone git@github.com:CustomStudy/studyappbackend.git
+              git clone git@github.com:CustomStudy/studyappbackend.git studyappbackend
             fi
             cd studyappbackend
             git fetch origin main
@@ -34,16 +84,33 @@ jobs:
             npm install --legacy-peer-deps --production
             npx sequelize-cli db:migrate --env production
             pm2 restart csa || pm2 start server.js --name csa
+          EOF
 
-            ### --- Development ---
+  deploy-development:
+    if: github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v3
+        with:
+          token: ${{ secrets.PERSONAL_ACCESS_TOKEN }}
+
+      - name: Set up SSH
+        uses: webfactory/ssh-agent@v0.8.0
+        with:
+          ssh-private-key: ${{ secrets.VPS_SSH_KEY }}
+
+      - name: Deploy Development
+        run: |
+          ssh -o StrictHostKeyChecking=no ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} -p ${{ secrets.VPS_PORT }} << 'EOF'
             cd /var/www
             if [ ! -d "devstudyappbackend/.git" ]; then
               git clone git@github.com:CustomStudy/studyappbackend.git devstudyappbackend
             fi
             cd devstudyappbackend
-            git fetch origin main
-            git reset --hard origin/main
-            npm install --legacy-peer-deps --devlopment
+            git fetch origin develop
+            git reset --hard origin/develop
+            npm install --legacy-peer-deps
             npx sequelize-cli db:migrate --env development
             pm2 restart devcsa || pm2 start server.js --name devcsa
           EOF
