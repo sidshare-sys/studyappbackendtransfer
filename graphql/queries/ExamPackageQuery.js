@@ -469,6 +469,7 @@ const getExamPackagesAdmin = {
 
         return {
           ...raw,
+          applicableGrades: parseMaybeArray(raw.applicableGrades),
           questionTypes: parseMaybeArray(raw.questionTypes),
           languageOptions: parseMaybeArray(raw.languageOptions),
           markingScheme: parseMaybeObject(raw.markingScheme),
