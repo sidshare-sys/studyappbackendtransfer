@@ -29,11 +29,27 @@ const getAllExams = {
 
 const getExamById = {
   type: ExamType,
-  args: { id: { type: GraphQLInt } },
+  args: {
+    id: { type: GraphQLInt },
+  },
   resolve: async (_, { id }) => {
-    return await Exam.findByPk(id, {
+    const exam = await Exam.findByPk(id, {
       include: [{ model: Question, as: "questions" }],
     });
+
+    if (!exam) return null;
+
+    const questionsWithOptions = exam.questions.map((q) => ({
+      ...q.dataValues,
+      options: q.options ? JSON.parse(q.options) : [],
+    }));
+
+    return {
+      ...exam.dataValues,
+      questions: questionsWithOptions,
+    };
   },
 };
+
+
 module.exports = { getAllExams, getExamById};
