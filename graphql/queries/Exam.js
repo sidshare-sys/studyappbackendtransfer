@@ -39,10 +39,28 @@ const getExamById = {
 
     if (!exam) return null;
 
-    const questionsWithOptions = exam.questions.map((q) => ({
-      ...q.dataValues,
-      options: q.options ? JSON.parse(q.options) : [],
-    }));
+   const questionsWithOptions = exam.questions.map((q) => {
+  let options = [];
+
+  if (q.options) {
+    if (typeof q.options === "string") {
+      try {
+        options = JSON.parse(q.options);
+      } catch (e) {
+        console.error("Invalid JSON in options:", q.options, e);
+        options = [];
+      }
+    } else if (Array.isArray(q.options)) {
+      options = q.options; // Already parsed
+    }
+  }
+
+  return {
+    ...q.dataValues,
+    options,
+  };
+});
+
 
     return {
       ...exam.dataValues,
