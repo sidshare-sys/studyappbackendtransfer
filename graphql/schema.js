@@ -61,11 +61,12 @@ const {
   getAllSubjects,
   getSubjectById,
 } = require("./queries/SubjectQuery");
-
+const{getAllExams, getExamById}=require("./queries/Exam");
 const CountryType = require("./types/CountryType");
 const Country = require("./models/Country");
 const { verify } = require("jsonwebtoken");
-
+const {createExam,updateExam, deleteExam}=require("./mutations/ExamMutatuion");
+const {createQuestion,updateQuestion, deleteQuestion}=require("./mutations/QuestionMutation");
 const Mutation = new GraphQLObjectType({
   name: "Mutation",
   fields: {
@@ -100,7 +101,9 @@ const Mutation = new GraphQLObjectType({
     DeleteSubTopic,
     UpdateUser,
     AddUser ,
-    ResendVerificationOtp
+    ResendVerificationOtp,
+    createExam,updateExam, deleteExam,
+    createQuestion,updateQuestion, deleteQuestion
   },
 });
 
@@ -119,6 +122,8 @@ const RootQuery = new GraphQLObjectType({
     // Add new subject queries
     getAllSubjects,
     getSubjectById,
+    getAllExams, 
+    getExamById
   },
 });
 

@@ -10,7 +10,10 @@ const ExamPackageCountry=require("./ExamPackageCountry")(sequelize, Sequelize.Da
 const Subject = require("./Subject")(sequelize, Sequelize.DataTypes);
 const MainTopic = require("./MainTopic")(sequelize, Sequelize.DataTypes);
 const SubTopic = require("./SubTopic")(sequelize, Sequelize.DataTypes);
-
+const Exam=require('./exam')(sequelize, Sequelize.DataTypes);
+const Question=require('./question')(sequelize, Sequelize.DataTypes);
+const StudentAnswer=require('./studentAnswer')(sequelize, Sequelize.DataTypes);
+const StudentExam=require('./studentExam')(sequelize, Sequelize.DataTypes); 
 const db = {
   Payment,
   Admin,
@@ -22,7 +25,11 @@ const db = {
   ExamPackageCountry,
   Subject,
   MainTopic,
-  SubTopic
+  SubTopic,
+  Exam,
+  Question,
+  StudentAnswer,
+  StudentExam
 };
 
 
