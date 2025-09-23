@@ -48,7 +48,13 @@ async function startServer() {
   });
 
   await server.start();
-  server.applyMiddleware({ app, path: "/graphql" });
+  server.applyMiddleware({
+    app,
+    path: "/graphql",
+    bodyParserConfig: {
+      limit: "20mb",
+    },
+  });
 
   const PORT = process.env.PORT || 4001;
   app.listen(PORT, () => {
