@@ -14,11 +14,7 @@ const supportMailer = require("./mailer/supportMailer");
 async function startServer() {
   const app = express();
   app.use(cors());
-
-  // ✅ ADD THESE LINES - Increase payload limits for image uploads
-  app.use(express.json({ limit: "20mb" }));
-  app.use(express.urlencoded({ limit: "20mb", extended: true }));
-
+  
   app.use("/assets", express.static("assets"));
 
   app.get("/test", (req, res) => {
