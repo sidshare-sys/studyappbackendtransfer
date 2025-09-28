@@ -14,17 +14,19 @@ const supportMailer = require("./mailer/supportMailer");
 async function startServer() {
   const app = express();
   app.use(cors());
+  
   app.use("/assets", express.static("assets"));
 
   app.get("/test", (req, res) => {
-    res.json({ message: "Test endpoint for development environment" });
+    res.json({ message: "Test Working" });
   });
 
   const bodyParser = require("body-parser");
   app.use(
     "/support",
-    bodyParser.json(),
-    bodyParser.urlencoded({ extended: true }),
+    // ✅ MODIFY THESE LINES - Increase body parser limits
+    bodyParser.json({ limit: "20mb" }),
+    bodyParser.urlencoded({ limit: "20mb", extended: true }),
     supportMailer
   );
 
@@ -42,7 +44,13 @@ async function startServer() {
   });
 
   await server.start();
-  server.applyMiddleware({ app, path: "/graphql" });
+  server.applyMiddleware({
+    app,
+    path: "/graphql",
+    bodyParserConfig: {
+      limit: "20mb",
+    },
+  });
 
   const PORT = process.env.PORT || 4001;
   app.listen(PORT, () => {

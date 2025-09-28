@@ -15,6 +15,7 @@ const SubjectType = new GraphQLObjectType({
       id: { type: GraphQLID },
       title: { type: GraphQLString },
       description: { type: GraphQLString },
+       grade: { type:GraphQLInt },
       created_at: { type: GraphQLString },
       mainTopics: {
         type: new GraphQLList(MainTopicType),

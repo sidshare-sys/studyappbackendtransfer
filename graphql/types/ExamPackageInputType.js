@@ -21,7 +21,7 @@ const ExamPackageInputType = new GraphQLInputObjectType({
   fields: () => ({
     name: { type: GraphQLString },
     description: { type: GraphQLString },
-    applicableGrades: { type: GraphQLInt },
+   applicableGrades: { type: new GraphQLList(GraphQLInt) },
     subjects: { type: GraphQLString },
     examType: { type: GraphQLString },
     questionTypes: { type: new GraphQLList(GraphQLString) },    

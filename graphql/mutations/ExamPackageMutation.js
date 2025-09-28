@@ -84,6 +84,26 @@ const AddExamPackage = {
         }
         return null;
       };
+const normalizeIntArray = (val) => {
+  if (val === undefined || val === null) return null;
+  if (Array.isArray(val)) {
+    return val.map((n) => parseInt(n, 10)).filter((n) => !isNaN(n));
+  }
+  if (typeof val === "string") {
+    try {
+      const parsed = JSON.parse(val);
+      if (Array.isArray(parsed)) {
+        return parsed.map((n) => parseInt(n, 10)).filter((n) => !isNaN(n));
+      }
+    } catch {
+      return val
+        .split(",")
+        .map((s) => parseInt(s.trim(), 10))
+        .filter((n) => !isNaN(n));
+    }
+  }
+  return null;
+};
 
       const normalizeObjField = (val) => {
         if (val === undefined || val === null) return null;
@@ -120,7 +140,7 @@ const AddExamPackage = {
 
       const data = {
         ...input,
-        applicableGrades: input.applicableGrades || null,
+        applicableGrades: normalizeIntArray(input.applicableGrades) || null,
         subjects: normalizeSubjects(input.subjects),
         questionTypes: normalizeListField(input.questionTypes),
         languageOptions: normalizeListField(input.languageOptions),

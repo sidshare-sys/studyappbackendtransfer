@@ -15,6 +15,10 @@ module.exports = (sequelize, DataTypes) => {
     {
       title: { type: DataTypes.STRING, allowNull: false },
       description: { type: DataTypes.TEXT, allowNull: true },
+       grade: { 
+        type: DataTypes.INTEGER,   
+        allowNull: false 
+      },
     },
     {
       sequelize,
