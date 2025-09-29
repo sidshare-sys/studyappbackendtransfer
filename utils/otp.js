@@ -65,7 +65,7 @@ async function sendSmsOtp(mobile, otp, flow = "default") {
 }
 
 async function sendLoginCredentials(email, fullname, password) {
-  const transporter = nodemailer.createTransporter({
+  const transporter = nodemailer.createTransport({  // ✅ Fixed: removed extra 'r'
     service: "gmail",
     auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS },
   });
@@ -85,12 +85,6 @@ async function sendLoginCredentials(email, fullname, password) {
       <h3 style="color: #007bff; margin-top: 0; margin-bottom: 15px;">Login Credentials</h3>
       <p style="margin: 8px 0; font-size: 14px;"><strong>Email:</strong> ${email}</p>
       <p style="margin: 8px 0; font-size: 14px;"><strong>Password:</strong> <span style="background: #e9ecef; padding: 4px 8px; border-radius: 3px; font-family: monospace;">${password}</span></p>
-    </div>
-    
-    <div style="margin-top: 25px; padding: 15px; background: #fff3cd; border: 1px solid #ffeaa7; border-radius: 4px;">
-      <p style="margin: 0; font-size: 13px; color: #856404;">
-        <strong>Security Note:</strong> Please change your password after your first login for security purposes.
-      </p>
     </div>
     
     <div style="margin-top: 20px;">

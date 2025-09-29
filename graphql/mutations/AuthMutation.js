@@ -440,11 +440,13 @@ const AddUser = {
       });
 
       // Send login credentials email
+      // In AddUser mutation, around line 444:
       try {
         await sendLoginCredentials(email, fullname, plainPassword);
+        console.log("✅ Email sent successfully to:", email);
       } catch (emailError) {
-        console.error("Failed to send login credentials email:", emailError);
-        // Don't fail the user creation if email fails
+        console.error("❌ Email sending failed:", emailError.message);
+        // Don't throw error to prevent user creation failure
       }
 
       return {
