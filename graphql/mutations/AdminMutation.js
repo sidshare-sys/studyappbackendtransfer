@@ -1,10 +1,17 @@
-const { GraphQLString } = require("graphql");
-const {Admin} = require("../models");
+const { GraphQLObjectType, GraphQLString } = require("graphql");
+
+const { Admin } = require("../models");
 const { comparePassword, generateToken } = require("../../utils/auth");
-const AdminType = require("../types/AdminType");
+const LoginResponseType = new GraphQLObjectType({
+  name: "LoginResponseAdmin",
+  fields: {
+    token: { type: GraphQLString },
+    username: { type: GraphQLString },
+  },
+});
 
 const AdminLogin = {
-  type: GraphQLString,  // will return JWT token
+  type: LoginResponseType,  
   args: {
     username: { type: GraphQLString },
     password: { type: GraphQLString },
@@ -16,7 +23,12 @@ const AdminLogin = {
     const isValid = await comparePassword(password, admin.password);
     if (!isValid) throw new Error("Invalid credentials");
 
-    return generateToken({ id: admin.id, role: "admin" });
+    const token = generateToken({ id: admin.id, role: "admin" });
+
+    return {
+      token,
+      username: admin.username,
+    };
   },
 };
 
