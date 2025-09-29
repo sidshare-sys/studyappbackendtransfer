@@ -16,7 +16,7 @@ const {
   comparePassword,
   generateToken,
 } = require("../../utils/auth");
-const { sendEmailOtp } = require("../../utils/otp");
+const { sendEmailOtp, sendLoginCredentials } = require("../../utils/otp");
 
 const Register = {
   type: RegisterResponseType,
@@ -124,6 +124,7 @@ isOnlineExam: { type: new GraphQLNonNull(GraphQLBoolean) }
     }
   },
 };
+
 const ResendVerificationOtp = {
   type: MessageType,
   args: {
@@ -393,6 +394,7 @@ const VerifyOtp = {
     }
   },
 };
+
 const AddUser = {
   type: RegisterResponseType, // returns { success, message, user }
   args: {
@@ -421,6 +423,7 @@ const AddUser = {
       }
 
       const formattedDob = moment(dob, "DD-MM-YYYY").format("YYYY-MM-DD");
+      const plainPassword = password; // Store original password for email
       const hashedPassword = await hashPassword(password);
 
       const user = await User.create({
@@ -436,9 +439,19 @@ const AddUser = {
         isVerified: true,
       });
 
+      // Send login credentials email
+      // In AddUser mutation, around line 444:
+      try {
+        await sendLoginCredentials(email, fullname, plainPassword);
+        console.log("✅ Email sent successfully to:", email);
+      } catch (emailError) {
+        console.error("❌ Email sending failed:", emailError.message);
+        // Don't throw error to prevent user creation failure
+      }
+
       return {
         success: true,
-        message: "User added successfully",
+        message: "User added successfully and login credentials sent to email",
         user,
       };
     } catch (error) {
@@ -479,7 +492,9 @@ const UpdateUser = {
         };
       }
 
+      let plainPassword = null;
       if (args.password) {
+        plainPassword = args.password; // Store original password for email
         args.password = await hashPassword(args.password);
       }
 
@@ -489,9 +504,25 @@ const UpdateUser = {
 
       await user.update(args);
 
+      // Send updated credentials email only if password was changed
+      if (plainPassword) {
+        try {
+          await sendLoginCredentials(
+            args.email || user.email, 
+            args.fullname || user.fullname, 
+            plainPassword
+          );
+        } catch (emailError) {
+          console.error("Failed to send updated credentials email:", emailError);
+          // Don't fail the user update if email fails
+        }
+      }
+
       return {
         success: true,
-        message: "User updated successfully ",
+        message: plainPassword 
+          ? "User updated successfully and new credentials sent to email" 
+          : "User updated successfully",
         user,
       };
     } catch (error) {
