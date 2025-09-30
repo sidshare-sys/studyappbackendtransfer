@@ -4,7 +4,7 @@ const nodemailer = require("nodemailer");
 const router = express.Router();
 
 // ✅ Config variables
-const SUPPORT_EMAIL = "customstudy001@gmail.com";
+const SUPPORT_EMAIL = "twilightfinland@gmail.com";
 const COMPANY_NAME = "Twilight Finland";
 const COMPANY_PHONE = "+358 44981 5552";
 const RESPONSE_DAYS = 3; // days to respond to contact inquiries
@@ -14,7 +14,7 @@ const transporter = nodemailer.createTransport({
   service: "gmail",
   auth: {
     user: SUPPORT_EMAIL,
-    pass: "zgbl qlit hdox vhxu", // Use Gmail App Password
+    pass: "zmii lkzt fher afjn", // Use Gmail App Password
   },
 });
 
