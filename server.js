@@ -10,6 +10,7 @@ const cors = require("cors");
 require("./graphql/models");
 
 const supportMailer = require("./mailer/supportMailer");
+const contactMailer = require("./mailer/contactMailer");
 
 async function startServer() {
   const app = express();
@@ -28,6 +29,13 @@ async function startServer() {
     bodyParser.json({ limit: "20mb" }),
     bodyParser.urlencoded({ limit: "20mb", extended: true }),
     supportMailer
+  );
+
+  app.use(
+    "/contact",
+    bodyParser.json({ limit: "20mb" }),
+    bodyParser.urlencoded({ limit: "20mb", extended: true }),
+    contactMailer
   );
 
   const isProd = process.env.NODE_ENV === "production";
