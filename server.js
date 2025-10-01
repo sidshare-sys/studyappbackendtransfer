@@ -56,7 +56,7 @@ async function startServer() {
     app,
     path: "/graphql",
     bodyParserConfig: {
-      limit: "20mb",
+      limit: "60mb",
     },
   });
 
