@@ -94,7 +94,7 @@ isOnlineExam: { type: new GraphQLNonNull(GraphQLBoolean) }
       const newUser = await User.create({
         fullname,
         email,
-        mobile,
+        mobile: mobile || null,
         password, // hash after OTP verified
         dob: formattedDob,
         gender,

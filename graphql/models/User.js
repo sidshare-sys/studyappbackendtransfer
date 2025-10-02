@@ -18,7 +18,7 @@ module.exports = (sequelize, DataTypes) => {
       },
       mobile: {
         type: DataTypes.STRING,
-        allowNull: false,
+        allowNull: true,
         validate: { isNumeric: true, len: [10, 15] },
       },
       password: { type: DataTypes.STRING, allowNull: false },
