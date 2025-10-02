@@ -67,7 +67,6 @@ isOnlineExam: { type: new GraphQLNonNull(GraphQLBoolean) }
       if (
         !fullname ||
         !email ||
-        !mobile ||
         !password ||
         !dob ||
         !gender ||
