@@ -7,7 +7,7 @@ module.exports = {
 
     await queryInterface.bulkInsert("Admins", [
       {
-        username: "TwilightXAdmin",
+        username: "TwilightXSubAdmin",
         password: hashedPassword,
         createdAt: new Date(),
         updatedAt: new Date(),
