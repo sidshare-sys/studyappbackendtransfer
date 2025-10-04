@@ -6,7 +6,7 @@ const router = express.Router();
 
 // ✅ Config variables
 const SUPPORT_EMAIL = "info@twilightfinland.eu";
-const SUPPORT_EMAIL_SENDER = "customstudy001@gmail.com"; 
+const SUPPORT_EMAIL_SENDER = "twilightfinland@gmail.com"; 
 const COMPANY_NAME = "Twilight Finland";
 const COMPANY_PHONE = "+358 465 728996";
 const COMPANY_WEBSITE = "https://twilightfinland.eu/";
@@ -16,7 +16,7 @@ const transporter = nodemailer.createTransport({
   service: "gmail",
   auth: {
     user: SUPPORT_EMAIL_SENDER,
-    pass: "zgbl qlit hdox vhxu", // Use environment variable for security
+    pass: "zmii lkzt fher afjn", // Use environment variable for security
   },
 });
 
