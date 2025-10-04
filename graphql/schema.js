@@ -67,6 +67,7 @@ const Country = require("./models/Country");
 const { verify } = require("jsonwebtoken");
 const {createExam,updateExam, deleteExam}=require("./mutations/ExamMutatuion");
 const {createQuestion,updateQuestion, deleteQuestion}=require("./mutations/QuestionMutation");
+const EmailTrackingQuery = require("./queries/EmailTrackingQuery");
 const Mutation = new GraphQLObjectType({
   name: "Mutation",
   fields: {
@@ -123,7 +124,8 @@ const RootQuery = new GraphQLObjectType({
     getAllSubjects,
     getSubjectById,
     getAllExams, 
-    getExamById
+    getExamById,
+    ...EmailTrackingQuery
   },
 });
 
