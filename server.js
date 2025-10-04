@@ -23,6 +23,10 @@ async function startServer() {
     res.json({ message: "Test Working" });
   });
 
+  app.get("/appfunction", (req, res) => {
+    res.status(200).send(true);
+  });
+
   const bodyParser = require("body-parser");
   app.use(
     "/support",
