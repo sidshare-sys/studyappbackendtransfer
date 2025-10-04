@@ -115,7 +115,7 @@ const getEmailHistory = {
         include: [
           {
             model: User,
-            attributes: ['firstName', 'lastName', 'email'],
+            attributes: ['fullname', 'email'],
           },
         ],
         order: [['sentAt', 'DESC']],
@@ -125,8 +125,8 @@ const getEmailHistory = {
 
       return emailHistory.map(email => ({
         id: email.id,
-        student: email.User ? `${email.User.firstName} ${email.User.lastName}` : 'Unknown',
-        email: email.User ? email.User.email : email.recipientEmail,
+        student: email.User ? email.User.fullname : 'Unknown',
+        email: email.User ? email.User.email : email.email, // Use email from EmailTracking if User not found
         type: email.emailType,
         subject: email.subject,
         status: email.status,
@@ -144,12 +144,26 @@ const getEmailHistory = {
 const getUsersWithEmailStatus = {
   type: new GraphQLList(UserWithEmailStatusType),
   args: {
+    page: { type: GraphQLInt },
     limit: { type: GraphQLInt },
-    offset: { type: GraphQLInt },
+    search: { type: GraphQLString },
   },
-  resolve: async (parent, { limit = 50, offset = 0 }) => {
+  resolve: async (parent, { page = 1, limit = 20, search }) => {
     try {
+      const offset = (page - 1) * limit;
+      
+      // Build where clause for search
+      const whereClause = {};
+      if (search && search.trim()) {
+        const { Op } = require('sequelize');
+        whereClause[Op.or] = [
+          { fullname: { [Op.iLike]: `%${search.trim()}%` } },
+          { email: { [Op.iLike]: `%${search.trim()}%` } },
+        ];
+      }
+
       const users = await User.findAll({
+        where: whereClause,
         limit,
         offset,
         order: [['createdAt', 'DESC']],
@@ -191,7 +205,20 @@ const getUsersWithEmailStatus = {
     } catch (error) {
       console.error('Error fetching users with email status:', error);
       // Fallback to basic user data
+      const offset = (page - 1) * limit;
+      
+      // Build where clause for search
+      const whereClause = {};
+      if (search && search.trim()) {
+        const { Op } = require('sequelize');
+        whereClause[Op.or] = [
+          { fullname: { [Op.iLike]: `%${search.trim()}%` } },
+          { email: { [Op.iLike]: `%${search.trim()}%` } },
+        ];
+      }
+
       const users = await User.findAll({
+        where: whereClause,
         limit,
         offset,
         order: [['createdAt', 'DESC']],
