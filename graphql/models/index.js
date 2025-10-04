@@ -13,7 +13,8 @@ const SubTopic = require("./SubTopic")(sequelize, Sequelize.DataTypes);
 const Exam=require('./exam')(sequelize, Sequelize.DataTypes);
 const Question=require('./question')(sequelize, Sequelize.DataTypes);
 const StudentAnswer=require('./studentAnswer')(sequelize, Sequelize.DataTypes);
-const StudentExam=require('./studentExam')(sequelize, Sequelize.DataTypes); 
+const StudentExam=require('./studentExam')(sequelize, Sequelize.DataTypes);
+const EmailTracking=require('./EmailTracking')(sequelize, Sequelize.DataTypes); 
 const db = {
   Payment,
   Admin,
@@ -29,7 +30,8 @@ const db = {
   Exam,
   Question,
   StudentAnswer,
-  StudentExam
+  StudentExam,
+  EmailTracking
 };
 
 

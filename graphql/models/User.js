@@ -4,6 +4,10 @@ module.exports = (sequelize, DataTypes) => {
   class User extends Model {
     static associate(models) {
       User.hasMany(models.Payment, { foreignKey: "userId" });
+      User.hasMany(models.EmailTracking, { 
+        foreignKey: "userId",
+        as: "emailTrackings"
+      });
     }
   }
 
