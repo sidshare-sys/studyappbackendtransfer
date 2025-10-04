@@ -39,13 +39,14 @@ const UserWithEmailStatusType = new GraphQLObjectType({
   name: "UserWithEmailStatus",
   fields: () => ({
     id: { type: GraphQLInt },
-    firstName: { type: GraphQLString },
-    lastName: { type: GraphQLString },
+    fullname: { type: GraphQLString },
     email: { type: GraphQLString },
-    phoneNumber: { type: GraphQLString },
+    mobile: { type: GraphQLString },
+    class: { type: GraphQLString },
+    country: { type: GraphQLString },
     isVerified: { type: GraphQLBoolean },
     isPaid: { type: GraphQLBoolean },
-    isOnline: { type: GraphQLBoolean },
+    isOnlineExam: { type: GraphQLBoolean },
     hasReceivedWelcomeEmail: { type: GraphQLBoolean },
     lastEmailSentAt: { type: GraphQLString },
   }),
@@ -59,10 +60,10 @@ const getEmailStatistics = {
       // Get total users count
       const totalUsers = await User.count();
 
-      // Get users with welcome emails
+      // Count users who have received welcome emails
       const usersWithWelcomeEmail = await EmailTracking.count({
         where: {
-          emailType: 'welcome',
+          emailType: ['welcome', 'bulk'], // Include both welcome and bulk emails
           status: 'sent'
         },
         distinct: true,
@@ -159,7 +160,7 @@ const getUsersWithEmailStatus = {
       const emailTrackingData = await EmailTracking.findAll({
         where: {
           userId: userIds,
-          emailType: 'welcome',
+          emailType: ['welcome', 'bulk'], // Include both welcome and bulk emails
           status: 'sent'
         },
         order: [['sentAt', 'DESC']],
@@ -175,13 +176,14 @@ const getUsersWithEmailStatus = {
 
       return users.map(user => ({
         id: user.id,
-        firstName: user.firstName,
-        lastName: user.lastName,
+        fullname: user.fullname,
         email: user.email,
-        phoneNumber: user.phoneNumber,
+        mobile: user.mobile,
+        class: user.class,
+        country: user.country,
         isVerified: user.isVerified,
         isPaid: user.isPaid,
-        isOnline: user.isOnline,
+        isOnlineExam: user.isOnlineExam,
         hasReceivedWelcomeEmail: !!emailTrackingMap[user.id],
         lastEmailSentAt: emailTrackingMap[user.id] ? 
           emailTrackingMap[user.id].sentAt.toISOString() : null,
@@ -197,13 +199,14 @@ const getUsersWithEmailStatus = {
 
       return users.map(user => ({
         id: user.id,
-        firstName: user.firstName,
-        lastName: user.lastName,
+        fullname: user.fullname,
         email: user.email,
-        phoneNumber: user.phoneNumber,
+        mobile: user.mobile,
+        class: user.class,
+        country: user.country,
         isVerified: user.isVerified,
         isPaid: user.isPaid,
-        isOnline: user.isOnline,
+        isOnlineExam: user.isOnlineExam,
         hasReceivedWelcomeEmail: false,
         lastEmailSentAt: null,
       }));
@@ -214,5 +217,6 @@ const getUsersWithEmailStatus = {
 module.exports = {
   getEmailStatistics,
   getEmailHistory,
+  getEmailTrackingHistory: getEmailHistory, // Alias for frontend compatibility
   getUsersWithEmailStatus,
 };
