@@ -11,6 +11,7 @@ require("./graphql/models");
 
 const supportMailer = require("./mailer/supportMailer");
 const contactMailer = require("./mailer/contactMailer");
+const globalIQMailer = require("./mailer/globalIQMailer");
 
 async function startServer() {
   const app = express();
@@ -36,6 +37,13 @@ async function startServer() {
     bodyParser.json({ limit: "20mb" }),
     bodyParser.urlencoded({ limit: "20mb", extended: true }),
     contactMailer
+  );
+
+  app.use(
+    "/global-iq",
+    bodyParser.json({ limit: "20mb" }),
+    bodyParser.urlencoded({ limit: "20mb", extended: true }),
+    globalIQMailer
   );
 
   const isProd = process.env.NODE_ENV === "production";
