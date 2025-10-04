@@ -26,10 +26,10 @@ module.exports = (sequelize, DataTypes) => {
         validate: { isNumeric: true, len: [10, 15] },
       },
       password: { type: DataTypes.STRING, allowNull: false },
-      dob: { type: DataTypes.DATEONLY, allowNull: false },
+      dob: { type: DataTypes.DATEONLY, allowNull: true },
       gender: {
         type: DataTypes.ENUM("male", "female", "other"),
-        allowNull: false,
+        allowNull: true,
       },
       class: { type: DataTypes.STRING, allowNull: false },
       isOnlineExam:{

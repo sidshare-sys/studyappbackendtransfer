@@ -68,8 +68,8 @@ isOnlineExam: { type: new GraphQLNonNull(GraphQLBoolean) }
         !fullname ||
         !email ||
         !password ||
-        !dob ||
-        !gender ||
+        // !dob ||
+        // !gender ||
         !userClass 
       ) {
         return {
@@ -88,7 +88,7 @@ isOnlineExam: { type: new GraphQLNonNull(GraphQLBoolean) }
         };
       }
 
-      const formattedDob = moment(dob, "DD-MM-YYYY").format("YYYY-MM-DD");
+      const formattedDob = dob ? moment(dob, "DD-MM-YYYY").format("YYYY-MM-DD") : null;
       const otp = Math.floor(100000 + Math.random() * 900000).toString();
 
       const newUser = await User.create({
@@ -97,7 +97,7 @@ isOnlineExam: { type: new GraphQLNonNull(GraphQLBoolean) }
         mobile: mobile || null,
         password, // hash after OTP verified
         dob: formattedDob,
-        gender,
+        gender: gender || null,
         class: userClass,
         country,
         otp,
@@ -401,7 +401,7 @@ const AddUser = {
     email: { type: new GraphQLNonNull(GraphQLString) },
     mobile: { type: new GraphQLNonNull(GraphQLString) },
     password: { type: new GraphQLNonNull(GraphQLString) },
-    dob: { type: new GraphQLNonNull(GraphQLString) },
+    dob: { type: GraphQLString },
     gender: { type: new GraphQLNonNull(GraphQLString) },
     class: { type: new GraphQLNonNull(GraphQLString) },
     isOnlineExam: { type: GraphQLBoolean },
@@ -421,7 +421,7 @@ const AddUser = {
         };
       }
 
-      const formattedDob = moment(dob, "DD-MM-YYYY").format("YYYY-MM-DD");
+      const formattedDob = dob ? moment(dob, "DD-MM-YYYY").format("YYYY-MM-DD") : null;
       const plainPassword = password; // Store original password for email
       const hashedPassword = await hashPassword(password);
 
