@@ -8,7 +8,7 @@ const router = express.Router();
 const SUPPORT_EMAIL = "info@twilightfinland.eu";
 const SUPPORT_EMAIL_SENDER = "twilightfinland@gmail.com"; 
 const COMPANY_NAME = "Twilight Finland";
-const COMPANY_PHONE = "+358 465 728996";
+const COMPANY_PHONE = "+358 44981 5552";
 const COMPANY_WEBSITE = "https://twilightfinland.eu/";
 
 // ✅ Nodemailer transporter
