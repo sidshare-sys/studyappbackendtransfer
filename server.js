@@ -131,7 +131,7 @@ async function startServer() {
   });
 
   app.get("/appfunction", (req, res) => {
-    res.status(200).json({ isIOSNew: true });
+    res.status(200).json({ isIOSNew: false });
   });
 
   const bodyParser = require("body-parser");
