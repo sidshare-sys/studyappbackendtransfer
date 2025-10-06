@@ -72,6 +72,21 @@ const findUserByEmail = async (email) => {
   }
 };
 
+// ✅ Handle CORS preflight requests for bulk endpoints
+router.options("/bulk-welcome", (req, res) => {
+  res.header("Access-Control-Allow-Origin", "*");
+  res.header("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.header("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  res.sendStatus(200);
+});
+
+router.options("/bulk-material", (req, res) => {
+  res.header("Access-Control-Allow-Origin", "*");
+  res.header("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.header("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  res.sendStatus(200);
+});
+
 // ✅ Handle Global IQ Science Quest welcome email
 router.post("/welcome", async (req, res) => {
   const { email, studentName, allowDuplicate = false } = req.body;
@@ -237,6 +252,11 @@ router.post("/welcome", async (req, res) => {
 
 // ✅ Handle Bulk Global IQ Science Quest welcome emails to selected students
 router.post("/bulk-welcome", async (req, res) => {
+  // Set CORS headers
+  res.header("Access-Control-Allow-Origin", "*");
+  res.header("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.header("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  
   const { students, allowDuplicate = false } = req.body;
 
   // Validate input
@@ -462,6 +482,11 @@ router.post("/bulk-welcome", async (req, res) => {
 
 // ✅ Handle Bulk Global IQ Science Quest learning material emails to selected students
 router.post("/bulk-material", async (req, res) => {
+  // Set CORS headers
+  res.header("Access-Control-Allow-Origin", "*");
+  res.header("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.header("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  
   const { students, allowDuplicate = false } = req.body;
 
   // Validate input
