@@ -12,12 +12,93 @@ require("./graphql/models");
 const supportMailer = require("./mailer/supportMailer");
 const contactMailer = require("./mailer/contactMailer");
 const globalIQMailer = require("./mailer/globalIQMailer");
+const path = require("path");
+const fs = require("fs");
 
 async function startServer() {
   const app = express();
   app.use(cors());
   
   app.use("/assets", express.static("assets"));
+  
+  // Serve PDF materials from the materials directory
+  app.use("/materials", express.static(path.join(__dirname, "assets/materials")));
+  
+  // API endpoint to get materials structure for a specific class
+  app.get("/api/materials/:class", (req, res) => {
+    const classNumber = req.params.class;
+    const materialsPath = path.join(__dirname, "assets/materials");
+    
+    try {
+      // Check if class directory exists
+      const classPath = path.join(materialsPath, `Class - ${classNumber}`);
+      if (!fs.existsSync(classPath)) {
+        return res.status(404).json({ error: "Class materials not found" });
+      }
+      
+      const materials = [];
+      const items = fs.readdirSync(classPath);
+      
+      items.forEach(item => {
+        const itemPath = path.join(classPath, item);
+        const stat = fs.statSync(itemPath);
+        
+        if (stat.isDirectory()) {
+          // It's a topic directory
+          const topicFiles = fs.readdirSync(itemPath)
+            .filter(file => file.toLowerCase().endsWith('.pdf'))
+            .map(file => ({
+              name: file.replace('.pdf', ''),
+              filename: file,
+              url: `/materials/Class - ${classNumber}/${item}/${file}`
+            }));
+          
+          if (topicFiles.length > 0) {
+            materials.push({
+              topic: item,
+              files: topicFiles
+            });
+          }
+        } else if (item.toLowerCase().endsWith('.pdf')) {
+          // It's a direct PDF file
+          materials.push({
+            topic: "General",
+            files: [{
+              name: item.replace('.pdf', ''),
+              filename: item,
+              url: `/materials/Class - ${classNumber}/${item}`
+            }]
+          });
+        }
+      });
+      
+      res.json({ class: classNumber, materials });
+    } catch (error) {
+      console.error("Error reading materials:", error);
+      res.status(500).json({ error: "Failed to read materials" });
+    }
+  });
+  
+  // API endpoint to get index materials
+  app.get("/api/index/:class", (req, res) => {
+    const classNumber = req.params.class;
+    const indexPath = path.join(__dirname, "assets/materials/Index");
+    
+    try {
+      const indexFiles = fs.readdirSync(indexPath)
+        .filter(file => file.toLowerCase().includes(`grade - ${classNumber}.pdf`))
+        .map(file => ({
+          name: file.replace('.pdf', ''),
+          filename: file,
+          url: `/materials/Index/${file}`
+        }));
+      
+      res.json({ class: classNumber, indexFiles });
+    } catch (error) {
+      console.error("Error reading index materials:", error);
+      res.status(500).json({ error: "Failed to read index materials" });
+    }
+  });
 
   app.get("/test", (req, res) => {
     res.json({ message: "Test Working" });
