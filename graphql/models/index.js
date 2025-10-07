@@ -20,6 +20,7 @@ const EmailTracking=require('./EmailTracking')(sequelize, Sequelize.DataTypes);
 const PresetQuestion = require('./PresetQuestion')(sequelize, Sequelize.DataTypes);
 const Conversation = require('./Conversation')(sequelize, Sequelize.DataTypes);
 const Message = require('./Message')(sequelize, Sequelize.DataTypes); 
+const Referral=require('./Referrals')(sequelize, Sequelize.DataTypes); 
 const db = {
   Payment,
   Admin,
@@ -41,7 +42,8 @@ const db = {
   // Chat models
   PresetQuestion,
   Conversation,
-  Message
+  Message,
+  Referral
 };
 
 

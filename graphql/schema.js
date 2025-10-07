@@ -87,6 +87,16 @@ const {
   getAllConversationsAdmin,
   getConversationStats,
 } = require("./queries/ChatQuery");
+const{
+ GetAllReferrals,
+  GetReferralById,
+  GetReferralByCode,
+  GetReferralsByUserId
+}=require('./queries/ReferralQueries');
+const { CreateReferral,
+  UpdateReferral,
+  DeleteReferral,} =require('./mutations/ReferralMutations');
+  const{GetStudentsByReferrerUserId}=require('./queries/GetStudentsByReferrerUserId');
 const Mutation = new GraphQLObjectType({
   name: "Mutation",
   fields: {
@@ -133,7 +143,11 @@ const Mutation = new GraphQLObjectType({
     markMessagesAsRead,
     createPresetQuestion,
     updatePresetQuestion,
-    deletePresetQuestion
+    deletePresetQuestion,
+
+     CreateReferral,
+  UpdateReferral,
+  DeleteReferral,
   },
 });
 
@@ -161,7 +175,14 @@ const RootQuery = new GraphQLObjectType({
     getMyConversations,
     getConversationMessages,
     getAllConversationsAdmin,
-    getConversationStats
+    getConversationStats,
+    
+    
+    GetAllReferrals,
+   GetReferralById,
+   GetReferralByCode,
+   GetReferralsByUserId,
+   GetStudentsByReferrerUserId
   },
 });
 
