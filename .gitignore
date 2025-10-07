@@ -29,6 +29,9 @@ build/
 .env.local
 .env.*.local
 
+# Database configuration
+config/config.json
+
 # Coverage
 coverage/
 .nyc_output/
