@@ -14,7 +14,12 @@ const Exam=require('./exam')(sequelize, Sequelize.DataTypes);
 const Question=require('./question')(sequelize, Sequelize.DataTypes);
 const StudentAnswer=require('./studentAnswer')(sequelize, Sequelize.DataTypes);
 const StudentExam=require('./studentExam')(sequelize, Sequelize.DataTypes);
-const EmailTracking=require('./EmailTracking')(sequelize, Sequelize.DataTypes); 
+const EmailTracking=require('./EmailTracking')(sequelize, Sequelize.DataTypes);
+
+// Chat models
+const PresetQuestion = require('./PresetQuestion')(sequelize, Sequelize.DataTypes);
+const Conversation = require('./Conversation')(sequelize, Sequelize.DataTypes);
+const Message = require('./Message')(sequelize, Sequelize.DataTypes); 
 const db = {
   Payment,
   Admin,
@@ -31,7 +36,12 @@ const db = {
   Question,
   StudentAnswer,
   StudentExam,
-  EmailTracking
+  EmailTracking,
+  
+  // Chat models
+  PresetQuestion,
+  Conversation,
+  Message
 };
 
 

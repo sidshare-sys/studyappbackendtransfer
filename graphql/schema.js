@@ -68,6 +68,25 @@ const { verify } = require("jsonwebtoken");
 const {createExam,updateExam, deleteExam}=require("./mutations/ExamMutatuion");
 const {createQuestion,updateQuestion, deleteQuestion}=require("./mutations/QuestionMutation");
 const EmailTrackingQuery = require("./queries/EmailTrackingQuery");
+
+// Import chat mutations and queries
+const {
+  startNewConversation,
+  sendMessage,
+  closeConversation,
+  claimConversation,
+  markMessagesAsRead,
+  createPresetQuestion,
+  updatePresetQuestion,
+  deletePresetQuestion,
+} = require("./mutations/ChatMutation");
+const {
+  getPresetQuestions,
+  getMyConversations,
+  getConversationMessages,
+  getAllConversationsAdmin,
+  getConversationStats,
+} = require("./queries/ChatQuery");
 const Mutation = new GraphQLObjectType({
   name: "Mutation",
   fields: {
@@ -104,7 +123,17 @@ const Mutation = new GraphQLObjectType({
     AddUser ,
     ResendVerificationOtp,
     createExam,updateExam, deleteExam,
-    createQuestion,updateQuestion, deleteQuestion
+    createQuestion,updateQuestion, deleteQuestion,
+    
+    // Chat mutations
+    startNewConversation,
+    sendMessage,
+    closeConversation,
+    claimConversation,
+    markMessagesAsRead,
+    createPresetQuestion,
+    updatePresetQuestion,
+    deletePresetQuestion
   },
 });
 
@@ -125,7 +154,14 @@ const RootQuery = new GraphQLObjectType({
     getSubjectById,
     getAllExams, 
     getExamById,
-    ...EmailTrackingQuery
+    ...EmailTrackingQuery,
+    
+    // Chat queries
+    getPresetQuestions,
+    getMyConversations,
+    getConversationMessages,
+    getAllConversationsAdmin,
+    getConversationStats
   },
 });
 

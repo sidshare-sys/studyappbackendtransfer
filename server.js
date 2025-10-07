@@ -5,8 +5,10 @@ const {
 require("dotenv").config();
 const { ApolloServer } = require("apollo-server-express");
 const express = require("express");
+const http = require("http");
 const schema = require("./graphql/schema");
 const cors = require("cors");
+const { initializeSocket } = require("./utils/socket");
 require("./graphql/models");
 
 const supportMailer = require("./mailer/supportMailer");
@@ -180,8 +182,17 @@ async function startServer() {
   });
 
   const PORT = process.env.PORT || 4001;
-  app.listen(PORT, () => {
+  
+  // Create HTTP server
+  const httpServer = http.createServer(app);
+  
+  // Initialize Socket.IO
+  const io = initializeSocket(httpServer);
+  
+  // Start the server
+  httpServer.listen(PORT, () => {
     console.log(`Server ready at http://localhost:${PORT}/graphql`);
+    console.log(`Socket.IO server ready for real-time chat`);
   });
 }
 
