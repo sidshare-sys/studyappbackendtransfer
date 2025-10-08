@@ -38,11 +38,20 @@ async function startServer() {
 
   app.use("/assets", express.static("assets"));
 
-  // Serve PDF materials from the materials directory
-  app.use(
-    "/materials",
-    express.static(path.join(__dirname, "assets/materials"))
-  );
+  // Serve PDF materials from the materials directory with enhanced headers for React Native compatibility
+  app.use('/materials', (req, res, next) => {
+    // Set CORS headers for PDF files
+    res.header('Access-Control-Allow-Origin', '*');
+    res.header('Access-Control-Allow-Methods', 'GET');
+    res.header('Access-Control-Allow-Headers', 'Content-Type');
+    
+    // Set Content-Type for PDF files
+    if (req.url.toLowerCase().endsWith('.pdf')) {
+      res.setHeader('Content-Type', 'application/pdf');
+    }
+    
+    next();
+  }, express.static(path.join(__dirname, "assets/materials")));
 
   // API endpoint to get materials structure for a specific class
   app.get("/api/materials/:class", (req, res) => {
