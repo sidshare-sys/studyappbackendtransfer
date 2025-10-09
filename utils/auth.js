@@ -15,4 +15,38 @@ const generateToken = (user) => {
   });
 };
 
-module.exports = { hashPassword, comparePassword, generateToken };
+// Admin-specific token generation with role and privileges
+const generateAdminToken = (admin) => {
+  const payload = { 
+    id: admin.id, 
+    username: admin.username,
+    role: admin.role || 'admin',
+    privileges: admin.privileges || [],
+    type: 'admin' // To distinguish from user tokens
+  };
+  
+  return jwt.sign(payload, process.env.JWT_SECRET, {
+    expiresIn: "1d",
+  });
+};
+
+// Verify admin token and extract admin info
+const verifyAdminToken = (token) => {
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    if (decoded.type !== 'admin') {
+      throw new Error('Invalid admin token');
+    }
+    return decoded;
+  } catch (error) {
+    throw new Error('Invalid or expired token');
+  }
+};
+
+module.exports = { 
+  hashPassword, 
+  comparePassword, 
+  generateToken, 
+  generateAdminToken, 
+  verifyAdminToken 
+};

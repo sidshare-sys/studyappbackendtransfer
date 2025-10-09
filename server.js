@@ -177,6 +177,24 @@ async function startServer() {
         ? ApolloServerPluginLandingPageDisabled()
         : ApolloServerPluginLandingPageLocalDefault({ embed: true }),
     ],
+    context: ({ req }) => {
+      // Get token from Authorization header
+      const token = req.headers.authorization?.replace('Bearer ', '');
+      
+      if (token) {
+        try {
+          const { verifyAdminToken } = require("./utils/auth");
+          const user = verifyAdminToken(token);
+          return { user };
+        } catch (error) {
+          // Token is invalid, but don't throw error here
+          // Let individual resolvers handle authentication
+          return { user: null };
+        }
+      }
+      
+      return { user: null };
+    },
   });
 
   await server.start();

@@ -16,7 +16,7 @@ const {
 } = require("./mutations/AuthMutation");
 const { getAllUsers } = require("./queries/GetAllUsers");
 const { CreateOrder, VerifyPayment } = require("./mutations/OrderMutation");
-const { AdminLogin } = require("./mutations/AdminMutation");
+const { AdminLogin, CreateAdmin, UpdateAdmin, DeleteAdmin } = require('./mutations/AdminMutation');
 const {
   AddCountry,
   DeleteCountry,
@@ -68,12 +68,16 @@ const { verify } = require("jsonwebtoken");
 const {createExam,updateExam, deleteExam}=require("./mutations/ExamMutatuion");
 const {createQuestion,updateQuestion, deleteQuestion}=require("./mutations/QuestionMutation");
 const EmailTrackingQuery = require("./queries/EmailTrackingQuery");
+const { getAllAdmins, getAdminById } = require("./queries/AdminQuery");
 const Mutation = new GraphQLObjectType({
   name: "Mutation",
   fields: {
     register: Register,
     login: Login,
     adminLogin: AdminLogin,
+    createAdmin: CreateAdmin,
+    updateAdmin: UpdateAdmin,
+    deleteAdmin: DeleteAdmin,
     verifyotp: VerifyOtp,
     addCountry: AddCountry,
     deleteCountry: DeleteCountry,
@@ -125,7 +129,9 @@ const RootQuery = new GraphQLObjectType({
     getSubjectById,
     getAllExams, 
     getExamById,
-    ...EmailTrackingQuery
+    ...EmailTrackingQuery,
+    getAllAdmins,
+    getAdminById
   },
 });
 
