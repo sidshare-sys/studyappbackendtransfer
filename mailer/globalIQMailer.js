@@ -312,7 +312,7 @@ router.post("/applink", async (req, res) => {
         
         <!-- Main Content -->
         <div style="padding:30px 20px;background:#fff;">
-          <h2 style="color:#0b2d6e;margin-bottom:20px;font-size:22px;">Dear ${studentName || 'Students'},</h2>
+          <h2 style="color:#0b2d6e;margin-bottom:20px;font-size:22px;">Dear ${studentName || user.fullname || 'Student'},</h2>
           
           <p style="margin-bottom:15px;color:#374151;">Hope your preparation for the <strong style="color:#0b2d6e;">Global Science Quest</strong> is going well! 🌍</p>
           
@@ -998,7 +998,7 @@ router.post("/bulk-applink", async (req, res) => {
             
             <!-- Main Content -->
             <div style="padding:30px 20px;background:#fff;">
-              <h2 style="color:#0b2d6e;margin-bottom:20px;font-size:22px;">Dear ${student.studentName || student.name || 'Students'},</h2>
+              <h2 style="color:#0b2d6e;margin-bottom:20px;font-size:22px;">Dear ${student.studentName || student.name || user.fullname || 'Student'},</h2>
               
               <p style="margin-bottom:15px;color:#374151;">Hope your preparation for the <strong style="color:#0b2d6e;">Global Science Quest</strong> is going well! 🌍</p>
               
