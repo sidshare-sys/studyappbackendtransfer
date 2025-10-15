@@ -914,7 +914,7 @@ router.post("/bulk-applink", async (req, res) => {
   res.header("Access-Control-Allow-Methods", "POST, OPTIONS");
   res.header("Access-Control-Allow-Headers", "Content-Type, Authorization");
   
-  const { students, appDownloadLink = "https://play.google.com/store/apps/details?id=com.twilightfinland.twilightx", allowDuplicate = false } = req.body;
+  const { students, appDownloadLink = "https://play.google.com/store/apps/details?id=com.twilightx", allowDuplicate = false } = req.body;
 
   // Validate input
   if (!students || !Array.isArray(students) || students.length === 0) {
