@@ -81,16 +81,10 @@ router.options("/bulk-welcome", (req, res) => {
 });
 
 router.options("/bulk-material", (req, res) => {
-  res.header("Access-Control-Allow-Origin", "*");
-  res.header("Access-Control-Allow-Methods", "POST, OPTIONS");
-  res.header("Access-Control-Allow-Headers", "Content-Type, Authorization");
   res.sendStatus(200);
 });
 
 router.options("/bulk-applink", (req, res) => {
-  res.header("Access-Control-Allow-Origin", "*");
-  res.header("Access-Control-Allow-Methods", "POST, OPTIONS");
-  res.header("Access-Control-Allow-Headers", "Content-Type, Authorization");
   res.sendStatus(200);
 });
 
@@ -666,10 +660,6 @@ router.post("/bulk-welcome", async (req, res) => {
 
 // ✅ Handle Bulk Global IQ Science Quest learning material emails to selected students
 router.post("/bulk-material", async (req, res) => {
-  // Set CORS headers
-  res.header("Access-Control-Allow-Origin", "*");
-  res.header("Access-Control-Allow-Methods", "POST, OPTIONS");
-  res.header("Access-Control-Allow-Headers", "Content-Type, Authorization");
   
   const { students, allowDuplicate = false } = req.body;
 
@@ -909,11 +899,6 @@ router.post("/bulk-material", async (req, res) => {
 
 // ✅ Handle Bulk study material app link emails to selected students
 router.post("/bulk-applink", async (req, res) => {
-  // Set CORS headers
-  res.header("Access-Control-Allow-Origin", "*");
-  res.header("Access-Control-Allow-Methods", "POST, OPTIONS");
-  res.header("Access-Control-Allow-Headers", "Content-Type, Authorization");
-  
   const { students, appDownloadLink = "https://play.google.com/store/apps/details?id=com.twilightx", allowDuplicate = false } = req.body;
 
   // Validate input

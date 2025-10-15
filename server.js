@@ -506,6 +506,12 @@ async function startServer() {
 
   app.use(
     "/global-iq",
+    // Set longer timeout for bulk email operations
+    (req, res, next) => {
+      req.setTimeout(300000); // 5 minutes
+      res.setTimeout(300000); // 5 minutes
+      next();
+    },
     bodyParser.json({ limit: "20mb" }),
     bodyParser.urlencoded({ limit: "20mb", extended: true }),
     globalIQMailer
@@ -552,9 +558,12 @@ async function startServer() {
   });
 
   const PORT = process.env.PORT || 4001;
-  app.listen(PORT, () => {
+  const server_instance = app.listen(PORT, () => {
     console.log(`Server ready at http://localhost:${PORT}/graphql`);
   });
+  
+  // Set timeout for long-running requests (5 minutes for bulk operations)
+  server_instance.timeout = 300000; // 5 minutes in milliseconds
 }
 
 startServer();
