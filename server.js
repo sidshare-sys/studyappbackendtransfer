@@ -48,12 +48,37 @@ async function startServer() {
     
     const originalUrl = req.url;
     
-    // Decode URL to handle special characters in file/folder names
+    // Enhanced URL decoding to handle special characters including question marks
     try {
-      req.url = decodeURIComponent(req.url);
+      // First, handle the case where the URL might contain encoded question marks
+      let decodedUrl = req.url;
+      
+      // Replace encoded question marks and other problematic characters
+      decodedUrl = decodedUrl.replace(/%3F/gi, '?'); // Handle encoded question marks
+      decodedUrl = decodedUrl.replace(/%20/g, ' ');   // Handle encoded spaces
+      decodedUrl = decodedUrl.replace(/%2B/g, '+');   // Handle encoded plus signs
+      decodedUrl = decodedUrl.replace(/%26/g, '&');   // Handle encoded ampersands
+      
+      // Then apply full decodeURIComponent for any remaining encoded characters
+      decodedUrl = decodeURIComponent(decodedUrl);
+      
+      req.url = decodedUrl;
+      
+      console.log('URL processing:', {
+        original: originalUrl,
+        decoded: decodedUrl,
+        timestamp: new Date().toISOString()
+      });
+      
     } catch (error) {
       console.error('URL decoding error for:', originalUrl, error);
-      // If decoding fails, continue with original URL
+      // If decoding fails, try basic replacements only
+      try {
+        req.url = req.url.replace(/%20/g, ' ').replace(/%3F/gi, '?');
+      } catch (fallbackError) {
+        console.error('Fallback URL decoding also failed:', fallbackError);
+        // Continue with original URL as last resort
+      }
     }
     
     // Set Content-Type for PDF files
