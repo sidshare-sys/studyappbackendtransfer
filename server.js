@@ -39,70 +39,53 @@ async function startServer() {
 
   app.use("/assets", express.static("assets"));
 
-  // Serve PDF materials from the materials directory with enhanced headers for React Native compatibility
+  // Custom static file handler for materials with URL decoding support
   app.use('/materials', (req, res, next) => {
     // Set CORS headers for PDF files
     res.header('Access-Control-Allow-Origin', '*');
     res.header('Access-Control-Allow-Methods', 'GET');
     res.header('Access-Control-Allow-Headers', 'Content-Type');
     
-    const originalUrl = req.url;
-    
-    // Enhanced URL decoding to handle special characters including question marks
-    try {
-      // First, handle the case where the URL might contain encoded question marks
-      let decodedUrl = req.url;
-      
-      // Replace encoded question marks and other problematic characters
-      decodedUrl = decodedUrl.replace(/%3F/gi, '?'); // Handle encoded question marks
-      decodedUrl = decodedUrl.replace(/%20/g, ' ');   // Handle encoded spaces
-      decodedUrl = decodedUrl.replace(/%2B/g, '+');   // Handle encoded plus signs
-      decodedUrl = decodedUrl.replace(/%26/g, '&');   // Handle encoded ampersands
-      
-      // Then apply full decodeURIComponent for any remaining encoded characters
-      decodedUrl = decodeURIComponent(decodedUrl);
-      
-      req.url = decodedUrl;
-      
-      console.log('URL processing:', {
-        original: originalUrl,
-        decoded: decodedUrl,
-        timestamp: new Date().toISOString()
-      });
-      
-    } catch (error) {
-      console.error('URL decoding error for:', originalUrl, error);
-      // If decoding fails, try basic replacements only
-      try {
-        req.url = req.url.replace(/%20/g, ' ').replace(/%3F/gi, '?');
-      } catch (fallbackError) {
-        console.error('Fallback URL decoding also failed:', fallbackError);
-        // Continue with original URL as last resort
-      }
-    }
-    
     // Set Content-Type for PDF files
     if (req.url.toLowerCase().endsWith('.pdf')) {
       res.setHeader('Content-Type', 'application/pdf');
     }
     
-    next();
-  }, (req, res, next) => {
-    // Custom error handler for materials
-    const originalSend = res.send;
-    res.send = function(data) {
-      if (res.statusCode === 404) {
-        console.log('Material not found:', {
-          originalUrl: req.originalUrl,
-          decodedUrl: req.url,
-          method: req.method,
-          timestamp: new Date().toISOString()
+    // Custom file serving with URL decoding
+    const originalUrl = req.url;
+    let decodedPath = originalUrl;
+    
+    try {
+      // Handle special characters for mobile compatibility
+      decodedPath = decodedPath.replace(/%3F/gi, '?'); // Question marks
+      decodedPath = decodedPath.replace(/%20/g, ' ');   // Spaces
+      decodedPath = decodedPath.replace(/%2B/g, '+');   // Plus signs
+      decodedPath = decodedPath.replace(/%26/g, '&');   // Ampersands
+      decodedPath = decodeURIComponent(decodedPath);
+    } catch (error) {
+      // Fallback to basic replacements if full decoding fails
+      decodedPath = originalUrl.replace(/%20/g, ' ').replace(/%3F/gi, '?');
+    }
+    
+    // Construct the full file path
+    const filePath = path.join(__dirname, "assets/materials", decodedPath);
+    
+    // Check if file exists and serve it
+    fs.access(filePath, fs.constants.F_OK, (err) => {
+      if (err) {
+        // File not found, continue to next middleware (which will return 404)
+        next();
+      } else {
+        // File exists, serve it directly
+        res.sendFile(filePath, (sendErr) => {
+          if (sendErr) {
+            console.error('Error serving file:', sendErr);
+            next(sendErr);
+          }
         });
       }
-      return originalSend.call(this, data);
-    };
-    next();
-  }, express.static(path.join(__dirname, "assets/materials")));
+    });
+  });
 
   // API endpoint to get materials structure for a specific class
   app.get("/api/materials/:class", (req, res) => {
