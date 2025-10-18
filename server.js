@@ -39,70 +39,135 @@ async function startServer() {
 
   app.use("/assets", express.static("assets"));
 
-  // Serve PDF materials from the materials directory with enhanced headers for React Native compatibility
-  app.use('/materials', (req, res, next) => {
+  // Custom materials handler with intelligent path matching
+  app.get('/materials/*', (req, res) => {
     // Set CORS headers for PDF files
     res.header('Access-Control-Allow-Origin', '*');
     res.header('Access-Control-Allow-Methods', 'GET');
     res.header('Access-Control-Allow-Headers', 'Content-Type');
     
     const originalUrl = req.url;
+    const materialsBasePath = path.join(__dirname, "assets/materials");
     
-    // Enhanced URL decoding to handle special characters including question marks
+    // Extract the path after /materials/
+    let requestedPath = req.params[0];
+    
+    console.log('Materials request:', {
+      originalUrl,
+      requestedPath,
+      timestamp: new Date().toISOString()
+    });
+    
+    // Decode URL components safely
     try {
-      // First, handle the case where the URL might contain encoded question marks
-      let decodedUrl = req.url;
-      
-      // Replace encoded question marks and other problematic characters
-      decodedUrl = decodedUrl.replace(/%3F/gi, '?'); // Handle encoded question marks
-      decodedUrl = decodedUrl.replace(/%20/g, ' ');   // Handle encoded spaces
-      decodedUrl = decodedUrl.replace(/%2B/g, '+');   // Handle encoded plus signs
-      decodedUrl = decodedUrl.replace(/%26/g, '&');   // Handle encoded ampersands
-      
-      // Then apply full decodeURIComponent for any remaining encoded characters
-      decodedUrl = decodeURIComponent(decodedUrl);
-      
-      req.url = decodedUrl;
-      
-      console.log('URL processing:', {
-        original: originalUrl,
-        decoded: decodedUrl,
-        timestamp: new Date().toISOString()
-      });
-      
+      requestedPath = decodeURIComponent(requestedPath);
     } catch (error) {
-      console.error('URL decoding error for:', originalUrl, error);
-      // If decoding fails, try basic replacements only
+      console.error('URL decoding error:', error);
+      // Try basic replacements if full decoding fails
+      requestedPath = requestedPath.replace(/%20/g, ' ').replace(/%3F/gi, '?');
+    }
+    
+    // Split the path into components
+    const pathComponents = requestedPath.split('/').filter(component => component.length > 0);
+    
+    // Function to find the best matching folder
+    function findBestMatch(searchPath, targetName) {
       try {
-        req.url = req.url.replace(/%20/g, ' ').replace(/%3F/gi, '?');
-      } catch (fallbackError) {
-        console.error('Fallback URL decoding also failed:', fallbackError);
-        // Continue with original URL as last resort
+        if (!fs.existsSync(searchPath)) {
+          return null;
+        }
+        
+        const items = fs.readdirSync(searchPath);
+        
+        // First try exact match
+        if (items.includes(targetName)) {
+          return targetName;
+        }
+        
+        // Then try case-insensitive match
+        const lowerTarget = targetName.toLowerCase();
+        for (const item of items) {
+          if (item.toLowerCase() === lowerTarget) {
+            return item;
+          }
+        }
+        
+        // Finally try partial match (for cases where the URL has extra text)
+        for (const item of items) {
+          if (item.toLowerCase().includes(lowerTarget.split(' ')[0]) || 
+              lowerTarget.includes(item.toLowerCase().split(' ')[0])) {
+            return item;
+          }
+        }
+        
+        return null;
+      } catch (error) {
+        console.error('Error finding match:', error);
+        return null;
       }
     }
     
-    // Set Content-Type for PDF files
-    if (req.url.toLowerCase().endsWith('.pdf')) {
-      res.setHeader('Content-Type', 'application/pdf');
+    // Build the actual file path by matching each component
+    let actualPath = materialsBasePath;
+    let matchedComponents = [];
+    
+    for (let i = 0; i < pathComponents.length; i++) {
+      const component = pathComponents[i];
+      const bestMatch = findBestMatch(actualPath, component);
+      
+      if (bestMatch) {
+        actualPath = path.join(actualPath, bestMatch);
+        matchedComponents.push(bestMatch);
+      } else {
+        // If we can't find a match, try the original component
+        const testPath = path.join(actualPath, component);
+        if (fs.existsSync(testPath)) {
+          actualPath = testPath;
+          matchedComponents.push(component);
+        } else {
+          console.log('No match found for component:', component, 'in path:', actualPath);
+          return res.status(404).json({ 
+            error: 'Material not found',
+            requestedPath,
+            searchedIn: actualPath,
+            availableItems: fs.existsSync(actualPath) ? fs.readdirSync(actualPath) : []
+          });
+        }
+      }
     }
     
-    next();
-  }, (req, res, next) => {
-    // Custom error handler for materials
-    const originalSend = res.send;
-    res.send = function(data) {
-      if (res.statusCode === 404) {
-        console.log('Material not found:', {
-          originalUrl: req.originalUrl,
-          decodedUrl: req.url,
-          method: req.method,
-          timestamp: new Date().toISOString()
-        });
+    console.log('Path resolution:', {
+      requested: pathComponents,
+      matched: matchedComponents,
+      finalPath: actualPath
+    });
+    
+    // Check if the final path exists
+    if (!fs.existsSync(actualPath)) {
+      return res.status(404).json({ 
+        error: 'Material not found',
+        requestedPath,
+        resolvedPath: actualPath
+      });
+    }
+    
+    // If it's a file, serve it
+    const stats = fs.statSync(actualPath);
+    if (stats.isFile()) {
+      // Set Content-Type for PDF files
+      if (actualPath.toLowerCase().endsWith('.pdf')) {
+        res.setHeader('Content-Type', 'application/pdf');
       }
-      return originalSend.call(this, data);
-    };
-    next();
-  }, express.static(path.join(__dirname, "assets/materials")));
+      
+      return res.sendFile(actualPath);
+    }
+    
+    // If it's a directory, return 404 (directories should be accessed via API)
+    return res.status(404).json({ 
+      error: 'Directory access not allowed via this endpoint',
+      message: 'Use /api/materials/:class endpoint to browse directories'
+    });
+  });
 
   // API endpoint to get materials structure for a specific class
   app.get("/api/materials/:class", (req, res) => {
