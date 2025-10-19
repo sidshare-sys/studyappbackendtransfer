@@ -30,6 +30,15 @@ module.exports = (sequelize, DataTypes) => {
     packageId: { type: DataTypes.INTEGER, allowNull: false },
     title: { type: DataTypes.STRING, allowNull: false },
     examType: { type: DataTypes.ENUM('MCQ','FILL_BLANK','MIXED'), defaultValue: 'MIXED' },
+     examCategory: { 
+        type: DataTypes.ENUM('mock', 'mock2', 'round-1', 'round-2'), 
+        allowNull: false 
+      },
+      classId: { 
+        type: DataTypes.INTEGER, 
+        allowNull: false,
+        comment: 'Class for which this exam is intended'
+      },
     duration: { type: DataTypes.INTEGER, defaultValue: 30 }, // minutes
     totalMarks: { type: DataTypes.INTEGER, defaultValue: 0 },
     published: { type: DataTypes.BOOLEAN, defaultValue: false }

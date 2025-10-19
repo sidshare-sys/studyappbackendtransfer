@@ -61,7 +61,11 @@ const {
   getAllSubjects,
   getSubjectById,
 } = require("./queries/SubjectQuery");
-const{getAllExams, getExamById}=require("./queries/Exam");
+const{getAllExams,
+  getExamById,
+  getExamsByPackageAndClass,
+  getExamQuestions,
+  getQuestionByIndex}=require("./queries/Exam");
 const CountryType = require("./types/CountryType");
 const Country = require("./models/Country");
 const { verify } = require("jsonwebtoken");
@@ -131,7 +135,11 @@ const RootQuery = new GraphQLObjectType({
     getExamById,
     ...EmailTrackingQuery,
     getAllAdmins,
-    getAdminById
+    getAdminById,
+    getQuestionByIndex,
+    getExamQuestions,
+    getExamsByPackageAndClass
+
   },
 });
 
