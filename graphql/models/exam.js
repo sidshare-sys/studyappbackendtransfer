@@ -41,7 +41,17 @@ module.exports = (sequelize, DataTypes) => {
       },
     duration: { type: DataTypes.INTEGER, defaultValue: 30 }, // minutes
     totalMarks: { type: DataTypes.INTEGER, defaultValue: 0 },
-    published: { type: DataTypes.BOOLEAN, defaultValue: false }
+    published: { type: DataTypes.BOOLEAN, defaultValue: false },
+    country: { 
+      type: DataTypes.STRING, 
+      allowNull: true,
+      comment: 'Country for which this exam is applicable'
+    },
+    class: { 
+      type: DataTypes.STRING, 
+      allowNull: true,
+      comment: 'Class/Grade for which this exam is applicable'
+    }
     },
     {
       sequelize,

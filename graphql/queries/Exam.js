@@ -48,6 +48,8 @@ const ExamType = new GraphQLObjectType({
     totalMarks: { type: GraphQLInt },
     totalQuestions: { type: GraphQLInt },
     published: { type: GraphQLBoolean },
+    country: { type: GraphQLString },
+    class: { type: GraphQLString },
     createdAt: { type: GraphQLString },
     updatedAt: { type: GraphQLString },
     questions: {

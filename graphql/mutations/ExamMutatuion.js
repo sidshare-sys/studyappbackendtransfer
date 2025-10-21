@@ -18,6 +18,8 @@ const createExam = {
     totalMarks: { type: GraphQLInt },
     totalQuestions: { type: GraphQLInt },
     published: { type: GraphQLBoolean },
+    country: { type: GraphQLString },
+    class: { type: GraphQLString },
   },
   resolve: async (_, args) => {
     try {
@@ -42,6 +44,8 @@ const updateExam = {
     totalMarks: { type: GraphQLInt },
     totalQuestions: { type: GraphQLInt },
     published: { type: GraphQLBoolean },
+    country: { type: GraphQLString },
+    class: { type: GraphQLString },
   },
   resolve: async (_, { id, ...updates }) => {
     await Exam.update(updates, { where: { id } });
