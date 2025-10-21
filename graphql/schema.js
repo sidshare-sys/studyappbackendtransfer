@@ -181,7 +181,7 @@ const RootQuery = new GraphQLObjectType({
     getAdminById,
     getQuestionByIndex,
     getExamQuestions,
-    getExamsByPackageAndClass
+    getExamsByPackageAndClass,
 
     
     // Chat queries
