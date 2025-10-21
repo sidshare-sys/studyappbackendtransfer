@@ -1,10 +1,34 @@
-const { GraphQLString, GraphQLInt, GraphQLBoolean, GraphQLList, GraphQLFloat } = require("graphql");
-const ExamType = require("../types/ExamType");
+const { GraphQLString, GraphQLInt, GraphQLBoolean, GraphQLList, GraphQLFloat ,GraphQLObjectType} = require("graphql");
 const QuestionType = require("../types/QuestionType");
 const StudentExamType = require("../types/StudentExamType");
 const StudentAnswerType = require("../types/StudentAnswerType");
 const { Exam, Question, StudentExam, StudentAnswer } = require("../models");
-
+const ExamType = new GraphQLObjectType({
+  name: "Exam",
+  fields: () => ({
+    id: { type: GraphQLInt },
+    packageId: { type: GraphQLInt },
+    title: { type: GraphQLString },
+    examType: { type: GraphQLString },
+    examCategory: { type: GraphQLString },
+    classId: { type: GraphQLInt },
+    duration: { type: GraphQLInt },
+    totalMarks: { type: GraphQLInt },
+    totalQuestions: { type: GraphQLInt },
+    published: { type: GraphQLBoolean },
+    createdAt: { type: GraphQLString },
+    updatedAt: { type: GraphQLString },
+    questions: {
+      type: new GraphQLList(QuestionType),
+      resolve: async (parent) => {
+        return await Question.findAll({
+          where: { examId: parent.id },
+          order: [["questionIndex", "ASC"]],
+        });
+      },
+    },
+  }),
+});
 // Create Exam
 const createExam = {
   type: ExamType,
@@ -18,8 +42,6 @@ const createExam = {
     totalMarks: { type: GraphQLInt },
     totalQuestions: { type: GraphQLInt },
     published: { type: GraphQLBoolean },
-    country: { type: GraphQLString },
-    class: { type: GraphQLString },
   },
   resolve: async (_, args) => {
     try {
@@ -44,8 +66,6 @@ const updateExam = {
     totalMarks: { type: GraphQLInt },
     totalQuestions: { type: GraphQLInt },
     published: { type: GraphQLBoolean },
-    country: { type: GraphQLString },
-    class: { type: GraphQLString },
   },
   resolve: async (_, { id, ...updates }) => {
     await Exam.update(updates, { where: { id } });
@@ -63,33 +83,32 @@ const deleteExam = {
   },
 };
 
-// Create Question
-const createQuestion = {
-  type: QuestionType,
-  args: {
-    examId: { type: GraphQLInt },
-    questionIndex: { type: GraphQLInt },
-    questionText: { type: GraphQLString },
-    questionType: { type: GraphQLString },
-    options: { type: GraphQLString }, // JSON string
-    correctAnswer: { type: GraphQLString }, // JSON string
-    marks: { type: GraphQLFloat },
-  },
-  resolve: async (_, args) => {
-    try {
-      // Parse JSON strings
-      const questionData = {
-        ...args,
-        options: args.options ? JSON.parse(args.options) : null,
-        correctAnswer: JSON.parse(args.correctAnswer),
-      };
-      
-      return await Question.create(questionData);
-    } catch (error) {
-      throw new Error(error.message);
-    }
-  },
-};
+  // Create Question
+  const createQuestion = {
+    type: QuestionType,
+    args: {
+      examId: { type: GraphQLInt },
+      questionIndex: { type: GraphQLInt },
+      questionText: { type: GraphQLString },
+      questionType: { type: GraphQLString },
+      options: { type: GraphQLString }, 
+      correctAnswer: { type: GraphQLString }, 
+      marks: { type: GraphQLFloat },
+    },
+    resolve: async (_, args) => {
+      try {
+        const questionData = {
+          ...args,
+          options: args.options ? JSON.parse(args.options) : null,
+          correctAnswer: JSON.parse(args.correctAnswer),
+        };
+        
+        return await Question.create(questionData);
+      } catch (error) {
+        throw new Error(error.message);
+      }
+    },
+  };
 
 // Update Question
 const updateQuestion = {
