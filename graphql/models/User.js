@@ -8,6 +8,11 @@ module.exports = (sequelize, DataTypes) => {
         foreignKey: "userId",
         as: "emailTrackings"
       });
+      User.hasMany(models.Referral, {
+        foreignKey: "ref_userid",
+        as: "referrals",
+        onDelete: "CASCADE",
+      });
     }
   }
 
@@ -45,6 +50,11 @@ module.exports = (sequelize, DataTypes) => {
       otp: { type: DataTypes.STRING },
       isVerified: { type: DataTypes.BOOLEAN, defaultValue: false },
       isPaid: { type: DataTypes.BOOLEAN, defaultValue: false },
+      referralCode: {
+        type: DataTypes.STRING(50),
+        allowNull: true,
+      
+      },
     },
     {
       sequelize,
