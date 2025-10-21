@@ -4,13 +4,67 @@ const {
   GraphQLString,
   GraphQLBoolean,
   GraphQLFloat,
-  GraphQLList,
-  GraphQLNonNull
+  GraphQLList
 } = require("graphql");
 
 const { Op } = require("sequelize");
-const { Exam, Question, ExamPackage, StudentAnswer } = require("../models");
+const { Exam, Question, ExamPackage } = require("../models");
 
+
+function parseQuestionData(question) {
+  let options = [];
+  let correctAnswer = null;
+  let isImage = false;
+
+  // Parse options
+  if (question.options) {
+    if (typeof question.options === "string") {
+      try {
+        const parsed = JSON.parse(question.options);
+        if (Array.isArray(parsed)) {
+          options = parsed.map(opt => ({
+            id: opt.id,
+            text: opt.text,
+          }));
+        }
+      } catch {
+        options = [];
+      }
+    } else if (Array.isArray(question.options)) {
+      options = question.options;
+    }
+  }
+
+  // Parse correctAnswer
+  if (question.correctAnswer) {
+    if (typeof question.correctAnswer === "string") {
+      correctAnswer = question.correctAnswer.replace(/^"(.*)"$/, "$1");
+    } else {
+      correctAnswer = question.correctAnswer;
+    }
+  }
+
+  // Detect image
+  if (question.questionText && /<img\s+.*src=/.test(question.questionText)) {
+    isImage = true;
+  }
+
+  return {
+    ...question.dataValues,
+    options,
+    correctAnswer,
+    isImage,
+  };
+}
+
+// ----------------- GraphQL Types -----------------
+const OptionType = new GraphQLObjectType({
+  name: "OptionType",
+  fields: {
+    id: { type: GraphQLString },
+    text: { type: GraphQLString },
+  },
+});
 
 const QuestionType = new GraphQLObjectType({
   name: "QuestionQuery",
@@ -20,21 +74,15 @@ const QuestionType = new GraphQLObjectType({
     questionIndex: { type: GraphQLInt },
     questionText: { type: GraphQLString },
     questionType: { type: GraphQLString },
-    options: {
-      type: GraphQLString,
-      resolve: (parent) => parent.options ? JSON.stringify(parent.options) : null
-    },
-    correctAnswer: {
-      type: GraphQLString,
-      resolve: (parent) => parent.correctAnswer ? JSON.stringify(parent.correctAnswer) : null
-    },
+    options: { type: new GraphQLList(OptionType) },
+    correctAnswer: { type: GraphQLString },
     marks: { type: GraphQLFloat },
+    isImage: { type: GraphQLBoolean, resolve: (parent) => parent.isImage || false },
     createdAt: { type: GraphQLString },
     updatedAt: { type: GraphQLString },
   }),
 });
 
-// ExamType
 const ExamType = new GraphQLObjectType({
   name: "ExamQuery",
   fields: () => ({
@@ -55,16 +103,16 @@ const ExamType = new GraphQLObjectType({
     questions: {
       type: new GraphQLList(QuestionType),
       resolve: async (parent) => {
-        return await Question.findAll({
+        const questions = await Question.findAll({
           where: { examId: parent.id },
           order: [["questionIndex", "ASC"]],
         });
+        return questions.map(parseQuestionData);
       },
     },
   }),
 });
 
-// ExamListResponseType
 const ExamListResponseType = new GraphQLObjectType({
   name: "ExamListResponse",
   fields: () => ({
@@ -85,8 +133,7 @@ const PaginatedQuestionsType = new GraphQLObjectType({
   }),
 });
 
-// ---------------------------- RESOLVERS ----------------------------
-
+// ----------------- RESOLVERS -----------------
 const getExamsByPackageAndClass = {
   type: new GraphQLList(ExamType),
   args: {
@@ -100,19 +147,12 @@ const getExamsByPackageAndClass = {
 
     return await Exam.findAll({
       where,
-      include: [
-        {
-          model: ExamPackage,
-          as: "package",
-          attributes: ["id", "name"],
-        },
-      ],
+      include: [{ model: ExamPackage, as: "package", attributes: ["id", "name"] }],
       order: [["createdAt", "DESC"]],
     });
   },
 };
 
-// Get all exams (admin)
 const getAllExams = {
   type: ExamListResponseType,
   args: {
@@ -130,13 +170,7 @@ const getAllExams = {
 
     const { rows, count } = await Exam.findAndCountAll({
       where,
-      include: [
-        {
-          model: ExamPackage,
-          as: "package",
-          attributes: ["id", "name"],
-        },
-      ],
+      include: [{ model: ExamPackage, as: "package", attributes: ["id", "name"] }],
       order: [["createdAt", "DESC"]],
       limit,
       offset,
@@ -146,24 +180,17 @@ const getAllExams = {
   },
 };
 
-// Get exam by ID
 const getExamById = {
   type: ExamType,
   args: { id: { type: GraphQLInt } },
   resolve: async (_, { id }) => {
-    return await Exam.findByPk(id, {
-      include: [
-        {
-          model: ExamPackage,
-          as: "package",
-          attributes: ["id", "name"],
-        },
-      ],
+    const exam = await Exam.findByPk(id, {
+      include: [{ model: ExamPackage, as: "package", attributes: ["id", "name"] }],
     });
+    return exam;
   },
 };
 
-// Get paginated exam questions
 const getExamQuestions = {
   type: PaginatedQuestionsType,
   args: {
@@ -180,10 +207,7 @@ const getExamQuestions = {
       offset,
     });
 
-    const parsedQuestions = rows.map((q) => ({
-      ...q.dataValues,
-      options: typeof q.options === "string" ? JSON.parse(q.options) : q.options,
-    }));
+    const parsedQuestions = rows.map(parseQuestionData);
 
     return {
       questions: parsedQuestions,
@@ -196,7 +220,6 @@ const getExamQuestions = {
   },
 };
 
-// Get question by index
 const getQuestionByIndex = {
   type: QuestionType,
   args: {
@@ -206,21 +229,16 @@ const getQuestionByIndex = {
   resolve: async (_, { examId, questionIndex }) => {
     const question = await Question.findOne({ where: { examId, questionIndex } });
     if (!question) return null;
-
-    return {
-      ...question.dataValues,
-      options: typeof question.options === "string" ? JSON.parse(question.options) : question.options,
-    };
+    return parseQuestionData(question);
   },
 };
 
+// ----------------- EXPORT -----------------
 module.exports = {
-  // Types
   ExamType,
   QuestionType,
   PaginatedQuestionsType,
   ExamListResponseType,
-
 
   getAllExams,
   getExamById,
