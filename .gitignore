@@ -24,6 +24,9 @@ dist/
 build/
 .tmp/
 
+# Materials directory (files already on server)
+assets/materials/
+
 # dotenv environment variables
 .env
 .env.local

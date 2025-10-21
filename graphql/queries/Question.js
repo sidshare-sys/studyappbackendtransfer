@@ -25,4 +25,5 @@ const getQuestionById = {
   args: { id: { type: GraphQLInt } },
   resolve: async (_, { id }) => await Question.findByPk(id),
 };
+
 module.exports = { getQuestionById,getAllQuestions};

@@ -7,6 +7,7 @@ const createQuestion = {
   type: QuestionResponseType,
   args: {
     examId: { type: GraphQLInt },
+    questionIndex: { type: GraphQLInt },
     questionText: { type: GraphQLString },
     questionType: { type: GraphQLString },
     options: { type: GraphQLString }, 
@@ -36,6 +37,7 @@ const updateQuestion = {
   args: {
     id: { type: GraphQLInt },
     questionText: { type: GraphQLString },
+    questionIndex: { type: GraphQLInt },
     questionType: { type: GraphQLString },
     options: { type: GraphQLString },
     correctAnswer: { type: GraphQLString },

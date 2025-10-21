@@ -16,6 +16,16 @@ module.exports = (sequelize, DataTypes) => {
       id: { type: DataTypes.INTEGER, autoIncrement: true, primaryKey: true },
       username: { type: DataTypes.STRING, unique: true, allowNull: false },
       password: { type: DataTypes.STRING, allowNull: false },
+      role: { 
+        type: DataTypes.ENUM('superadmin', 'admin'), 
+        allowNull: false, 
+        defaultValue: 'admin' 
+      },
+      privileges: { 
+        type: DataTypes.JSON, 
+        allowNull: true, 
+        defaultValue: [] 
+      },
     },
     {
       sequelize,

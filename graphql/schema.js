@@ -16,7 +16,7 @@ const {
 } = require("./mutations/AuthMutation");
 const { getAllUsers } = require("./queries/GetAllUsers");
 const { CreateOrder, VerifyPayment } = require("./mutations/OrderMutation");
-const { AdminLogin } = require("./mutations/AdminMutation");
+const { AdminLogin, CreateAdmin, UpdateAdmin, DeleteAdmin } = require('./mutations/AdminMutation');
 const {
   AddCountry,
   DeleteCountry,
@@ -61,13 +61,18 @@ const {
   getAllSubjects,
   getSubjectById,
 } = require("./queries/SubjectQuery");
-const{getAllExams, getExamById}=require("./queries/Exam");
+const{getAllExams,
+  getExamById,
+  getExamsByPackageAndClass,
+  getExamQuestions,
+  getQuestionByIndex}=require("./queries/Exam");
 const CountryType = require("./types/CountryType");
 const Country = require("./models/Country");
 const { verify } = require("jsonwebtoken");
 const {createExam,updateExam, deleteExam}=require("./mutations/ExamMutatuion");
 const {createQuestion,updateQuestion, deleteQuestion}=require("./mutations/QuestionMutation");
 const EmailTrackingQuery = require("./queries/EmailTrackingQuery");
+const { getAllAdmins, getAdminById } = require("./queries/AdminQuery");
 
 // Import chat mutations and queries
 const {
@@ -103,6 +108,9 @@ const Mutation = new GraphQLObjectType({
     register: Register,
     login: Login,
     adminLogin: AdminLogin,
+    createAdmin: CreateAdmin,
+    updateAdmin: UpdateAdmin,
+    deleteAdmin: DeleteAdmin,
     verifyotp: VerifyOtp,
     addCountry: AddCountry,
     deleteCountry: DeleteCountry,
@@ -169,6 +177,12 @@ const RootQuery = new GraphQLObjectType({
     getAllExams, 
     getExamById,
     ...EmailTrackingQuery,
+    getAllAdmins,
+    getAdminById,
+    getQuestionByIndex,
+    getExamQuestions,
+    getExamsByPackageAndClass
+
     
     // Chat queries
     getPresetQuestions,

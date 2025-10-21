@@ -8,6 +8,7 @@ const MessageType = require("../types/MessageType");
 const razorpay = require("../../utils/razorpay");
 const crypto = require("crypto");
 const { Payment,User } = require("../models");
+const { sendReceiptEmail } = require("../../mailer/receiptMailer");
 
 const CreateOrder = {
   type: new GraphQLObjectType({
@@ -127,6 +128,18 @@ const VerifyPayment = {
 
         // ✅ Update related user as paid
         await User.update({ isPaid: true }, { where: { id: payment.userId } });
+
+        // ✅ Send receipt email (non-blocking)
+        try {
+          const user = await User.findByPk(payment.userId);
+          if (user) {
+            await sendReceiptEmail(user, payment);
+            console.log(`✅ Receipt email sent to: ${user.email}`);
+          }
+        } catch (emailError) {
+          console.error("❌ Receipt email failed:", emailError.message);
+          // Don't fail the payment verification if email fails
+        }
 
         return {
           success: true,
