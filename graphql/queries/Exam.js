@@ -45,9 +45,14 @@ function parseQuestionData(question) {
   }
 
   // Detect image
-  if (question.questionText && /<img\s+.*src=/.test(question.questionText)) {
-    isImage = true;
-  }
+  // if (question.questionText && /<img\s+.*src=/.test(question.questionText)) {
+  //   isImage = true;
+  // }
+if (!isImage && Array.isArray(options)) {
+  isImage = options.some(
+    (opt) => opt.text && /<img\s*[^>]*>/.test(opt.text)
+  );
+}
 
   return {
     ...question.dataValues,
@@ -68,6 +73,22 @@ const OptionType = new GraphQLObjectType({
 
 const QuestionType = new GraphQLObjectType({
   name: "QuestionQuery",
+  fields: () => ({
+    id: { type: GraphQLInt },
+    examId: { type: GraphQLInt },
+    questionIndex: { type: GraphQLInt },
+    questionText: { type: GraphQLString },
+    questionType: { type: GraphQLString },
+    options: { type: new GraphQLList(OptionType) },
+    correctAnswer: { type: GraphQLString },
+    marks: { type: GraphQLFloat },
+    isImage: { type: GraphQLBoolean, resolve: (parent) => parent.isImage || false },
+    createdAt: { type: GraphQLString },
+    updatedAt: { type: GraphQLString },
+  }),
+});
+const QuestionType2 = new GraphQLObjectType({
+  name: "QuestionQuery2",
   fields: () => ({
     id: { type: GraphQLInt },
     examId: { type: GraphQLInt },
