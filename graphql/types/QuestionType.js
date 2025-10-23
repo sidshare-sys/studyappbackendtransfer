@@ -18,7 +18,7 @@ const QuestionType = new GraphQLObjectType({
   fields: () => ({
     id: { type: GraphQLInt },
     examId: { type: GraphQLInt },
-    questionIndex: { type: GraphQLInt },
+    questionNumber: { type: GraphQLInt },
     questionText: { type: GraphQLString },
     questionType: { type: GraphQLString }, // ENUM string
     options: { type: new GraphQLList(OptionType) }, // JSON stored as string

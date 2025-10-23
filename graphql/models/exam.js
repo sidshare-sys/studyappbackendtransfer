@@ -31,7 +31,7 @@ module.exports = (sequelize, DataTypes) => {
     title: { type: DataTypes.STRING, allowNull: false },
     examType: { type: DataTypes.ENUM('MCQ','FILL_BLANK','MIXED'), defaultValue: 'MIXED' },
      examCategory: { 
-        type: DataTypes.ENUM('mock', 'mock2', 'round-1', 'round-2'), 
+        type: DataTypes.ENUM('mock', 'mock2', 'mock3', 'round-1', 'round-2'), 
         allowNull: false 
       },
       classId: { 

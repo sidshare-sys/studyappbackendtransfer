@@ -76,7 +76,7 @@ const QuestionType = new GraphQLObjectType({
   fields: () => ({
     id: { type: GraphQLInt },
     examId: { type: GraphQLInt },
-    questionIndex: { type: GraphQLInt },
+    questionNumber: { type: GraphQLInt },
     questionText: { type: GraphQLString },
     questionType: { type: GraphQLString },
     options: { type: new GraphQLList(OptionType) },
@@ -92,7 +92,7 @@ const QuestionType2 = new GraphQLObjectType({
   fields: () => ({
     id: { type: GraphQLInt },
     examId: { type: GraphQLInt },
-    questionIndex: { type: GraphQLInt },
+    questionNumber: { type: GraphQLInt },
     questionText: { type: GraphQLString },
     questionType: { type: GraphQLString },
     options: { type: new GraphQLList(OptionType) },
@@ -126,7 +126,7 @@ const ExamType = new GraphQLObjectType({
       resolve: async (parent) => {
         const questions = await Question.findAll({
           where: { examId: parent.id },
-          order: [["questionIndex", "ASC"]],
+          order: [["questionNumber", "ASC"]],
         });
         return questions.map(parseQuestionData);
       },
@@ -223,7 +223,7 @@ const getExamQuestions = {
     const offset = (page - 1) * pageSize;
     const { rows, count } = await Question.findAndCountAll({
       where: { examId },
-      order: [["questionIndex", "ASC"]],
+      order: [["questionNumber", "ASC"]],
       limit: pageSize,
       offset,
     });
@@ -241,14 +241,14 @@ const getExamQuestions = {
   },
 };
 
-const getQuestionByIndex = {
+const getQuestionByNumber = {
   type: QuestionType,
   args: {
     examId: { type: GraphQLInt },
-    questionIndex: { type: GraphQLInt },
+    questionNumber: { type: GraphQLInt },
   },
-  resolve: async (_, { examId, questionIndex }) => {
-    const question = await Question.findOne({ where: { examId, questionIndex } });
+  resolve: async (_, { examId, questionNumber }) => {
+    const question = await Question.findOne({ where: { examId, questionNumber } });
     if (!question) return null;
     return parseQuestionData(question);
   },
@@ -265,5 +265,5 @@ module.exports = {
   getExamById,
   getExamsByPackageAndClass,
   getExamQuestions,
-  getQuestionByIndex,
+  getQuestionByNumber,
 };
