@@ -9,6 +9,7 @@ const {
 
 const { Op } = require("sequelize");
 const { Exam, Question, ExamPackage } = require("../models");
+const QuestionByNumberResponseType = require("../types/QuestionByNumberResponseType");
 
 
 function parseQuestionData(question) {
@@ -44,15 +45,47 @@ function parseQuestionData(question) {
     }
   }
 
-  // Detect image
-  // if (question.questionText && /<img\s+.*src=/.test(question.questionText)) {
-  //   isImage = true;
-  // }
-if (!isImage && Array.isArray(options)) {
-  isImage = options.some(
-    (opt) => opt.text && /<img\s*[^>]*>/.test(opt.text)
-  );
-}
+  // Detect image in question text and options
+  // Check question text for images (proper img tags with src attribute)
+  if (question.questionText && /<img\s+[^>]*src\s*=\s*["'][^"']+["'][^>]*>/i.test(question.questionText)) {
+    isImage = true;
+  }
+
+  // Check options for various image formats
+  if (!isImage && Array.isArray(options)) {
+    isImage = options.some((opt) => {
+      if (!opt.text) return false;
+      
+      const text = opt.text.toString();
+      
+      // Check for HTML img tags with src attribute (proper images only)
+      if (/<img\s+[^>]*src\s*=\s*["'][^"']+["'][^>]*>/i.test(text)) {
+        return true;
+      }
+      
+      // Check for base64 image data URLs
+      if (/data:image\/[^;]+;base64,/i.test(text)) {
+        return true;
+      }
+      
+      // Check for blob URLs
+      if (/blob:[^"'\s]+/i.test(text)) {
+        return true;
+      }
+      
+      // Check for common image file extensions in URLs
+      if (/\.(jpg|jpeg|png|gif|bmp|webp|svg)(\?[^"'\s]*)?["'\s>]/i.test(text)) {
+        return true;
+      }
+      
+      // Check for image URLs in src attributes
+      if (/src\s*=\s*["'][^"']*\.(jpg|jpeg|png|gif|bmp|webp|svg)/i.test(text)) {
+        return true;
+      }
+      
+      return false;
+    });
+  }
 
   return {
     ...question.dataValues,
@@ -242,15 +275,49 @@ const getExamQuestions = {
 };
 
 const getQuestionByNumber = {
-  type: QuestionType,
+  type: QuestionByNumberResponseType,
   args: {
     examId: { type: GraphQLInt },
     questionNumber: { type: GraphQLInt },
   },
   resolve: async (_, { examId, questionNumber }) => {
-    const question = await Question.findOne({ where: { examId, questionNumber } });
-    if (!question) return null;
-    return parseQuestionData(question);
+    try {
+      // First check if the exam exists
+      const exam = await Exam.findByPk(examId);
+      if (!exam) {
+        return {
+          success: false,
+          message: `Exam with ID ${examId} not found`,
+          question: null,
+        };
+      }
+
+      // Get total questions count for this exam
+      const totalQuestions = await Question.count({ where: { examId } });
+      
+      // Find the specific question
+      const question = await Question.findOne({ where: { examId, questionNumber } });
+      
+      if (!question) {
+        return {
+          success: false,
+          message: `Question ${questionNumber} not found in exam "${exam.title}". This exam has ${totalQuestions} questions (1-${totalQuestions}).`,
+          question: null,
+        };
+      }
+
+      return {
+        success: true,
+        message: "Question retrieved successfully",
+        question: parseQuestionData(question),
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: `Error retrieving question: ${error.message}`,
+        question: null,
+      };
+    }
   },
 };
 
