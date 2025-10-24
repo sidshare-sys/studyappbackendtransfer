@@ -14,6 +14,7 @@ const RealExamDataType = new GraphQLObjectType({
     incorrectAnswers: { type: GraphQLInt },
     percentage: { type: GraphQLFloat },
     result: { type: GraphQLString },
+    examid:{type:GraphQLInt}
   }),
 });
 
