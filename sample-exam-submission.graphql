@@ -183,3 +183,145 @@ mutation SubmitExam($input: ExamSubmissionInput!) {
 # - exam.duration field (in minutes)
 
 # This ensures exam integrity and prevents time-based cheating attempts.
+
+# ===================================================================
+# GET USER EXAM DATA API - REAL DATA WITH SCORING
+# ===================================================================
+
+# The getUserExamData API provides real exam data with comprehensive scoring 
+# information, replacing the mock data with actual database records.
+
+# Query Structure:
+query GetUserExamData {
+  getUserExamData(studentId: 57) {
+    success
+    examId
+    message
+    data {
+      name
+      type
+      date
+      time
+      status
+      marks
+      totalQuestions
+      correctAnswers
+      incorrectAnswers
+      percentage
+      result
+    }
+  }
+}
+
+# ===================================================================
+# SUCCESSFUL RESPONSE SCENARIOS
+# ===================================================================
+
+# Scenario 1: Student with Completed Exam (Passed)
+# Expected Response for studentId with >60% score:
+# {
+#   "data": {
+#     "getUserExamData": {
+#       "success": true,
+#       "examId": 5,
+#       "message": "Real exam data retrieved successfully",
+#       "data": {
+#         "name": "Mathematics Mock Test",
+#         "type": "mock1",
+#         "date": "2025-01-28",
+#         "time": "02:30 PM",
+#         "status": "completed",
+#         "marks": 65,
+#         "totalQuestions": 10,
+#         "correctAnswers": 7,
+#         "incorrectAnswers": 3,
+#         "percentage": 70,
+#         "result": "passed"
+#       }
+#     }
+#   }
+# }
+
+# Scenario 2: Student with Completed Exam (Failed)
+# Expected Response for studentId with <60% score:
+# {
+#   "data": {
+#     "getUserExamData": {
+#       "success": true,
+#       "examId": 5,
+#       "message": "Real exam data retrieved successfully",
+#       "data": {
+#         "name": "Test2",
+#         "type": "mock2",
+#         "date": "2025-10-28",
+#         "time": "01:00 PM",
+#         "status": "completed",
+#         "marks": 0,
+#         "totalQuestions": 7,
+#         "correctAnswers": 0,
+#         "incorrectAnswers": 7,
+#         "percentage": 0,
+#         "result": "failed"
+#       }
+#     }
+#   }
+# }
+
+# ===================================================================
+# ERROR RESPONSE SCENARIOS
+# ===================================================================
+
+# Scenario 3: Student with No Completed Exams
+# Expected Response for studentId with no exam history:
+# {
+#   "data": {
+#     "getUserExamData": {
+#       "success": false,
+#       "examId": null,
+#       "message": "No completed exam found for this student",
+#       "data": null
+#     }
+#   }
+# }
+
+# ===================================================================
+# API FEATURES AND IMPLEMENTATION DETAILS
+# ===================================================================
+
+# Real Data Sources:
+# - StudentExam table: exam status, scores, timestamps
+# - Exam table: exam details, duration, total marks
+# - StudentAnswer table: individual answer records for scoring
+# - User table: student information
+
+# Scoring Logic:
+# - Calculates correct/incorrect answers from StudentAnswer records
+# - Computes percentage: (correctAnswers / totalQuestions) * 100
+# - Applies 60% passing threshold for result determination
+# - Uses actual marks from StudentExam.score field
+
+# Enhanced Fields (vs Mock API):
+# - totalQuestions: Total number of questions in the exam
+# - correctAnswers: Count of correct answers submitted
+# - incorrectAnswers: Count of incorrect answers submitted  
+# - percentage: Score percentage (0-100)
+# - result: "passed" (≥60%) or "failed" (<60%)
+
+# Data Integrity:
+# - Only returns data for COMPLETED exams (status = 'completed')
+# - Fetches most recent completed exam if multiple exist
+# - Handles missing or null data gracefully
+# - Validates student existence before processing
+
+# Security Considerations:
+# - Server-side calculation of all scoring metrics
+# - No client-side manipulation of scores possible
+# - Consistent with exam submission validation logic
+# - Proper error handling for invalid student IDs
+
+# Testing Scenarios Verified:
+# ✅ StudentId 57: Returns completed exam with 0% score (failed)
+# ✅ StudentId 58: Returns completed exam with 0% score (failed)  
+# ✅ StudentId 60: Returns "No completed exam found" error
+# ✅ Invalid studentId: Proper error handling
+# ✅ Multiple exams: Returns most recent completed exam

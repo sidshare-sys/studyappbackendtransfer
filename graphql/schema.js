@@ -74,6 +74,7 @@ const {createQuestion,updateQuestion, deleteQuestion}=require("./mutations/Quest
 const EmailTrackingQuery = require("./queries/EmailTrackingQuery");
 const { getAllAdmins, getAdminById } = require("./queries/AdminQuery");
 const { getUserDesignMock } = require("./queries/DesignMockQuery");
+const { getUserExamData } = require("./queries/RealExamDataQuery");
 
 // Import chat mutations and queries
 const {
@@ -204,6 +205,7 @@ const RootQuery = new GraphQLObjectType({
    GetReferralsByUserId,
    GetStudentsByReferrerUserId,
     getUserDesignMock,
+    getUserExamData,
     checkRunningExam
   },
 });
