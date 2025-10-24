@@ -52,6 +52,16 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.STRING, 
         allowNull: true,
         comment: 'Class/Grade for which this exam is applicable'
+      },
+      examDate: {
+        type: DataTypes.DATEONLY,
+        allowNull: true,
+        comment: 'Date when the exam is scheduled'
+      },
+      examTime: {
+        type: DataTypes.TIME,
+        allowNull: true,
+        comment: 'Time when the exam is scheduled'
       }
     },
     {

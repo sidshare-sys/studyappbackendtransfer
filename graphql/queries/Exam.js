@@ -152,6 +152,8 @@ const ExamType = new GraphQLObjectType({
     published: { type: GraphQLBoolean },
     country: { type: GraphQLString },
     class: { type: GraphQLString },
+    examDate: { type: GraphQLString },
+    examTime: { type: GraphQLString },
     createdAt: { type: GraphQLString },
     updatedAt: { type: GraphQLString },
     questions: {
