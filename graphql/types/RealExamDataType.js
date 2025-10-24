@@ -9,6 +9,7 @@ const RealExamDataType = new GraphQLObjectType({
     time: { type: GraphQLString },
     status: { type: GraphQLString },
     marks: { type: GraphQLFloat },
+    examTotalMarks:{type: GraphQLFloat},
     totalQuestions: { type: GraphQLInt },
     correctAnswers: { type: GraphQLInt },
     incorrectAnswers: { type: GraphQLInt },

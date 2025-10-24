@@ -275,6 +275,16 @@ const RealExamDataResponseType = require("../types/RealExamDataResponseType");
 const { StudentExam, Exam, StudentAnswer, Question, User } = require("../models");
 const { Op } = require("sequelize");
 
+// Helper function to calculate total marks from exam questions
+const calculateExamTotalMarks = async (examId) => {
+  const questions = await Question.findAll({
+    where: { examId },
+    attributes: ['marks']
+  });
+  
+  return questions.reduce((sum, question) => sum + (question.marks || 0), 0);
+};
+
 // Helper function to process exam data from StudentExam
 const processExamData = async (studentExam) => {
   // Get all answers for this student exam
@@ -287,16 +297,17 @@ const processExamData = async (studentExam) => {
     }]
   });
 
+  // Calculate total marks from exam questions
+  const examTotalMarks = await calculateExamTotalMarks(studentExam.examId);
+
   // Calculate scoring metrics
   const totalQuestions = studentExam.exam.totalQuestions || studentAnswers.length;
   const correctAnswers = studentAnswers.filter(answer => answer.isCorrect).length;
   const incorrectAnswers = totalQuestions - correctAnswers;
   const totalMarks = studentExam.score || 0;
-  const totalPossibleMarks = studentExam.exam.totalMarks || 
-    studentAnswers.reduce((sum, answer) => sum + (answer.question?.marks || 0), 0);
   
-  // Calculate percentage
-  const percentage = totalPossibleMarks > 0 ? (totalMarks / totalPossibleMarks) * 100 : 0;
+  // Calculate percentage based on actual exam total marks
+  const percentage = examTotalMarks > 0 ? (totalMarks / examTotalMarks) * 100 : 0;
   
   // Determine result based on status and percentage
   let result = "pending";
@@ -323,6 +334,7 @@ const processExamData = async (studentExam) => {
     time: examTime,
     status: status,
     marks: totalMarks,
+    examTotalMarks: examTotalMarks, // Total marks calculated from questions
     totalQuestions: totalQuestions,
     correctAnswers: correctAnswers,
     incorrectAnswers: incorrectAnswers,
@@ -332,7 +344,10 @@ const processExamData = async (studentExam) => {
   };
 };
 
-const processUpcomingExam = (exam) => {
+const processUpcomingExam = async (exam) => {
+  // Calculate total marks from exam questions
+  const examTotalMarks = await calculateExamTotalMarks(exam.id);
+
   // Format date and time
   const formattedDate = exam.examDate ? 
     new Date(exam.examDate).toISOString().split('T')[0] : 
@@ -346,6 +361,7 @@ const processUpcomingExam = (exam) => {
     time: examTime,
     status: "upcoming",
     marks: 0,
+    examTotalMarks: examTotalMarks, // Total marks calculated from questions
     totalQuestions: exam.totalQuestions || 0,
     correctAnswers: 0,
     incorrectAnswers: 0,
@@ -364,8 +380,6 @@ const getUserExamData = {
   },
   async resolve(_, { studentId, examId }) {
     try {
-     
-      
       let packageId = null;
       let fetchAllExams = false;
 
@@ -466,7 +480,9 @@ const getUserExamData = {
         );
 
         // Process upcoming exams
-        const upcomingExamsData = upcomingExams.map(exam => processUpcomingExam(exam));
+        const upcomingExamsData = await Promise.all(
+          upcomingExams.map(exam => processUpcomingExam(exam))
+        );
 
         // Combine all exams
         const allExamsData = [...attemptedExamsData, ...upcomingExamsData];
