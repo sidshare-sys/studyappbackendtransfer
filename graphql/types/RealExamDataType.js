@@ -5,6 +5,7 @@ const RealExamDataType = new GraphQLObjectType({
   fields: () => ({
     name: { type: GraphQLString },
     type: { type: GraphQLString },
+    duration:{type: GraphQLInt},
     date: { type: GraphQLString },
     time: { type: GraphQLString },
     status: { type: GraphQLString },

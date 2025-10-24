@@ -330,6 +330,7 @@ const processExamData = async (studentExam) => {
   return {
     name: studentExam.exam.title || "Exam",
     type: studentExam.exam.examCategory || "mock",
+    duration:studentExam.exam.duration || 0,
     date: formattedDate,
     time: examTime,
     status: status,
@@ -357,6 +358,7 @@ const processUpcomingExam = async (exam) => {
   return {
     name: exam.title || "Exam",
     type: exam.examCategory || "mock",
+    duration:exam.duration || 0,
     date: formattedDate,
     time: examTime,
     status: "upcoming",
@@ -429,7 +431,7 @@ const getUserExamData = {
             as: 'exam',
             attributes: [
               'id', 'title', 'examCategory', 'examDate', 
-              'examTime', 'totalQuestions', 'totalMarks'
+              'examTime', 'totalQuestions', 'totalMarks','duration'
             ]
           }],
           order: [['createdAt', 'DESC']]
@@ -449,7 +451,7 @@ const getUserExamData = {
             },
             attributes: [
               'id', 'title', 'examCategory', 'examDate', 
-              'examTime', 'totalQuestions', 'totalMarks'
+              'examTime', 'totalQuestions', 'totalMarks','duration'
             ],
             order: [['examDate', 'DESC'], ['createdAt', 'DESC']]
           });
@@ -461,7 +463,7 @@ const getUserExamData = {
             },
             attributes: [
               'id', 'title', 'examCategory', 'examDate', 
-              'examTime', 'totalQuestions', 'totalMarks'
+              'examTime', 'totalQuestions', 'totalMarks','duration'
             ],
             order: [['examDate', 'DESC'], ['createdAt', 'DESC']]
           });
