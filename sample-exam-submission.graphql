@@ -1,0 +1,185 @@
+# Sample GraphQL Mutations for Exam Management
+# This demonstrates how to start and submit exams from mobile app
+
+# 1. START EXAM MUTATION
+# Use this to mark exam as "RUNNING" and record start timestamp
+
+mutation StartExam($input: StartExamInput!) {
+  startExam(input: $input) {
+    success
+    message
+    studentExamId
+    startedAt
+    status
+  }
+}
+
+# Sample Variables for StartExam:
+# {
+#   "input": {
+#     "examId": 5,
+#     "studentId": 123
+#   }
+# }
+
+# Expected Response for StartExam:
+# {
+#   "data": {
+#     "startExam": {
+#       "success": true,
+#       "message": "Exam started successfully",
+#       "studentExamId": 42,
+#       "startedAt": "2025-01-28T10:00:00.000Z",
+#       "status": "RUNNING"
+#     }
+#   }
+# }
+
+# 3. Check Running Exam Query (Check if exam is already running on another device)
+query CheckRunningExam($studentId: Int!) {
+  checkRunningExam(studentId: $studentId) {
+    isRunning
+    examId
+    examTitle
+    studentExamId
+    startedAt
+    message
+  }
+}
+
+# Variables for CheckRunningExam:
+# {
+#   "studentId": 123
+# }
+
+# Expected Response for CheckRunningExam (when exam is running):
+# {
+#   "data": {
+#     "checkRunningExam": {
+#       "isRunning": true,
+#       "examId": 456,
+#       "examTitle": "Mathematics Final Exam",
+#       "studentExamId": 42,
+#       "startedAt": "2025-01-28T10:00:00.000Z",
+#       "message": "You have an exam already running. Please complete it before starting a new one."
+#     }
+#   }
+# }
+
+# Expected Response for CheckRunningExam (when no exam is running):
+# {
+#   "data": {
+#     "checkRunningExam": {
+#       "isRunning": false,
+#       "examId": null,
+#       "examTitle": null,
+#       "studentExamId": null,
+#       "startedAt": null,
+#       "message": "No exam is currently running. You can start a new exam."
+#     }
+#   }
+# }
+
+# 2. SUBMIT EXAM MUTATION
+# Use this to submit exam answers and get final score
+# NOTE: Duration validation is automatically enforced - exam must be submitted within the time limit specified in the exam's duration field
+
+mutation SubmitExam($input: ExamSubmissionInput!) {
+  submitExam(input: $input) {
+    success
+    message
+    studentExamId
+    totalScore
+    correctAnswers
+    totalQuestions
+    percentage
+    submittedAt
+  }
+}
+
+# Sample Variables:
+# {
+#   "input": {
+#     "examId": 5,
+#     "studentId": 123,
+#     "answers": [
+#       {
+#         "questionId": 3,
+#         "questionNumber": 1,
+#         "selectedAnswer": "A",
+#         "timeTakenSec": 45
+#       },
+#       {
+#         "questionId": 4,
+#         "questionNumber": 2,
+#         "selectedAnswer": "B",
+#         "timeTakenSec": 30
+#       },
+#       {
+#         "questionId": 5,
+#         "questionNumber": 3,
+#         "textAnswer": "This is a text answer for essay question",
+#         "timeTakenSec": 120
+#       }
+#     ],
+#     "totalTimeTakenSec": 195,
+#     "submissionType": "COMPLETE"
+#   }
+# }
+
+# Expected Response (Success):
+# {
+#   "data": {
+#     "submitExam": {
+#       "success": true,
+#       "message": "Exam submitted successfully",
+#       "studentExamId": 42,
+#       "totalScore": 4.0,
+#       "correctAnswers": 2,
+#       "totalQuestions": 3,
+#       "percentage": 66.67,
+#       "submittedAt": "2025-01-28T10:30:00.000Z"
+#     }
+#   }
+# }
+
+# Expected Response (Duration Exceeded Error):
+# {
+#   "data": {
+#     "submitExam": {
+#       "success": false,
+#       "message": "Time limit exceeded. Exam duration is 30 minutes, but 35 minutes have passed since start.",
+#       "studentExamId": null,
+#       "totalScore": 0,
+#       "correctAnswers": 0,
+#       "totalQuestions": 0,
+#       "percentage": 0,
+#       "submittedAt": null
+#     }
+#   }
+# }
+
+# ===================================================================
+# IMPORTANT DURATION VALIDATION SCENARIO
+# ===================================================================
+
+# Duration Validation is Server-Side Based on Actual Time
+# The system validates exam duration based on the actual time difference between 
+# when the exam was started (startedAt) and when it's being submitted, NOT on 
+# the client-provided totalTimeTakenSec parameter.
+
+# This approach ensures security and prevents manipulation of exam timing from the client side.
+
+# Example Scenario:
+# 1. Student starts exam at 10:00 AM (exam duration: 30 minutes)
+# 2. Student submits at 10:35 AM (35 minutes later)
+# 3. Even if client sends totalTimeTakenSec: 1800 (30 minutes), the server will reject 
+#    the submission because the actual time difference is 35 minutes
+
+# The totalTimeTakenSec parameter is stored for analytics purposes but is NOT used 
+# for validation. Server-side validation is based on:
+# - exam.startedAt timestamp
+# - current submission timestamp  
+# - exam.duration field (in minutes)
+
+# This ensures exam integrity and prevents time-based cheating attempts.

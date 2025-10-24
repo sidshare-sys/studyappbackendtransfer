@@ -103,6 +103,9 @@ const { CreateReferral,
   UpdateReferral,
   DeleteReferral,} =require('./mutations/ReferralMutations');
   const{GetStudentsByReferrerUserId}=require('./queries/GetStudentsByReferrerUserId');
+const { submitExam } = require('./mutations/ExamSubmissionMutation');
+const { startExam } = require('./mutations/StartExamMutation');
+const { checkRunningExam } = require('./queries/CheckRunningExamQuery');
 const Mutation = new GraphQLObjectType({
   name: "Mutation",
   fields: {
@@ -157,6 +160,8 @@ const Mutation = new GraphQLObjectType({
      CreateReferral,
   UpdateReferral,
   DeleteReferral,
+  submitExam,
+  startExam,
   },
 });
 
@@ -198,7 +203,8 @@ const RootQuery = new GraphQLObjectType({
    GetReferralByCode,
    GetReferralsByUserId,
    GetStudentsByReferrerUserId,
-    getUserDesignMock
+    getUserDesignMock,
+    checkRunningExam
   },
 });
 
