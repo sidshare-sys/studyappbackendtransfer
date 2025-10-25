@@ -21,6 +21,11 @@ module.exports = (sequelize, DataTypes) => {
     {
     id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
     examId: { type: DataTypes.INTEGER, allowNull: false },
+    questionNumber: { 
+        type: DataTypes.INTEGER, 
+        allowNull: false,
+        comment: 'Sequential number of question (1,2,3...)' 
+      },
     questionText: { type: DataTypes.TEXT, allowNull: false },
     questionType: { type: DataTypes.ENUM('MCQ','FILL_BLANK'), allowNull: false },
     options: { type: DataTypes.JSON, allowNull: true }, // for MCQ: [{id:'A',text:'...'}, ...]

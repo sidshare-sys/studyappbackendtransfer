@@ -5,8 +5,10 @@ const {
 require("dotenv").config();
 const { ApolloServer } = require("apollo-server-express");
 const express = require("express");
+const http = require("http");
 const schema = require("./graphql/schema");
 const cors = require("cors");
+const { initializeSocket } = require("./utils/socket");
 require("./graphql/models");
 
 const supportMailer = require("./mailer/supportMailer");
@@ -590,7 +592,7 @@ async function startServer() {
     },
   });
 
-  const PORT = process.env.PORT || 4001;
+   const PORT = process.env.PORT || 4001;
   const server_instance = app.listen(PORT, () => {
     console.log(`Server ready at http://localhost:${PORT}/graphql`);
   });

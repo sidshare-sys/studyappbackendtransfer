@@ -1,0 +1,23 @@
+const { GraphQLObjectType, GraphQLString, GraphQLInt, GraphQLFloat } = require("graphql");
+
+const RealExamDataType = new GraphQLObjectType({
+  name: "RealExamData",
+  fields: () => ({
+    name: { type: GraphQLString },
+    type: { type: GraphQLString },
+    duration:{type: GraphQLInt},
+    date: { type: GraphQLString },
+    time: { type: GraphQLString },
+    status: { type: GraphQLString },
+    marks: { type: GraphQLFloat },
+    examTotalMarks:{type: GraphQLFloat},
+    totalQuestions: { type: GraphQLInt },
+    correctAnswers: { type: GraphQLInt },
+    incorrectAnswers: { type: GraphQLInt },
+    percentage: { type: GraphQLFloat },
+    result: { type: GraphQLString },
+    examid:{type:GraphQLInt}
+  }),
+});
+
+module.exports = RealExamDataType;

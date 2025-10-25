@@ -6,7 +6,7 @@ const {
   GraphQLBoolean,
   GraphQLString,
 } = require("graphql");
-const { ExamPackage, ExamPackageCountry, User, Country } = require("../models");
+const { ExamPackage, ExamPackageCountry, User, Country,Exam } = require("../models");
 const ExamPackageType = require("../types/ExamPackageType");
 const ExamPackageResponseType=require("../types/ExamPakageResponseType");
 const ExamPackageCountryType = require("../types/ExamPackageCountryType");
@@ -292,18 +292,16 @@ const getUserPackageByClassAndCountry = {
         };
 
       const userClass = user.class;
-      console.log("this is userid", userClass);
 
       const examPackages = await ExamPackage.findAll({
-      where: Sequelize.where(
-  Sequelize.fn(
-    "JSON_CONTAINS",
-    Sequelize.col("applicableGrades"),
-    JSON.stringify([userClass])
-  ),
-  1
-),
-
+        where: Sequelize.where(
+          Sequelize.fn(
+            "JSON_CONTAINS",
+            Sequelize.col("applicableGrades"),
+            JSON.stringify([userClass])
+          ),
+          1
+        ),
         include: [
           {
             model: ExamPackageCountry,
@@ -338,7 +336,7 @@ const getUserPackageByClassAndCountry = {
         };
       }
 
-      // ✅ Helper for parsing array-like fields
+      // ✅ Safe array parser
       function safeParseArray(value) {
         if (!value) return [];
         if (Array.isArray(value)) return value;
@@ -346,30 +344,27 @@ const getUserPackageByClassAndCountry = {
         try {
           return JSON.parse(value);
         } catch {
-          // fallback if it's a comma-separated string
           return typeof value === "string"
             ? value.split(",").map((v) => v.trim())
-            : [];
+            : [value];
         }
       }
-      function safeParseArray(value) {
-  if (!value) return [];
-  if (Array.isArray(value)) return value;
 
-  try {
-    return JSON.parse(value);
-  } catch {
-    return typeof value === "string"
-      ? value.split(",").map((v) => v.trim())
-      : [value]; // wrap single int/string in array
-  }
-}
+  const latestExamMap = {};
+      for (const pkg of examPackages) {
+        const latestExam = await Exam.findOne({
+          where: { packageId: pkg.id },
+          order: [["createdAt", "DESC"]],
+          attributes: ["id", "title", "examCategory", "createdAt"],
+        });
+        console.log("this is map",latestExam);
+        latestExamMap[pkg.id] = latestExam ? latestExam.id : null;
+      }
 
-
-      // ✅ Sanitize packages
+      // ✅ Sanitize response
       const sanitized = examPackages.map((pkg) => ({
         ...pkg.toJSON(),
-          applicableGrades: userClass, 
+        applicableGrades: userClass,
         subjects: pkg.subjects
           ? String(pkg.subjects).replace(/^"|"$/g, "")
           : null,
@@ -377,6 +372,7 @@ const getUserPackageByClassAndCountry = {
         languageOptions: safeParseArray(pkg.languageOptions),
         isPaid: user.isPaid,
         examStatus: "upcoming",
+        examid: latestExamMap[pkg.id] || null, // ✅ Add latest examId
       }));
 
       return {
@@ -393,7 +389,6 @@ const getUserPackageByClassAndCountry = {
     }
   },
 };
-
 // 1. Get ExamPackages (without country relation) for Admin Panel
 const getExamPackagesAdmin = {
   type: ExamPackageListResponse,

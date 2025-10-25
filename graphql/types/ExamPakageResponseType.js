@@ -52,6 +52,7 @@ const ExamPakageResponseType = new GraphQLObjectType({
       description:
         "Static or dynamic status of the exam (upcoming, completed, failed)",
     },
+    examid:{type:GraphQLInt},
     createdAt: { type: GraphQLString },
     updatedAt: { type: GraphQLString },
   }),

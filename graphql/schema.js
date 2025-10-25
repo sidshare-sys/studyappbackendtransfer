@@ -61,7 +61,11 @@ const {
   getAllSubjects,
   getSubjectById,
 } = require("./queries/SubjectQuery");
-const{getAllExams, getExamById}=require("./queries/Exam");
+const{getAllExams,
+  getExamById,
+  getExamsByPackageAndClass,
+  getExamQuestions,
+  getQuestionByNumber}=require("./queries/Exam");
 const CountryType = require("./types/CountryType");
 const Country = require("./models/Country");
 const { verify } = require("jsonwebtoken");
@@ -69,6 +73,40 @@ const {createExam,updateExam, deleteExam}=require("./mutations/ExamMutatuion");
 const {createQuestion,updateQuestion, deleteQuestion}=require("./mutations/QuestionMutation");
 const EmailTrackingQuery = require("./queries/EmailTrackingQuery");
 const { getAllAdmins, getAdminById } = require("./queries/AdminQuery");
+const { getUserDesignMock } = require("./queries/DesignMockQuery");
+const { getUserExamData } = require("./queries/RealExamDataQuery");
+
+// Import chat mutations and queries
+const {
+  startNewConversation,
+  sendMessage,
+  closeConversation,
+  claimConversation,
+  markMessagesAsRead,
+  createPresetQuestion,
+  updatePresetQuestion,
+  deletePresetQuestion,
+} = require("./mutations/ChatMutation");
+const {
+  getPresetQuestions,
+  getMyConversations,
+  getConversationMessages,
+  getAllConversationsAdmin,
+  getConversationStats,
+} = require("./queries/ChatQuery");
+const{
+ GetAllReferrals,
+  GetReferralById,
+  GetReferralByCode,
+  GetReferralsByUserId
+}=require('./queries/ReferralQueries');
+const { CreateReferral,
+  UpdateReferral,
+  DeleteReferral,} =require('./mutations/ReferralMutations');
+  const{GetStudentsByReferrerUserId}=require('./queries/GetStudentsByReferrerUserId');
+const { submitExam } = require('./mutations/ExamSubmissionMutation');
+const { startExam } = require('./mutations/StartExamMutation');
+const { checkRunningExam } = require('./queries/CheckRunningExamQuery');
 const Mutation = new GraphQLObjectType({
   name: "Mutation",
   fields: {
@@ -108,7 +146,23 @@ const Mutation = new GraphQLObjectType({
     AddUser ,
     ResendVerificationOtp,
     createExam,updateExam, deleteExam,
-    createQuestion,updateQuestion, deleteQuestion
+    createQuestion,updateQuestion, deleteQuestion,
+    
+    // Chat mutations
+    startNewConversation,
+    sendMessage,
+    closeConversation,
+    claimConversation,
+    markMessagesAsRead,
+    createPresetQuestion,
+    updatePresetQuestion,
+    deletePresetQuestion,
+
+     CreateReferral,
+  UpdateReferral,
+  DeleteReferral,
+  submitExam,
+  startExam,
   },
 });
 
@@ -131,7 +185,28 @@ const RootQuery = new GraphQLObjectType({
     getExamById,
     ...EmailTrackingQuery,
     getAllAdmins,
-    getAdminById
+    getAdminById,
+    getQuestionByNumber,
+    getExamQuestions,
+    getExamsByPackageAndClass,
+
+    
+    // Chat queries
+    getPresetQuestions,
+    getMyConversations,
+    getConversationMessages,
+    getAllConversationsAdmin,
+    getConversationStats,
+    
+    
+    GetAllReferrals,
+   GetReferralById,
+   GetReferralByCode,
+   GetReferralsByUserId,
+   GetStudentsByReferrerUserId,
+    getUserDesignMock,
+    getUserExamData,
+    checkRunningExam
   },
 });
 

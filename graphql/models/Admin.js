@@ -3,7 +3,11 @@ const { Model } = require("sequelize");
 module.exports = (sequelize, DataTypes) => {
   class Admin extends Model {
     static associate(models) {
-     
+       Admin.hasMany(models.Referral, {
+        foreignKey: "ref_userid",
+        as: "referrals",
+        onDelete: "CASCADE",
+      });
     }
   }
 

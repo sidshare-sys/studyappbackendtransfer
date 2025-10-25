@@ -3,6 +3,7 @@ const {
   GraphQLInt,
   GraphQLString,
   GraphQLFloat,
+  GraphQLList,
 } = require("graphql");
 const StudentAnswerType = require("./StudentAnswerType");
 

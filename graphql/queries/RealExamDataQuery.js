@@ -1,0 +1,547 @@
+// const { GraphQLInt, GraphQLNonNull } = require("graphql");
+// const RealExamDataResponseType = require("../types/RealExamDataResponseType");
+// const { StudentExam, Exam, StudentAnswer, Question } = require("../models");
+
+// // Returns real exam data for a student
+// const getUserExamData = {
+//   type: RealExamDataResponseType,
+//   args: {
+//     studentId: { type: new GraphQLNonNull(GraphQLInt) },
+//     examId: { type: GraphQLInt }, // Optional: if not provided, get the most recent completed exam
+//   },
+//   async resolve(_, { studentId, examId }) {
+//     try {
+//       // Build where condition for StudentExam
+//       const whereCondition = {
+//         studentId,
+//         status: 'COMPLETED'
+//       };
+
+//       // If examId is provided, filter by it
+//       if (examId) {
+//         whereCondition.examId = examId;
+//       }
+
+//       // Find the most recent completed exam for this student
+//       const studentExam = await StudentExam.findOne({
+//         where: whereCondition,
+//         include: [{
+//           model: Exam,
+//           as: 'exam',
+//           attributes: ['id', 'title', 'examCategory', 'examDate', 'examTime', 'totalQuestions', 'totalMarks']
+//         }],
+//         order: [['submittedAt', 'DESC']] // Get the most recent completed exam
+//       });
+
+//       if (!studentExam) {
+//         return {
+//           success: false,
+//           examId: examId || null,
+//           message: "No completed exam found for this student",
+//           data: null,
+//         };
+//       }
+
+//       // Get all answers for this student exam
+//       const studentAnswers = await StudentAnswer.findAll({
+//         where: { studentExamId: studentExam.id },
+//         include: [{
+//           model: Question,
+//           as: 'question',
+//           attributes: ['id', 'marks']
+//         }]
+//       });
+
+//       // Calculate scoring metrics
+//       const totalQuestions = studentExam.exam.totalQuestions || studentAnswers.length;
+//       const correctAnswers = studentAnswers.filter(answer => answer.isCorrect).length;
+//       const incorrectAnswers = totalQuestions - correctAnswers;
+//       const totalMarks = studentExam.score || 0;
+//       const totalPossibleMarks = studentExam.exam.totalMarks || studentAnswers.reduce((sum, answer) => sum + (answer.question?.marks || 0), 0);
+      
+//       // Calculate percentage
+//       const percentage = totalPossibleMarks > 0 ? (totalMarks / totalPossibleMarks) * 100 : 0;
+      
+//       // Determine result based on 60% passing condition
+//       const result = percentage >= 60 ? "pass" : "failed";
+
+//       // Determine status
+//       const status = "completed";
+
+//       // Format date and time
+//       const examDate = studentExam.exam.examDate || studentExam.submittedAt;
+//       const formattedDate = examDate ? new Date(examDate).toISOString().split('T')[0] : new Date().toISOString().split('T')[0];
+//       const examTime = studentExam.exam.examTime || "10:00";
+
+//       return {
+//         success: true,
+//         examId: studentExam.examId,
+//         message: "Real exam data retrieved successfully",
+//         data: {
+//           name: studentExam.exam.title || "Exam",
+//           type: studentExam.exam.examCategory || "mock",
+//           date: formattedDate,
+//           time: examTime,
+//           status: status,
+//           marks: totalMarks,
+//           totalQuestions: totalQuestions,
+//           correctAnswers: correctAnswers,
+//           incorrectAnswers: incorrectAnswers,
+//           percentage: Math.round(percentage * 100) / 100, // Round to 2 decimal places
+//           result: result,
+//           examid:examId
+//         },
+//       };
+//     } catch (error) {
+//       console.error('Error fetching real exam data:', error);
+//       return {
+//         success: false,
+//         examId: examId || null,
+//         message: `Error retrieving exam data: ${error.message}`,
+//         data: null,
+//       };
+//     }
+//   },
+// };
+
+// module.exports = { getUserExamData };
+// const { GraphQLInt, GraphQLNonNull, GraphQLList } = require("graphql");
+// const RealExamDataResponseType = require("../types/RealExamDataResponseType");
+// const { StudentExam, Exam, StudentAnswer, Question } = require("../models");
+
+// // Helper function to process exam data
+// const processExamData = async (studentExam) => {
+//   // Get all answers for this student exam
+//   const studentAnswers = await StudentAnswer.findAll({
+//     where: { studentExamId: studentExam.id },
+//     include: [{
+//       model: Question,
+//       as: 'question',
+//       attributes: ['id', 'marks']
+//     }]
+//   });
+
+//   // Calculate scoring metrics
+//   const totalQuestions = studentExam.exam.totalQuestions || studentAnswers.length;
+//   const correctAnswers = studentAnswers.filter(answer => answer.isCorrect).length;
+//   const incorrectAnswers = totalQuestions - correctAnswers;
+//   const totalMarks = studentExam.score || 0;
+//   const totalPossibleMarks = studentExam.exam.totalMarks || 
+//     studentAnswers.reduce((sum, answer) => sum + (answer.question?.marks || 0), 0);
+  
+//   // Calculate percentage
+//   const percentage = totalPossibleMarks > 0 ? (totalMarks / totalPossibleMarks) * 100 : 0;
+  
+//   // Determine result based on status and percentage
+//   let result = "pending";
+//   if (studentExam.status === 'COMPLETED') {
+//     result = percentage >= 60 ? "pass" : "failed";
+//   } else if (studentExam.status === 'IN_PROGRESS') {
+//     result = "in-progress";
+//   } else {
+//     result = "not-started";
+//   }
+
+//   // Determine status
+//   const status = studentExam.status.toLowerCase().replace('_', '-');
+
+//   // Format date and time
+//   const examDate = studentExam.exam.examDate || studentExam.submittedAt || studentExam.startedAt;
+//   const formattedDate = examDate ? 
+//     new Date(examDate).toISOString().split('T')[0] : 
+//     new Date().toISOString().split('T')[0];
+//   const examTime = studentExam.exam.examTime || "10:00";
+
+//   return {
+//     name: studentExam.exam.title || "Exam",
+//     type: studentExam.exam.examCategory || "mock",
+//     date: formattedDate,
+//     time: examTime,
+//     status: status,
+//     marks: totalMarks,
+//     totalQuestions: totalQuestions,
+//     correctAnswers: correctAnswers,
+//     incorrectAnswers: incorrectAnswers,
+//     percentage: Math.round(percentage * 100) / 100,
+//     result: result,
+//     examid: studentExam.examId
+//   };
+// };
+
+// // Returns real exam data for a student
+// const getUserExamData = {
+//   type: RealExamDataResponseType,
+//   args: {
+//     studentId: { type: new GraphQLNonNull(GraphQLInt) },
+//     examId: { type: GraphQLInt }, // Optional: if provided, get specific exam; else get all exams
+//   },
+//   async resolve(_, { studentId, examId }) {
+//     try {
+//       // If examId is provided, fetch specific exam
+//       if (examId) {
+//         const whereCondition = {
+//           studentId,
+//           examId
+//         };
+
+//         const studentExam = await StudentExam.findOne({
+//           where: whereCondition,
+//           include: [{
+//             model: Exam,
+//             as: 'exam',
+//             attributes: [
+//               'id', 'title', 'examCategory', 'examDate', 
+//               'examTime', 'totalQuestions', 'totalMarks'
+//             ]
+//           }],
+//           order: [['createdAt', 'DESC']]
+//         });
+
+//         if (!studentExam) {
+//           return {
+//             success: false,
+//             examId: examId,
+//             message: "No exam found for this student with the given exam ID",
+//             data: null,
+//             allExams: []
+//           };
+//         }
+
+//         const examData = await processExamData(studentExam);
+
+//         return {
+//           success: true,
+//           examId: examId,
+//           message: "Exam data retrieved successfully",
+//           data: examData,
+//           allExams: [examData]
+//         };
+//       } 
+//       // If no examId provided, fetch all exams for the student
+//       else {
+//         const studentExams = await StudentExam.findAll({
+//           where: { studentId },
+//           include: [{
+//             model: Exam,
+//             as: 'exam',
+//             attributes: [
+//               'id', 'title', 'examCategory', 'examDate', 
+//               'examTime', 'totalQuestions', 'totalMarks'
+//             ]
+//           }],
+//           order: [['createdAt', 'DESC']]
+//         });
+
+//         if (!studentExams || studentExams.length === 0) {
+//           return {
+//             success: false,
+//             examId: null,
+//             message: "No exams found for this student",
+//             data: null,
+//             allExams: []
+//           };
+//         }
+
+//         // Process all exams
+//         const allExamsData = await Promise.all(
+//           studentExams.map(exam => processExamData(exam))
+//         );
+
+//         // Return the most recent exam as primary data
+//         return {
+//           success: true,
+//           examId: null,
+//           message: `Retrieved ${allExamsData.length} exam(s) for the student`,
+//           data: allExamsData[0], // Most recent exam
+//           allExams: allExamsData
+//         };
+//       }
+//     } catch (error) {
+//       console.error('Error fetching exam data:', error);
+//       return {
+//         success: false,
+//         examId: examId || null,
+//         message: `Error retrieving exam data: ${error.message}`,
+//         data: null,
+//         allExams: []
+//       };
+//     }
+//   },
+// };
+
+// module.exports = { getUserExamData };
+const { GraphQLInt, GraphQLNonNull, GraphQLList } = require("graphql");
+const RealExamDataResponseType = require("../types/RealExamDataResponseType");
+const { StudentExam, Exam, StudentAnswer, Question, User } = require("../models");
+const { Op } = require("sequelize");
+
+// Helper function to calculate total marks from exam questions
+const calculateExamTotalMarks = async (examId) => {
+  const questions = await Question.findAll({
+    where: { examId },
+    attributes: ['marks']
+  });
+  
+  return questions.reduce((sum, question) => sum + (question.marks || 0), 0);
+};
+
+// Helper function to process exam data from StudentExam
+const processExamData = async (studentExam) => {
+  // Get all answers for this student exam
+  const studentAnswers = await StudentAnswer.findAll({
+    where: { studentExamId: studentExam.id },
+    include: [{
+      model: Question,
+      as: 'question',
+      attributes: ['id', 'marks']
+    }]
+  });
+
+  // Calculate total marks from exam questions
+  const examTotalMarks = await calculateExamTotalMarks(studentExam.examId);
+
+  // Calculate scoring metrics
+  const totalQuestions = studentExam.exam.totalQuestions || studentAnswers.length;
+  const correctAnswers = studentAnswers.filter(answer => answer.isCorrect).length;
+  const incorrectAnswers = totalQuestions - correctAnswers;
+  const totalMarks = studentExam.score || 0;
+  
+  // Calculate percentage based on actual exam total marks
+  const percentage = examTotalMarks > 0 ? (totalMarks / examTotalMarks) * 100 : 0;
+  
+  // Determine result based on status and percentage
+  let result = "pending";
+  if (studentExam.status === 'COMPLETED') {
+    result = percentage >= 60 ? "pass" : "failed";
+  } else if (studentExam.status === 'IN_PROGRESS') {
+    result = "in-progress";
+  } else {
+    result = "not-started";
+  }
+
+  const status = studentExam.status.toLowerCase().replace('_', '-');
+
+  const examDate = studentExam.exam.examDate || studentExam.submittedAt || studentExam.startedAt;
+  const formattedDate = examDate ? 
+    new Date(examDate).toISOString().split('T')[0] : 
+    new Date().toISOString().split('T')[0];
+  const examTime = studentExam.exam.examTime || "10:00";
+
+  return {
+    name: studentExam.exam.title || "Exam",
+    type: studentExam.exam.examCategory || "mock",
+    duration:studentExam.exam.duration || 0,
+    date: formattedDate,
+    time: examTime,
+    status: status,
+    marks: totalMarks,
+    examTotalMarks: examTotalMarks, // Total marks calculated from questions
+    totalQuestions: totalQuestions,
+    correctAnswers: correctAnswers,
+    incorrectAnswers: incorrectAnswers,
+    percentage: Math.round(percentage * 100) / 100,
+    result: result,
+    examid: studentExam.examId
+  };
+};
+
+const processUpcomingExam = async (exam) => {
+  // Calculate total marks from exam questions
+  const examTotalMarks = await calculateExamTotalMarks(exam.id);
+
+  // Format date and time
+  const formattedDate = exam.examDate ? 
+    new Date(exam.examDate).toISOString().split('T')[0] : 
+    new Date().toISOString().split('T')[0];
+  const examTime = exam.examTime || "10:00";
+
+  return {
+    name: exam.title || "Exam",
+    type: exam.examCategory || "mock",
+    duration:exam.duration || 0,
+    date: formattedDate,
+    time: examTime,
+    status: "upcoming",
+    marks: 0,
+    examTotalMarks: examTotalMarks, // Total marks calculated from questions
+    totalQuestions: exam.totalQuestions || 0,
+    correctAnswers: 0,
+    incorrectAnswers: 0,
+    percentage: 0,
+    result: "upcoming",
+    examid: exam.id
+  };
+};
+
+// Returns real exam data for a student
+const getUserExamData = {
+  type: RealExamDataResponseType,
+  args: {
+    studentId: { type: new GraphQLNonNull(GraphQLInt) },
+    examId: { type: GraphQLInt }, // Optional: if provided, get specific exam; else get all exams
+  },
+  async resolve(_, { studentId, examId }) {
+    try {
+      let packageId = null;
+      let fetchAllExams = false;
+
+      // Try to get student info
+      const student = await User.findByPk(studentId);
+      
+      if (!student) {
+        return {
+          success: false,
+          examId: examId || null,
+          message: "Student not found",
+          data: null,
+          allExams: []
+        };
+      }
+
+      // Check if User model has packageId field
+      if (student.packageId) {
+        packageId = student.packageId;
+      } 
+      // If not, try to infer from any attempted exam
+      else {
+        const anyStudentExam = await StudentExam.findOne({
+          where: { studentId },
+          include: [{
+            model: Exam,
+            as: 'exam',
+            attributes: ['packageId']
+          }]
+        });
+        
+        if (anyStudentExam && anyStudentExam.exam) {
+          packageId = anyStudentExam.exam.packageId;
+        } else {
+          // No packageId found anywhere - fetch all published exams as fallback
+          fetchAllExams = true;
+        }
+      }
+
+      // Always fetch all exams for the student
+      {
+        // Get all attempted exams
+        const studentExams = await StudentExam.findAll({
+          where: { studentId },
+          include: [{
+            model: Exam,
+            as: 'exam',
+            attributes: [
+              'id', 'title', 'examCategory', 'examDate', 
+              'examTime', 'totalQuestions', 'totalMarks','duration'
+            ]
+          }],
+          order: [['createdAt', 'DESC']]
+        });
+
+        // Get IDs of attempted exams
+        const attemptedExamIds = studentExams.map(se => se.examId);
+
+        // Get all published exams from student's package or all exams
+        let allPackageExams;
+        
+        if (packageId) {
+          allPackageExams = await Exam.findAll({
+            where: {
+              packageId: packageId,
+              published: true
+            },
+            attributes: [
+              'id', 'title', 'examCategory', 'examDate', 
+              'examTime', 'totalQuestions', 'totalMarks','duration'
+            ],
+            order: [['examDate', 'DESC'], ['createdAt', 'DESC']]
+          });
+        } else if (fetchAllExams) {
+          // Fallback: get all published exams if no packageId
+          allPackageExams = await Exam.findAll({
+            where: {
+              published: true
+            },
+            attributes: [
+              'id', 'title', 'examCategory', 'examDate', 
+              'examTime', 'totalQuestions', 'totalMarks','duration'
+            ],
+            order: [['examDate', 'DESC'], ['createdAt', 'DESC']]
+          });
+        } else {
+          allPackageExams = [];
+        }
+
+        // Filter upcoming exams (not attempted yet)
+        const upcomingExams = allPackageExams.filter(
+          exam => !attemptedExamIds.includes(exam.id)
+        );
+
+        // Process attempted exams
+        const attemptedExamsData = await Promise.all(
+          studentExams.map(exam => processExamData(exam))
+        );
+
+        // Process upcoming exams
+        const upcomingExamsData = await Promise.all(
+          upcomingExams.map(exam => processUpcomingExam(exam))
+        );
+
+        // Combine all exams
+        const allExamsData = [...attemptedExamsData, ...upcomingExamsData];
+
+        if (allExamsData.length === 0) {
+          return {
+            success: false,
+            examId: examId || null,
+            message: "No exams found for this student",
+            data: null,
+            allExams: []
+          };
+        }
+
+        // If examId is provided, filter to return only that exam
+        if (examId) {
+          const specificExam = allExamsData.find(exam => exam.examid === examId);
+          
+          if (!specificExam) {
+            return {
+              success: false,
+              examId: examId,
+              message: "No exam found with the given exam ID",
+              data: null,
+              allExams: []
+            };
+          }
+
+          return {
+            success: true,
+            examId: examId,
+            message: "Exam data retrieved successfully",
+            data: specificExam,
+            allExams: allExamsData // Still return all exams in allExams array
+          };
+        }
+
+        // Return all exams
+        return {
+          success: true,
+          examId: null,
+          message: `Retrieved ${allExamsData.length} exam(s) for the student (${attemptedExamsData.length} attempted, ${upcomingExamsData.length} upcoming)`,
+          data: allExamsData[0], // Most recent exam
+          allExams: allExamsData
+        };
+      }
+    } catch (error) {
+      console.error('Error fetching exam data:', error);
+      return {
+        success: false,
+        examId: examId || null,
+        message: `Error retrieving exam data: ${error.message}`,
+        data: null,
+        allExams: []
+      };
+    }
+  },
+};
+
+module.exports = { getUserExamData };
