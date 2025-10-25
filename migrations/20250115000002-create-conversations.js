@@ -12,9 +12,9 @@ module.exports = {
       studentId: {
         type: Sequelize.INTEGER,
         allowNull: false,
-        comment: 'Links to Users model (the student who started it)',
+        comment: 'Links to users model (the student who started it)',
         references: {
-          model: 'Users',
+          model: 'users',
           key: 'id'
         },
         onUpdate: 'CASCADE',
