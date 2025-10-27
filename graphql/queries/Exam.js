@@ -182,6 +182,7 @@ const PaginatedQuestionsType = new GraphQLObjectType({
   fields: () => ({
     questions: { type: new GraphQLList(QuestionType) },
     totalQuestions: { type: GraphQLInt },
+    totalMarks: { type: GraphQLInt },
     currentPage: { type: GraphQLInt },
     totalPages: { type: GraphQLInt },
     hasNext: { type: GraphQLBoolean },
@@ -267,11 +268,26 @@ const getExamQuestions = {
       offset,
     });
 
+    // Calculate total marks from all questions in this exam
+    const allQuestions = await Question.findAll({
+      where: { examId },
+      attributes: ['marks']
+    });
+    const totalMarks = allQuestions.reduce((sum, question) => {
+      const marks = question.marks;
+      // Handle null, undefined, or invalid marks values
+      if (marks === null || marks === undefined || isNaN(marks)) {
+        return sum;
+      }
+      return sum + Number(marks);
+    }, 0);
+
     const parsedQuestions = rows.map(parseQuestionData);
 
     return {
       questions: parsedQuestions,
       totalQuestions: count,
+      totalMarks: totalMarks,
       currentPage: page,
       totalPages: Math.ceil(count / pageSize),
       hasNext: page < Math.ceil(count / pageSize),

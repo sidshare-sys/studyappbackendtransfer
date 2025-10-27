@@ -114,8 +114,15 @@ const submitExam = {
         });
       }
 
+     // const totalPossibleMarks = examQuestions.reduce((sum, q) => sum + q.marks, 0);
       // Calculate percentage
-      const totalPossibleMarks = examQuestions.reduce((sum, q) => sum + q.marks, 0);
+      const totalPossibleMarks = examQuestions.reduce((sum, q) => {
+        const marks = q.marks;
+        if (marks === null || marks === undefined || isNaN(marks)) {
+          return sum;
+        }
+        return sum + Number(marks);
+      }, 0);
       const percentage = totalPossibleMarks > 0 ? (totalScore / totalPossibleMarks) * 100 : 0;
 
       // Update student exam record

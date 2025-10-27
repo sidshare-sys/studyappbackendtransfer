@@ -282,7 +282,15 @@ const calculateExamTotalMarks = async (examId) => {
     attributes: ['marks']
   });
   
-  return questions.reduce((sum, question) => sum + (question.marks || 0), 0);
+  //return questions.reduce((sum, question) => sum + (question.marks || 0), 0);
+  return questions.reduce((sum, question) => {
+    const marks = question.marks;
+    // Handle null, undefined, or invalid marks values
+    if (marks === null || marks === undefined || isNaN(marks)) {
+      return sum;
+    }
+    return sum + Number(marks);
+  }, 0);
 };
 
 // Helper function to process exam data from StudentExam
