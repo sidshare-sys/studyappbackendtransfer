@@ -320,7 +320,7 @@ const processExamData = async (studentExam) => {
   // Determine result based on status and percentage
   let result = "pending";
   if (studentExam.status === 'COMPLETED') {
-    result = percentage >= 60 ? "pass" : "failed";
+    result = percentage >= 60 ? "passed" : "failed";
   } else if (studentExam.status === 'IN_PROGRESS') {
     result = "in-progress";
   } else {
