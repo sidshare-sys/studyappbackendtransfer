@@ -294,7 +294,7 @@ const calculateExamTotalMarks = async (examId) => {
 };
 
 // Helper function to process exam data from StudentExam
-const processExamData = async (studentExam) => {
+const processExamData = async (studentExam, isOnlineExam) => {
   // Get all answers for this student exam
   const studentAnswers = await StudentAnswer.findAll({
     where: { studentExamId: studentExam.id },
@@ -349,11 +349,12 @@ const processExamData = async (studentExam) => {
     incorrectAnswers: incorrectAnswers,
     percentage: Math.round(percentage * 100) / 100,
     result: result,
-    examid: studentExam.examId
+    examid: studentExam.examId,
+    isOnlineExam: Boolean(isOnlineExam)
   };
 };
 
-const processUpcomingExam = async (exam) => {
+const processUpcomingExam = async (exam, isOnlineExam) => {
   // Calculate total marks from exam questions
   const examTotalMarks = await calculateExamTotalMarks(exam.id);
 
@@ -377,7 +378,8 @@ const processUpcomingExam = async (exam) => {
     incorrectAnswers: 0,
     percentage: 0,
     result: "upcoming",
-    examid: exam.id
+    examid: exam.id,
+    isOnlineExam: Boolean(isOnlineExam)
   };
 };
 
@@ -405,6 +407,12 @@ const getUserExamData = {
           allExams: []
         };
       }
+
+      // Derive class and country filters from student record
+      const studentClassId = typeof student.class === 'number' ? student.class : null;
+      const studentClassStr = studentClassId != null ? String(studentClassId) : (typeof student.class === 'string' ? student.class : null);
+      const studentCountry = student.country || null;
+      const studentIsOnlineExam = Boolean(student.isOnlineExam);
 
       // Check if User model has packageId field
       if (student.packageId) {
@@ -439,39 +447,64 @@ const getUserExamData = {
             as: 'exam',
             attributes: [
               'id', 'title', 'examCategory', 'examDate', 
-              'examTime', 'totalQuestions', 'totalMarks','duration'
+              'examTime', 'totalQuestions', 'totalMarks','duration','country','class','classId','published','packageId'
             ]
           }],
           order: [['createdAt', 'DESC']]
         });
 
-        // Get IDs of attempted exams
-        const attemptedExamIds = studentExams.map(se => se.examId);
+        // Filter attempted exams to only student's class/country and published
+        const filteredStudentExams = studentExams.filter(se => {
+          const ex = se.exam;
+          if (!ex) return false; // guard against null exam
+          const matchesCountry = studentCountry ? ex.country === studentCountry : true;
+          const matchesClass = (studentClassStr ? ex.class === studentClassStr : true) || (studentClassId != null ? ex.classId === studentClassId : true);
+          return ex.published === true && matchesCountry && matchesClass;
+        });
+
+        // Get IDs of attempted exams (filtered)
+        const attemptedExamIds = filteredStudentExams.map(se => se.examId);
 
         // Get all published exams from student's package or all exams
         let allPackageExams;
         
         if (packageId) {
+          // Filter exams by student's package, class and country
+          const where = {
+            packageId: packageId,
+            published: true
+          };
+          if (studentCountry) where.country = studentCountry;
+          // Apply class filter using either string or id
+          if (studentClassStr || studentClassId != null) {
+            where[Op.or] = [];
+            if (studentClassStr) where[Op.or].push({ class: studentClassStr });
+            if (studentClassId != null) where[Op.or].push({ classId: studentClassId });
+          }
+
           allPackageExams = await Exam.findAll({
-            where: {
-              packageId: packageId,
-              published: true
-            },
+            where,
             attributes: [
               'id', 'title', 'examCategory', 'examDate', 
-              'examTime', 'totalQuestions', 'totalMarks','duration'
+              'examTime', 'totalQuestions', 'totalMarks','duration','country','class','classId','published','packageId'
             ],
             order: [['examDate', 'DESC'], ['createdAt', 'DESC']]
           });
         } else if (fetchAllExams) {
           // Fallback: get all published exams if no packageId
+          const where = { published: true };
+          if (studentCountry) where.country = studentCountry;
+          if (studentClassStr || studentClassId != null) {
+            where[Op.or] = [];
+            if (studentClassStr) where[Op.or].push({ class: studentClassStr });
+            if (studentClassId != null) where[Op.or].push({ classId: studentClassId });
+          }
+
           allPackageExams = await Exam.findAll({
-            where: {
-              published: true
-            },
+            where,
             attributes: [
               'id', 'title', 'examCategory', 'examDate', 
-              'examTime', 'totalQuestions', 'totalMarks','duration'
+              'examTime', 'totalQuestions', 'totalMarks','duration','country','class','classId','published','packageId'
             ],
             order: [['examDate', 'DESC'], ['createdAt', 'DESC']]
           });
@@ -480,18 +513,16 @@ const getUserExamData = {
         }
 
         // Filter upcoming exams (not attempted yet)
-        const upcomingExams = allPackageExams.filter(
-          exam => !attemptedExamIds.includes(exam.id)
-        );
+        const upcomingExams = allPackageExams.filter(exam => !attemptedExamIds.includes(exam.id));
 
         // Process attempted exams
         const attemptedExamsData = await Promise.all(
-          studentExams.map(exam => processExamData(exam))
+          filteredStudentExams.map(exam => processExamData(exam, studentIsOnlineExam))
         );
 
         // Process upcoming exams
         const upcomingExamsData = await Promise.all(
-          upcomingExams.map(exam => processUpcomingExam(exam))
+          upcomingExams.map(exam => processUpcomingExam(exam, studentIsOnlineExam))
         );
 
         // Combine all exams
@@ -510,23 +541,44 @@ const getUserExamData = {
         // If examId is provided, filter to return only that exam
         if (examId) {
           const specificExam = allExamsData.find(exam => exam.examid === examId);
-          
-          if (!specificExam) {
+          if (specificExam) {
             return {
-              success: false,
+              success: true,
               examId: examId,
-              message: "No exam found with the given exam ID",
-              data: null,
-              allExams: []
+              message: "Exam data retrieved successfully",
+              data: specificExam,
+              allExams: allExamsData
+            };
+          }
+
+          // Fallback: fetch given examId directly to preserve existing flow
+          const directExam = await Exam.findByPk(examId);
+          if (directExam) {
+            // If student has attempted this exam, return attempted data
+            const attempted = await StudentExam.findOne({
+              where: { studentId, examId },
+              include: [{
+                model: Exam,
+                as: 'exam',
+                attributes: ['id','title','examCategory','examDate','examTime','totalQuestions','totalMarks','duration']
+              }]
+            });
+            const data = attempted ? await processExamData(attempted, studentIsOnlineExam) : await processUpcomingExam(directExam, studentIsOnlineExam);
+            return {
+              success: true,
+              examId: examId,
+              message: "Exam data retrieved successfully",
+              data,
+              allExams: allExamsData
             };
           }
 
           return {
-            success: true,
+            success: false,
             examId: examId,
-            message: "Exam data retrieved successfully",
-            data: specificExam,
-            allExams: allExamsData // Still return all exams in allExams array
+            message: "No exam found with the given exam ID",
+            data: null,
+            allExams: []
           };
         }
 
