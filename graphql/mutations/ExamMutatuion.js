@@ -51,6 +51,13 @@ const createExam = {
   },
   resolve: async (_, args) => {
     try {
+      // Validate: totalMarks should be at least equal to totalQuestions
+      const tq = Number(args.totalQuestions) || 0;
+      const tm = Number(args.totalMarks) || 0;
+      if (tq > 0 && tm < tq) {
+        throw new Error(`Total marks (${tm}) must be at least equal to total questions (${tq}). Each question needs minimum 1 mark.`);
+      }
+
       // Check for duplicate exam only when publishing
       if (args.published && args.class && args.country && args.examCategory) {
         const existingExam = await Exam.findOne({
@@ -95,6 +102,19 @@ const updateExam = {
   },
   resolve: async (_, { id, ...updates }) => {
     try {
+      // Fetch existing exam to compute effective values
+      const existingExam = await Exam.findByPk(id);
+      if (!existingExam) {
+        throw new Error("Exam not found");
+      }
+
+      // Validate: totalMarks should be at least equal to totalQuestions
+      const tq = updates.totalQuestions !== undefined ? Number(updates.totalQuestions) : (Number(existingExam.totalQuestions) || 0);
+      const tm = updates.totalMarks !== undefined ? Number(updates.totalMarks) : (Number(existingExam.totalMarks) || 0);
+      if (tq > 0 && tm < tq) {
+        throw new Error(`Total marks (${tm}) must be at least equal to total questions (${tq}). Each question needs minimum 1 mark.`);
+      }
+
       // Check for duplicate exam only when publishing
       if (updates.published && updates.class && updates.country && updates.examCategory) {
         const existingExam = await Exam.findOne({

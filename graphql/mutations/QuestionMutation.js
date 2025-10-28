@@ -16,6 +16,11 @@ const createQuestion = {
   },
   resolve: async (_, args) => {
     try {
+      // Enforce minimum marks per question
+      if (args.marks !== undefined && Number(args.marks) < 1) {
+        throw new Error("Each question must have at least 1 mark.");
+      }
+
       if (args.options) args.options = JSON.parse(args.options);
       if (args.correctAnswer) args.correctAnswer = JSON.parse(args.correctAnswer);
 
@@ -108,6 +113,11 @@ const updateQuestion = {
     try {
       if (updates.options) updates.options = JSON.parse(updates.options);
       if (updates.correctAnswer) updates.correctAnswer = JSON.parse(updates.correctAnswer);
+
+      // Enforce minimum marks per question on update
+      if (updates.marks !== undefined && Number(updates.marks) < 1) {
+        throw new Error("Each question must have at least 1 mark.");
+      }
 
       // Get current question first
       const currentQuestion = await Question.findByPk(id);
