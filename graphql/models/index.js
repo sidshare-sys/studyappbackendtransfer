@@ -15,6 +15,7 @@ const Question=require('./question')(sequelize, Sequelize.DataTypes);
 const StudentAnswer=require('./studentAnswer')(sequelize, Sequelize.DataTypes);
 const StudentExam=require('./studentExam')(sequelize, Sequelize.DataTypes);
 const EmailTracking=require('./EmailTracking')(sequelize, Sequelize.DataTypes);
+const DisqualifiedStudent=require('./DisqualifiedStudent')(sequelize, Sequelize.DataTypes);
 
 // Chat models
 const PresetQuestion = require('./PresetQuestion')(sequelize, Sequelize.DataTypes);
@@ -38,6 +39,7 @@ const db = {
   StudentAnswer,
   StudentExam,
   EmailTracking,
+  DisqualifiedStudent,
   
   // Chat models
   PresetQuestion,

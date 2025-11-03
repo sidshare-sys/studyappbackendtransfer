@@ -107,6 +107,7 @@ const { CreateReferral,
 const { submitExam } = require('./mutations/ExamSubmissionMutation');
 const { startExam } = require('./mutations/StartExamMutation');
 const { checkRunningExam } = require('./queries/CheckRunningExamQuery');
+const { DisqualifyStudentDirect } = require('./mutations/DisqualifyStudentMutation');
 const Mutation = new GraphQLObjectType({
   name: "Mutation",
   fields: {
@@ -163,6 +164,7 @@ const Mutation = new GraphQLObjectType({
   DeleteReferral,
   submitExam,
   startExam,
+  disqualifyStudent: DisqualifyStudentDirect,
   },
 });
 
