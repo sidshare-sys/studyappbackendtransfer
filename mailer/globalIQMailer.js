@@ -487,7 +487,7 @@ router.post("/schedule", async (req, res) => {
             
             <!-- Mock Test 1 -->
             <div style="margin-bottom:25px;padding:20px;background:#fff;border-radius:8px;border:2px solid #3ba9f4;">
-              <h3 style="color:#0b2d6e;margin:0 0 15px 0;font-size:18px;">🧪 Mock Test 1</h3>
+              <h3 style="color:#0b2d6e;margin:0 0 15px 0;font-size:18px;">🧠 Mock Test 1</h3>
               <div style="color:#374151;line-height:1.8;">
                 <p style="margin:5px 0;"><strong>Date:</strong> 5th November 2025</p>
                 <p style="margin:5px 0;"><strong>Mode:</strong> Online</p>
@@ -1424,7 +1424,7 @@ router.post("/bulk-schedule", async (req, res) => {
                 
                 <!-- Mock Test 1 -->
                 <div style="margin-bottom:25px;padding:20px;background:#fff;border-radius:8px;border:2px solid #3ba9f4;">
-                  <h3 style="color:#0b2d6e;margin:0 0 15px 0;font-size:18px;">🧪 Mock Test 1</h3>
+                  <h3 style="color:#0b2d6e;margin:0 0 15px 0;font-size:18px;">🧠 Mock Test 1</h3>
                   <div style="color:#374151;line-height:1.8;">
                     <p style="margin:5px 0;"><strong>Date:</strong> 5th November 2025</p>
                     <p style="margin:5px 0;"><strong>Mode:</strong> Online</p>
