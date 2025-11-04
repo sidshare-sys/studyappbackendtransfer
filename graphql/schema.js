@@ -107,6 +107,12 @@ const { CreateReferral,
 const { submitExam } = require('./mutations/ExamSubmissionMutation');
 const { startExam } = require('./mutations/StartExamMutation');
 const { checkRunningExam } = require('./queries/CheckRunningExamQuery');
+// Admin exam flows
+const { startAdminExam } = require('./mutations/StartAdminExamMutation');
+const { submitAdminExam } = require('./mutations/SubmitAdminExamMutation');
+const { checkRunningAdminExam } = require('./queries/CheckRunningAdminExamQuery');
+const { getAdminExamRuns } = require('./queries/GetAdminExamRunsQuery');
+const { getAdminExamRunDetail } = require('./queries/GetAdminExamRunDetailQuery');
 const { DisqualifyStudentDirect } = require('./mutations/DisqualifyStudentMutation');
 const Mutation = new GraphQLObjectType({
   name: "Mutation",
@@ -164,6 +170,8 @@ const Mutation = new GraphQLObjectType({
   DeleteReferral,
   submitExam,
   startExam,
+  startAdminExam,
+  submitAdminExam,
   disqualifyStudent: DisqualifyStudentDirect,
   },
 });
@@ -206,9 +214,12 @@ const RootQuery = new GraphQLObjectType({
    GetReferralByCode,
    GetReferralsByUserId,
    GetStudentsByReferrerUserId,
-    getUserDesignMock,
-    getUserExamData,
-    checkRunningExam
+   getUserDesignMock,
+   getUserExamData,
+    checkRunningExam,
+    checkRunningAdminExam,
+    getAdminExamRuns,
+    getAdminExamRunDetail
   },
 });
 
