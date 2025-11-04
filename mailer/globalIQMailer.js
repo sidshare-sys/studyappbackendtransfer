@@ -614,6 +614,180 @@ router.post("/schedule", async (req, res) => {
   }
 });
 
+// ✅ Handle updated timing notification for Mock Test 2 (India schools only)
+router.post("/schedule2", async (req, res) => {
+  const { email, studentName, allowDuplicate = false } = req.body;
+
+  if (!email) {
+    return res.status(400).json({ 
+      message: "Email is required." 
+    });
+  }
+
+  let user = null;
+  
+  try {
+    // Find user by email
+    user = await findUserByEmail(email);
+    if (!user) {
+      return res.status(404).json({ 
+        message: "User not found with this email address." 
+      });
+    }
+
+    // Check if user already received schedule2 email (unless duplicates are allowed)
+    if (!allowDuplicate) {
+      const alreadyReceived = await hasUserReceivedEmail(user.id, 'schedule2');
+      if (alreadyReceived) {
+        return res.status(409).json({ 
+          message: "Updated Mock Test 2 schedule email has already been sent to this user.",
+          suggestion: "Set allowDuplicate=true in request body to send anyway."
+        });
+      }
+    }
+
+    const emailSubject = "Updated Timing for Global Science Quest – Mock Tests (For Indian Schools Only)";
+
+    // 📩 Updated schedule email (Mock Test 2 update)
+    await transporter.sendMail({
+      from: `"${COMPANY_NAME}" <${SUPPORT_EMAIL_SENDER}>`,
+      to: email,
+      subject: emailSubject,
+      attachments: [
+        {
+          filename: "logo.jpg",
+          path: "assets/logo/logo.jpg", // local path
+          cid: "companylogo", // must match the cid in img src
+        },
+      ],
+      html: `
+      <div style="max-width:600px;margin:0 auto;font-family:Arial,sans-serif;line-height:1.6;color:#374151;background:#f9fafb;">
+        <!-- Header -->
+        <div style="background:#0b2d6e;padding:20px;text-align:center;">
+          <div style="color:#fff;font-size:24px;font-weight:bold;">TWILIGHT FINLAND</div>
+          <div style="color:#f59e0b;font-size:16px;margin-top:5px;">Global IQ Olympiad Team! 🏆</div>
+        </div>
+
+        <!-- Main Content -->
+        <div style="padding:30px 20px;background:#fff;">
+          <h2 style="color:#0b2d6e;margin-bottom:20px;font-size:22px;">Dear ${studentName || user.fullname || 'Students'},</h2>
+
+          <p style="margin-bottom:15px;color:#374151;">Greetings from <strong style="color:#0b2d6e;">Twilight Finland – Global IQ Olympiad Team</strong>!</p>
+
+          <p style="margin-bottom:15px;color:#374151;">This is to inform you that the timing for the <strong style="color:#0b2d6e;">Mock Test - 2</strong> has been updated specially for schools participating from India, so that students can attempt the test conveniently after school hours.</p>
+
+          <div style="background:#f9fafb;padding:20px;border-radius:8px;margin:20px 0;border-left:4px solid #f59e0b;">
+            <h3 style="color:#0b2d6e;margin-top:0;font-size:18px;">Please note the revised schedule (for Indian participation schools only)</h3>
+            <ul style="margin-left:12px;color:#374151;">
+              <li style="margin-bottom:8px;">
+                <strong>🧪 Mock Test 1 (No Change)</strong><br/>
+                📅 Date: 5th November 2025<br/>
+                💻 Mode: Online<br/>
+                🕠 New Timing: 10:00 AM – 5:00 PM (IST)
+              </li>
+              <li style="margin-bottom:8px;">
+                <strong>🧪 Mock Test 2</strong><br/>
+                📅 Date: 7th November 2025<br/>
+                💻 Mode: Online<br/>
+                🕠 New Exam Start Timing: 5:30 PM<br/>
+                <em>Login Time: Please log in by 5:25 PM IST to the exam portal</em>
+              </li>
+              <li style="margin-bottom:8px;">
+                <strong>🏆 Final Exam (No Change)</strong><br/>
+                📅 Date: 9th November 2025<br/>
+                <span style="display:block;margin-top:6px;">Online Candidates: Exam <strong style="color:#0b2d6e;">will start at 11:00 AM IST</strong> (Login by <strong style="color:#0b2d6e;">10:55 AM</strong>)</span>
+                <span style="display:block;">Offline Candidates: Report to your respective school by <strong style="color:#0b2d6e;">10:30 AM</strong>. The exam <strong style="color:#0b2d6e;">will start sharply at 11:00 AM (IST)</strong>.</span>
+              </li>
+            </ul>
+          </div>
+
+          <div style="background:#fef3c7;padding:20px;border-radius:8px;margin:20px 0;border-left:4px solid #f59e0b;">
+            <h3 style="color:#92400e;margin-top:0;font-size:16px;">⚠️ Please ensure you log in on time. No extra time or second attempt will be given.</h3>
+          </div>
+
+          <div style="background:linear-gradient(135deg, #3ba9f4, #0b2d6e);padding:20px;border-radius:8px;margin:25px 0;text-align:center;">
+            <p style="margin:0;font-size:18px;color:#fff;"><strong>We wish you all the best for your preparation and upcoming exams! 🌟</strong></p>
+          </div>
+
+          <p style="margin-bottom:15px;color:#374151;">For any support, contact your school coordinator or email us at <a href="mailto:${SUPPORT_EMAIL}" style="color:#3ba9f4;text-decoration:none;">${SUPPORT_EMAIL}</a></p>
+        </div>
+
+        <!-- Signature Section -->
+        <div style="background:#f9fafb;padding:25px 20px;border-top:3px solid #f59e0b;">
+          <div style="text-align:left;">
+            <p style="margin:0 0 5px 0;color:#0b2d6e;font-size:12px;">Warm regards,</p>
+            <p style="margin:0 0 5px 0;color:#0b2d6e;font-size:12px;font-weight:bold;">TEAM TWILIGHT FINLAND</p>
+            <p style="margin:0 0 20px 0;color:#0b2d6e;font-size:12px;font-style:italic;">Global Science Quest</p>
+            <div style="color:#374151;font-size:14px;line-height:1.6;">
+              <p style="margin:2px 0;">📧 <a href="mailto:${SUPPORT_EMAIL}" style="color:#3ba9f4;text-decoration:none;">${SUPPORT_EMAIL}</a></p>
+              <p style="margin:2px 0;">📞 <a href="tel:${COMPANY_PHONE}" style="color:#3ba9f4;text-decoration:none;">${COMPANY_PHONE}</a></p>
+              <p style="margin:2px 0;">🌐 <a href="${COMPANY_WEBSITE}" style="color:#3ba9f4;text-decoration:none;">${COMPANY_WEBSITE}</a></p>
+            </div>
+            <div style="margin-top:15px;">
+              <img src="cid:companylogo" alt="Twilight Finland Logo" style="max-width:150px;height:auto;border-radius:5px;" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Footer -->
+        <div style="background:#0b2d6e;color:#fff;padding:15px;text-align:center;font-size:12px;">
+          <p style="margin:0;">&copy; ${new Date().getFullYear()} ${COMPANY_NAME}. All rights reserved.</p>
+        </div>
+      </div>
+
+      <!-- Responsive Styles -->
+      <style>
+        @media only screen and (max-width: 600px) {
+          .email-container {
+            width: 100% !important;
+            max-width: 100% !important;
+          }
+          .content-padding {
+            padding: 20px 15px !important;
+          }
+          .header-text {
+            font-size: 20px !important;
+          }
+          .main-heading {
+            font-size: 20px !important;
+          }
+        }
+      </style>
+      `,
+    });
+
+    // Track successful email send
+    await trackEmailSent(user.id, email, 'schedule2', emailSubject, {
+      studentName: studentName || user.fullname,
+      allowDuplicate
+    });
+
+    res.status(200).json({ 
+      message: "Updated Mock Test 2 schedule email sent successfully!",
+      user: {
+        id: user.id,
+        name: user.fullname,
+        email: user.email
+      }
+    });
+
+  } catch (error) {
+    console.error("Error sending updated Mock Test 2 schedule email:", error);
+    
+    // Track failed email send if user was found
+    if (user) {
+      await trackEmailFailed(user.id, email, 'schedule2', 'Schedule 2 Update Email', error.message, {
+        studentName: studentName || (user && user.fullname),
+        allowDuplicate
+      });
+    }
+    
+    res.status(500).json({ 
+      message: "Failed to send updated schedule email. Please try again later." 
+    });
+  }
+});
+
 // ✅ Handle Bulk Global IQ Science Quest welcome emails to selected students
 router.post("/bulk-welcome", async (req, res) => {
   // Set CORS headers

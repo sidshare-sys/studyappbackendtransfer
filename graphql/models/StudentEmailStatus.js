@@ -36,6 +36,8 @@ module.exports = (sequelize, DataTypes) => {
             return record.welcomeEmailSent;
           case 'schedule':
             return record.scheduleEmailSent;
+          case 'schedule2':
+            return record.schedule2EmailSent;
           case 'material':
             return record.materialEmailSent;
           case 'applink':
@@ -68,6 +70,10 @@ module.exports = (sequelize, DataTypes) => {
           case 'schedule':
             updateData.scheduleEmailSent = true;
             updateData.scheduleEmailSentAt = now;
+            break;
+          case 'schedule2':
+            updateData.schedule2EmailSent = true;
+            updateData.schedule2EmailSentAt = now;
             break;
           case 'material':
             updateData.materialEmailSent = true;
@@ -162,6 +168,15 @@ module.exports = (sequelize, DataTypes) => {
       allowNull: false
     },
     scheduleEmailSentAt: {
+      type: DataTypes.DATE,
+      allowNull: true
+    },
+    schedule2EmailSent: {
+      type: DataTypes.BOOLEAN,
+      defaultValue: false,
+      allowNull: false
+    },
+    schedule2EmailSentAt: {
       type: DataTypes.DATE,
       allowNull: true
     },
