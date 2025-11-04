@@ -706,7 +706,7 @@ router.post("/schedule2", async (req, res) => {
             <h3 style="color:#0b2d6e;margin-top:0;font-size:18px;">Please note the revised schedule (for Indian participation schools only)</h3>
             <ul style="margin-left:12px;color:#374151;">
               <li style="margin-bottom:8px;">
-                <strong>🧪 Mock Test 1 (No Change)</strong><br/>
+                <strong>🧠 Mock Test 1 (No Change)</strong><br/>
                 📅 Date: 5th November 2025<br/>
                 💻 Mode: Online<br/>
                 🕠 New Timing: 10:00 AM – 5:00 PM (IST)
