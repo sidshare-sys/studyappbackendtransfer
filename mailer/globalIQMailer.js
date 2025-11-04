@@ -489,7 +489,7 @@ router.post("/schedule", async (req, res) => {
             <div style="margin-bottom:25px;padding:20px;background:#fff;border-radius:8px;border:2px solid #3ba9f4;">
               <h3 style="color:#0b2d6e;margin:0 0 15px 0;font-size:18px;">🧪 Mock Test 1</h3>
               <div style="color:#374151;line-height:1.8;">
-                <p style="margin:5px 0;"><strong>Date:</strong> 5th November 2026</p>
+                <p style="margin:5px 0;"><strong>Date:</strong> 5th November 2025</p>
                 <p style="margin:5px 0;"><strong>Mode:</strong> Online</p>
                 <p style="margin:5px 0;"><strong>Timing:</strong> Students can attempt the mock test anytime between <strong style="color:#0b2d6e;">10:00 am to 5:00 pm IST</strong></p>
                 <p style="margin:5px 0;"><strong>Duration:</strong> 1 hr 30 min</p>
@@ -500,7 +500,7 @@ router.post("/schedule", async (req, res) => {
             <div style="margin-bottom:25px;padding:20px;background:#fff;border-radius:8px;border:2px solid #f59e0b;">
               <h3 style="color:#0b2d6e;margin:0 0 15px 0;font-size:18px;">🧪 Mock Test 2</h3>
               <div style="color:#374151;line-height:1.8;">
-                <p style="margin:5px 0;"><strong>Date:</strong> 7th November 2026</p>
+                <p style="margin:5px 0;"><strong>Date:</strong> 7th November 2025</p>
                 <p style="margin:5px 0;"><strong>Mode:</strong> Online</p>
                 <p style="margin:5px 0;"><strong>Exam Start Time:</strong> 11:00 AM IST</p>
                 <p style="margin:5px 0;"><strong>Login Time:</strong> Please log in by <strong style="color:#0b2d6e;">10:55 AM IST</strong> to the exam portal</p>
@@ -511,7 +511,7 @@ router.post("/schedule", async (req, res) => {
             <div style="padding:20px;background:#fff;border-radius:8px;border:2px solid #10b981;">
               <h3 style="color:#0b2d6e;margin:0 0 15px 0;font-size:18px;">🏆 Final Exam</h3>
               <div style="color:#374151;line-height:1.8;">
-                <p style="margin:5px 0;"><strong>Date:</strong> 9th November 2026</p>
+                <p style="margin:5px 0;"><strong>Date:</strong> 9th November 2025</p>
                 <p style="margin:5px 0;"><strong>Mode:</strong></p>
                 <ul style="margin:10px 0 10px 20px;color:#374151;">
                   <li><strong style="color:#0b2d6e;">Online Candidates:</strong> Exam starts at <strong>11:00 AM IST</strong>. Students must log in by <strong style="color:#0b2d6e;">10:55 am (IST)</strong></li>
@@ -1426,7 +1426,7 @@ router.post("/bulk-schedule", async (req, res) => {
                 <div style="margin-bottom:25px;padding:20px;background:#fff;border-radius:8px;border:2px solid #3ba9f4;">
                   <h3 style="color:#0b2d6e;margin:0 0 15px 0;font-size:18px;">🧪 Mock Test 1</h3>
                   <div style="color:#374151;line-height:1.8;">
-                    <p style="margin:5px 0;"><strong>Date:</strong> 5th November 2026</p>
+                    <p style="margin:5px 0;"><strong>Date:</strong> 5th November 2025</p>
                     <p style="margin:5px 0;"><strong>Mode:</strong> Online</p>
                     <p style="margin:5px 0;"><strong>Timing:</strong> Students can attempt the mock test anytime between <strong style="color:#0b2d6e;">10:00 am to 5:00 pm IST</strong></p>
                     <p style="margin:5px 0;"><strong>Duration:</strong> 1 hr 30 min</p>
@@ -1437,7 +1437,7 @@ router.post("/bulk-schedule", async (req, res) => {
                 <div style="margin-bottom:25px;padding:20px;background:#fff;border-radius:8px;border:2px solid #f59e0b;">
                   <h3 style="color:#0b2d6e;margin:0 0 15px 0;font-size:18px;">🧪 Mock Test 2</h3>
                   <div style="color:#374151;line-height:1.8;">
-                    <p style="margin:5px 0;"><strong>Date:</strong> 7th November 2026</p>
+                    <p style="margin:5px 0;"><strong>Date:</strong> 7th November 2025</p>
                     <p style="margin:5px 0;"><strong>Mode:</strong> Online</p>
                     <p style="margin:5px 0;"><strong>Exam Start Time:</strong> 11:00 AM IST</p>
                     <p style="margin:5px 0;"><strong>Login Time:</strong> Please log in by <strong style="color:#0b2d6e;">10:55 AM IST</strong> to the exam portal</p>
@@ -1448,7 +1448,7 @@ router.post("/bulk-schedule", async (req, res) => {
                 <div style="padding:20px;background:#fff;border-radius:8px;border:2px solid #10b981;">
                   <h3 style="color:#0b2d6e;margin:0 0 15px 0;font-size:18px;">🏆 Final Exam</h3>
                   <div style="color:#374151;line-height:1.8;">
-                    <p style="margin:5px 0;"><strong>Date:</strong> 9th November 2026</p>
+                    <p style="margin:5px 0;"><strong>Date:</strong> 9th November 2025</p>
                     <p style="margin:5px 0;"><strong>Mode:</strong></p>
                     <ul style="margin:10px 0 10px 20px;color:#374151;">
                       <li><strong style="color:#0b2d6e;">Online Candidates:</strong> Exam starts at <strong>11:00 AM IST</strong>. Students must log in by <strong style="color:#0b2d6e;">10:55 am (IST)</strong></li>
