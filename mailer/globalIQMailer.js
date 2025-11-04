@@ -1451,7 +1451,7 @@ router.post("/bulk-schedule", async (req, res) => {
                     <p style="margin:5px 0;"><strong>Mode:</strong></p>
                     <ul style="margin:10px 0 10px 20px;color:#374151;">
                       <li><strong style="color:#0b2d6e;">Online Candidates:</strong> Exam starts at <strong>11:00 AM IST</strong>. Students must log in by <strong style="color:#0b2d6e;">10:55 am (IST)</strong></li>
-                      <li><strong style="color:#0b2d6e;">Offline Candidates:</strong> Report to your respective school at <strong>10:30 am</strong>. The exam will be conducted from <strong style="color:#0b2d6e;">11:00 AM to 1:00 PM (IST)</strong></li>
+                      <li><strong style="color:#0b2d6e;">Offline Candidates:</strong> Report to your respective school at <strong>10:30 am</strong>. The exam will be conducted from <strong style="color:#0b2d6e;">11:00 AM (IST)</strong></li>
                     </ul>
                   </div>
                 </div>
