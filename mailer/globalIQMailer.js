@@ -1429,7 +1429,6 @@ router.post("/bulk-schedule", async (req, res) => {
                     <p style="margin:5px 0;"><strong>Date:</strong> 5th November 2025</p>
                     <p style="margin:5px 0;"><strong>Mode:</strong> Online</p>
                     <p style="margin:5px 0;"><strong>Timing:</strong> Students can attempt the mock test anytime between <strong style="color:#0b2d6e;">10:00 am to 5:00 pm IST</strong></p>
-                    <p style="margin:5px 0;"><strong>Duration:</strong> 1 hr 30 min</p>
                   </div>
                 </div>
                 
