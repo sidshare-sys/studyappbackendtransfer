@@ -1,5 +1,7 @@
 const express = require("express");
 const nodemailer = require("nodemailer");
+const path = require("path");
+const fs = require("fs");
 const { User, StudentEmailStatus } = require("../graphql/models");
 
 const router = express.Router();
@@ -122,6 +124,12 @@ router.post("/welcome", async (req, res) => {
           filename: "logo.jpg",
           path: "assets/logo/logo.jpg", // local path
           cid: "companylogo", // must match the cid in img src
+        },
+        {
+          filename: "TwilightXAppExamGuide.pdf",
+          path: path.join(__dirname, "../assets/logo/TwilightXAppExamGuide.pdf"),
+          contentType: "application/pdf",
+          contentDisposition: "attachment",
         },
       ],
       html: `
@@ -285,6 +293,12 @@ router.post("/applink", async (req, res) => {
           filename: "logo.jpg",
           path: "assets/logo/logo.jpg", // local path
           cid: "companylogo", // must match the cid in img src
+        },
+        {
+          filename: "TwilightXAppExamGuide.pdf",
+          path: path.join(__dirname, "../assets/logo/TwilightXAppExamGuide.pdf"),
+          contentType: "application/pdf",
+          contentDisposition: "attachment",
         },
       ],
       html: `
@@ -648,6 +662,12 @@ router.post("/schedule2", async (req, res) => {
 
     const emailSubject = "Updated Timing for Global Science Quest – Mock Tests (For Indian Schools Only)";
 
+    // Resolve PDF path with fallback to public URL if not found on disk
+    const localGuidePath = path.join(__dirname, "../assets/logo/TwilightXAppExamGuide.pdf");
+    const guidePath = fs.existsSync(localGuidePath)
+      ? localGuidePath
+      : "https://api.twilightfinland.eu/assets/logo/TwilightXAppExamGuide.pdf";
+
     // 📩 Updated schedule email (Mock Test 2 update)
     await transporter.sendMail({
       from: `"${COMPANY_NAME}" <${SUPPORT_EMAIL_SENDER}>`,
@@ -658,6 +678,12 @@ router.post("/schedule2", async (req, res) => {
           filename: "logo.jpg",
           path: "assets/logo/logo.jpg", // local path
           cid: "companylogo", // must match the cid in img src
+        },
+        {
+          filename: "TwilightXAppExamGuide.pdf",
+          path: guidePath,
+          contentType: "application/pdf",
+          contentDisposition: "attachment",
         },
       ],
       html: `
@@ -699,6 +725,13 @@ router.post("/schedule2", async (req, res) => {
                 <span style="display:block;">Offline Candidates: Report to your respective school by <strong style="color:#0b2d6e;">10:30 AM</strong>. The exam <strong style="color:#0b2d6e;">will start sharply at 11:00 AM (IST)</strong>.</span>
               </li>
             </ul>
+          </div>
+
+          <!-- PDF Guide Note -->
+          <div style="background:#fff3cd;padding:20px;border-radius:8px;margin:20px 0;border-left:4px solid #f59e0b;">
+            <p style="margin:0;color:#92400e;font-size:14px;">
+              📄 <strong>Please note:</strong> The step-by-step <strong>PDF guide on how to take the test through the app</strong> is attached with this email for your reference. Kindly go through it carefully before tomorrow’s <strong>Mock Test 1</strong>.
+            </p>
           </div>
 
           <div style="background:#fef3c7;padding:20px;border-radius:8px;margin:20px 0;border-left:4px solid #f59e0b;">
