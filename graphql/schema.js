@@ -114,6 +114,7 @@ const { checkRunningAdminExam } = require('./queries/CheckRunningAdminExamQuery'
 const { getAdminExamRuns } = require('./queries/GetAdminExamRunsQuery');
 const { getAdminExamRunDetail } = require('./queries/GetAdminExamRunDetailQuery');
 const { DisqualifyStudentDirect } = require('./mutations/DisqualifyStudentMutation');
+const { getStudentExamSummaries } = require('./queries/GetStudentExamSummariesQuery');
 const Mutation = new GraphQLObjectType({
   name: "Mutation",
   fields: {
@@ -219,7 +220,8 @@ const RootQuery = new GraphQLObjectType({
     checkRunningExam,
     checkRunningAdminExam,
     getAdminExamRuns,
-    getAdminExamRunDetail
+    getAdminExamRunDetail,
+    getStudentExamSummaries
   },
 });
 
