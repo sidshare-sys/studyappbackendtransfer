@@ -13,6 +13,7 @@ const AdminExamSubmissionResponseType = new GraphQLObjectType({
     message: { type: GraphQLString },
     adminExamId: { type: GraphQLInt },
     totalScore: { type: GraphQLFloat },
+    examTotalMarks: { type: GraphQLFloat },
     correctAnswers: { type: GraphQLInt },
     totalQuestions: { type: GraphQLInt },
     percentage: { type: GraphQLFloat },

@@ -10,7 +10,7 @@ const submitAdminExam = {
   },
   resolve: async (parent, { input }, { user }) => {
     if (!user) {
-      return { success: false, message: 'Unauthorized', adminExamId: null, totalScore: 0, correctAnswers: 0, totalQuestions: 0, percentage: 0, submittedAt: null };
+      return { success: false, message: 'Unauthorized', adminExamId: null, totalScore: 0, examTotalMarks: 0, correctAnswers: 0, totalQuestions: 0, percentage: 0, submittedAt: null };
     }
 
     const transaction = await db.sequelize.transaction();
@@ -39,15 +39,6 @@ const submitAdminExam = {
         }, { transaction });
       }
 
-      // Duration validation: similar to student exam
-      if (adminExam.startedAt) {
-        const startTime = new Date(adminExam.startedAt);
-        const currentTime = new Date();
-        const elapsedMinutes = (currentTime - startTime) / (1000 * 60);
-        if (elapsedMinutes > (exam.duration || 60)) {
-          throw new Error("Submission time exceeded the allowed exam duration");
-        }
-      }
 
       // Process answers and compute score
       let totalScore = 0;
@@ -88,7 +79,19 @@ const submitAdminExam = {
         if (isCorrect) correctAnswers += 1;
       }
 
-      const percentage = totalQuestions > 0 ? (totalScore / (exam.totalMarks || totalQuestions)) * 100 : 0;
+      // Derive accurate total marks for the exam (prefer configured totalMarks; fallback to sum of question marks)
+      const questionsForTotal = await db.Question.findAll({
+        where: { examId },
+        attributes: ['marks'],
+        transaction
+      });
+      const derivedTotalMarks = questionsForTotal.reduce((sum, q) => {
+        const m = q.marks;
+        if (m === null || m === undefined || isNaN(m)) return sum;
+        return sum + Number(m);
+      }, 0);
+      const examTotalMarks = (Number(exam.totalMarks) > 0 ? Number(exam.totalMarks) : derivedTotalMarks);
+      const percentage = examTotalMarks > 0 ? (totalScore / examTotalMarks) * 100 : 0;
 
       // Update admin exam record
       await adminExam.update({
@@ -104,6 +107,7 @@ const submitAdminExam = {
         message: 'Admin exam submitted successfully',
         adminExamId: adminExam.id,
         totalScore,
+        examTotalMarks,
         correctAnswers,
         totalQuestions,
         percentage,
@@ -111,7 +115,7 @@ const submitAdminExam = {
       };
     } catch (error) {
       await transaction.rollback();
-      return { success: false, message: error.message, adminExamId: null, totalScore: 0, correctAnswers: 0, totalQuestions: 0, percentage: 0, submittedAt: null };
+      return { success: false, message: error.message, adminExamId: null, totalScore: 0, examTotalMarks: 0, correctAnswers: 0, totalQuestions: 0, percentage: 0, submittedAt: null };
     }
   }
 };
