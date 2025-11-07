@@ -275,6 +275,35 @@ const RealExamDataResponseType = require("../types/RealExamDataResponseType");
 const { StudentExam, Exam, StudentAnswer, Question, User, DisqualifiedStudent } = require("../models");
 const { Op } = require("sequelize");
 
+// Determine whether to show the Start button based on category and student mode
+// New rules:
+// - Online students: can start Round 1, Round 2, and Mock 1/2/3
+// - Offline students: can start Mock 1/2/3 only (NOT Round 1/2)
+const computeShowStartButton = (examCategory, isOnlineExam) => {
+  const cat = String(examCategory || "")
+    .toLowerCase()
+    .trim()
+    .replace(/[\s_-]+/g, ""); // normalize like "round-1"/"round 1" -> "round1"
+
+  const isRound1 = cat === "round1";
+  const isRound2 = cat === "round2";
+
+  // Frontend persists Mock 1 as "mock"; also accept legacy "mock1"
+  const isMock1 = cat === "mock" || cat === "mock1";
+  const isMock2 = cat === "mock2";
+  const isMock3 = cat === "mock3";
+
+  const isAnyMock = isMock1 || isMock2 || isMock3;
+
+  if (isOnlineExam) {
+    // Online: rounds and all mocks allowed
+    return isRound1 || isRound2 || isAnyMock;
+  }
+
+  // Offline: mocks only (NOT rounds)
+  return isAnyMock;
+};
+
 // Helper function to calculate total marks from exam questions
 const calculateExamTotalMarks = async (examId) => {
   const questions = await Question.findAll({
@@ -346,6 +375,11 @@ const processExamData = async (studentExam, isOnlineExam) => {
     new Date().toISOString().split('T')[0];
   const examTime = studentExam.exam.examTime || "10:00";
 
+  const showStartButton = computeShowStartButton(
+    studentExam.exam.examCategory,
+    Boolean(isOnlineExam)
+  );
+
   return {
     name: studentExam.exam.title || "Exam",
     type: studentExam.exam.examCategory || "mock",
@@ -362,7 +396,8 @@ const processExamData = async (studentExam, isOnlineExam) => {
     result: result,
     disqualificationReason: disqualificationReason,
     examid: studentExam.examId,
-    isOnlineExam: Boolean(isOnlineExam)
+    isOnlineExam: Boolean(isOnlineExam),
+    showStartButton
   };
 };
 
@@ -393,6 +428,11 @@ const processUpcomingExam = async (exam, isOnlineExam, studentId) => {
     }
   }
 
+  const showStartButton = computeShowStartButton(
+    exam.examCategory,
+    Boolean(isOnlineExam)
+  );
+
   return {
     name: exam.title || "Exam",
     type: exam.examCategory || "mock",
@@ -409,7 +449,8 @@ const processUpcomingExam = async (exam, isOnlineExam, studentId) => {
     result,
     disqualificationReason: disqualificationReason,
     examid: exam.id,
-    isOnlineExam: Boolean(isOnlineExam)
+    isOnlineExam: Boolean(isOnlineExam),
+    showStartButton
   };
 };
 

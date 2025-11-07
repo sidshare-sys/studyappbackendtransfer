@@ -18,7 +18,8 @@ const RealExamDataType = new GraphQLObjectType({
     result: { type: GraphQLString },
     disqualificationReason: { type: GraphQLString },
     examid:{type:GraphQLInt},
-    isOnlineExam: { type: GraphQLBoolean }
+    isOnlineExam: { type: GraphQLBoolean },
+    showStartButton: { type: GraphQLBoolean }
   }),
 });
 
