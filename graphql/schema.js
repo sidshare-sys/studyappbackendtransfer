@@ -75,6 +75,9 @@ const EmailTrackingQuery = require("./queries/EmailTrackingQuery");
 const { getAllAdmins, getAdminById } = require("./queries/AdminQuery");
 const { getUserDesignMock } = require("./queries/DesignMockQuery");
 const { getUserExamData } = require("./queries/RealExamDataQuery");
+const { serverTime } = require("./queries/ServerTimeQuery");
+const { serverTimeWithZone } = require("./queries/ServerTimeWithZoneQuery");
+const { getTimezones } = require("./queries/TimezoneQuery");
 
 // Import chat mutations and queries
 const {
@@ -222,6 +225,12 @@ const RootQuery = new GraphQLObjectType({
     getAdminExamRuns,
     getAdminExamRunDetail,
     getStudentExamSummaries
+    ,
+    // Utility
+    serverTime,
+    serverTimeWithZone
+    ,
+    getTimezones
   },
 });
 
