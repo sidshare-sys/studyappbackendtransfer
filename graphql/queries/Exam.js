@@ -8,7 +8,7 @@ const {
 } = require("graphql");
 
 const { Op } = require("sequelize");
-const { Exam, Question, ExamPackage } = require("../models");
+const { Exam, Question, ExamPackage, StudentExamQuestions } = require("../models");
 const QuestionByNumberResponseType = require("../types/QuestionByNumberResponseType");
 
 
