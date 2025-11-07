@@ -42,6 +42,8 @@ module.exports = (sequelize, DataTypes) => {
             return record.materialEmailSent;
           case 'applink':
             return record.applinkEmailSent;
+          case 'apology':
+            return record.apologyEmailSent;
           default:
             return false;
         }
@@ -82,6 +84,10 @@ module.exports = (sequelize, DataTypes) => {
           case 'applink':
             updateData.applinkEmailSent = true;
             updateData.applinkEmailSentAt = now;
+            break;
+          case 'apology':
+            updateData.apologyEmailSent = true;
+            updateData.apologyEmailSentAt = now;
             break;
           default:
             return false;
@@ -195,6 +201,16 @@ module.exports = (sequelize, DataTypes) => {
       allowNull: false
     },
     applinkEmailSentAt: {
+      type: DataTypes.DATE,
+      allowNull: true
+    }
+    ,
+    apologyEmailSent: {
+      type: DataTypes.BOOLEAN,
+      defaultValue: false,
+      allowNull: false
+    },
+    apologyEmailSentAt: {
       type: DataTypes.DATE,
       allowNull: true
     }

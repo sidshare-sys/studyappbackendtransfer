@@ -80,6 +80,14 @@ router.options("/bulk-schedule", (req, res) => {
   res.sendStatus(200);
 });
 
+// New: Handle CORS preflight request for bulk apology
+router.options("/bulk-apology", (req, res) => {
+  res.header("Access-Control-Allow-Origin", "*");
+  res.header("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.header("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  res.sendStatus(200);
+});
+
 // ✅ Handle Global IQ Science Quest welcome email
 router.post("/welcome", async (req, res) => {
   const { email, studentName, allowDuplicate = false } = req.body;
@@ -624,6 +632,284 @@ router.post("/schedule", async (req, res) => {
     
     res.status(500).json({ 
       message: "Failed to send test schedule email. Please try again later." 
+    });
+  }
+});
+
+// ✅ Handle apology notification (Mock Test 2 delay in Western India)
+router.post("/apology", async (req, res) => {
+  const { email, studentName, allowDuplicate = false } = req.body;
+
+  if (!email) {
+    return res.status(400).json({ 
+      message: "Email is required." 
+    });
+  }
+
+  let user = null;
+
+  try {
+    // Find user by email
+    user = await findUserByEmail(email);
+    if (!user) {
+      return res.status(404).json({ 
+        message: "User not found with this email address." 
+      });
+    }
+
+    // Check if user already received apology email (unless duplicates are allowed)
+    if (!allowDuplicate) {
+      const alreadyReceived = await hasUserReceivedEmail(user.id, 'apology');
+      if (alreadyReceived) {
+        return res.status(409).json({ 
+          message: "Apology email has already been sent to this user.",
+          suggestion: "Set allowDuplicate=true in request body to send anyway."
+        });
+      }
+    }
+
+    const emailSubject = "Sincere Apology: Mock Test 2 delay and updated schedule";
+
+    // 📩 Apology email
+    await transporter.sendMail({
+      from: `"${COMPANY_NAME}" <${SUPPORT_EMAIL_SENDER}>`,
+      to: email,
+      subject: emailSubject,
+      attachments: [
+        {
+          filename: "logo.jpg",
+          path: "assets/logo/logo.jpg",
+          cid: "companylogo",
+        },
+      ],
+      html: `
+      <div style="max-width:600px;margin:0 auto;font-family:Arial,sans-serif;line-height:1.6;color:#374151;background:#f9fafb;">
+        <!-- Header -->
+        <div style="background:#0b2d6e;padding:20px;text-align:center;">
+          <div style="color:#fff;font-size:24px;font-weight:bold;">TWILIGHT FINLAND</div>
+        </div>
+        
+        <!-- Main Content -->
+        <div style="padding:30px 20px;background:#fff;">
+          <h2 style="color:#0b2d6e;margin-bottom:20px;font-size:22px;">Dear ${studentName || (user && user.fullname) || 'Student'},</h2>
+          
+          <p style="margin-bottom:15px;color:#374151;">
+            We sincerely apologise that today’s <strong>Mock Test 2</strong> could not start on time due to unexpected technical issues in the Western region of India (Maharashtra, Gujarat, and Rajasthan).
+          </p>
+          
+          <p style="margin-bottom:15px;color:#374151;">
+            Our technical team in Finland is already working on the issue to ensure it does not happen again. We completely understand how disappointed you must have felt after preparing and waiting for the exam. Please don’t be disheartened — your effort and patience truly mean a lot to us.
+          </p>
+          
+          <p style="margin-bottom:15px;color:#374151;">
+            You can now attempt your exam <strong>tomorrow, anytime between 7:00 AM and 8:00 PM (India time)</strong>.
+          </p>
+          
+          <p style="margin-bottom:15px;color:#374151;">
+            Once again, we are truly sorry for the inconvenience. The entire Twilight Finland team sends you a heartfelt apology and wishes you the very best for your test tomorrow. 🌍💫
+          </p>
+        </div>
+        
+        <!-- Signature Section -->
+        <div style="background:#f9fafb;padding:25px 20px;border-top:3px solid #f59e0b;">
+          <div style="text-align:left;">
+            <p style="margin:0 0 5px 0;color:#0b2d6e;font-size:12px;">Warm regards,</p>
+            <p style="margin:0 0 20px 0;color:#0b2d6e;font-size:12px;font-weight:bold;">TEAM TWILIGHT FINLAND</p>
+            
+            <div style="color:#374151;font-size:14px;line-height:1.6;">
+              <p style="margin:2px 0;">📧 <a href="mailto:${SUPPORT_EMAIL}" style="color:#3ba9f4;text-decoration:none;">${SUPPORT_EMAIL}</a></p>
+              <p style="margin:2px 0;">📞 <a href="tel:${COMPANY_PHONE}" style="color:#3ba9f4;text-decoration:none;">${COMPANY_PHONE}</a></p>
+              <p style="margin:2px 0;">🌐 <a href="${COMPANY_WEBSITE}" style="color:#3ba9f4;text-decoration:none;">${COMPANY_WEBSITE}</a></p>
+            </div>
+            
+            <div style="margin-top:15px;">
+              <img src="cid:companylogo" alt="Twilight Finland Logo" style="max-width:150px;height:auto;border-radius:5px;" />
+            </div>
+          </div>
+        </div>
+        
+        <!-- Footer -->
+        <div style="background:#0b2d6e;color:#fff;padding:15px;text-align:center;font-size:12px;">
+          <p style="margin:0;">&copy; ${new Date().getFullYear()} ${COMPANY_NAME}. All rights reserved.</p>
+        </div>
+      </div>
+      `,
+    });
+
+    // Track successful email send
+    await trackEmailSent(user.id, email, 'apology', emailSubject, {
+      studentName: studentName || user.fullname,
+      allowDuplicate
+    });
+
+    res.status(200).json({ 
+      message: "Apology email sent successfully!",
+      user: {
+        id: user.id,
+        name: user.fullname,
+        email: user.email
+      }
+    });
+
+  } catch (error) {
+    console.error("Error sending apology email:", error);
+    
+    // Track failed email send if user was found
+    if (user) {
+      await trackEmailFailed(user.id, email, 'apology', emailSubject || 'Apology Email', error.message, {
+        studentName: studentName || user.fullname,
+        allowDuplicate
+      });
+    }
+    
+    res.status(500).json({ 
+      message: "Failed to send apology email. Please try again later." 
+    });
+  }
+});
+
+// ✅ Bulk apology email route
+router.post("/bulk-apology", async (req, res) => {
+  const { students = [], allowDuplicate = false } = req.body;
+
+  if (!Array.isArray(students) || students.length === 0) {
+    return res.status(400).json({ message: "Students array is required and must not be empty." });
+  }
+
+  if (!students.every(s => typeof s.email === 'string' && s.email.length > 3)) {
+    return res.status(400).json({ 
+      message: "All students must have a valid email address." 
+    });
+  }
+
+  const results = {
+    total: students.length,
+    successful: 0,
+    failed: 0,
+    skipped: 0,
+    errors: [],
+    skippedEmails: []
+  };
+
+  try {
+    for (let i = 0; i < students.length; i++) {
+      const student = students[i];
+      let user = null;
+      const emailSubject = "Sincere Apology: Mock Test 2 delay and updated schedule";
+      
+      try {
+        // Find user by email
+        user = await findUserByEmail(student.email);
+        if (!user) {
+          results.failed++;
+          results.errors.push({
+            email: student.email,
+            name: student.studentName || student.name || student.fullname || 'Unknown',
+            error: 'User not found with this email address'
+          });
+          console.log(`❌ Email ${i + 1}/${students.length}: User not found - ${student.email}`);
+          continue;
+        }
+
+        // Check if user already received apology email (unless duplicates are allowed)
+        if (!allowDuplicate) {
+          const alreadyReceived = await hasUserReceivedEmail(user.id, 'apology');
+          if (alreadyReceived) {
+            results.skipped++;
+            results.skippedEmails.push({
+              email: student.email,
+              name: student.studentName || student.name || user.fullname,
+              reason: 'Apology email already sent to this user'
+            });
+            console.log(`⏭️ Email ${i + 1}/${students.length}: Already sent - ${student.email}`);
+            continue;
+          }
+        }
+
+        await transporter.sendMail({
+          from: `"${COMPANY_NAME}" <${SUPPORT_EMAIL_SENDER}>`,
+          to: student.email,
+          subject: emailSubject,
+          attachments: [
+            {
+              filename: "logo.jpg",
+              path: "assets/logo/logo.jpg",
+              cid: "companylogo",
+            },
+          ],
+          html: `
+          <div style="max-width:600px;margin:0 auto;font-family:Arial,sans-serif;line-height:1.6;color:#374151;background:#f9fafb;">
+            <div style="background:#0b2d6e;padding:20px;text-align:center;">
+              <div style="color:#fff;font-size:24px;font-weight:bold;">TWILIGHT FINLAND</div>
+            </div>
+            <div style="padding:30px 20px;background:#fff;">
+              <h2 style="color:#0b2d6e;margin-bottom:20px;font-size:22px;">Dear ${student.studentName || student.name || user.fullname || 'Student'},</h2>
+              <p style="margin-bottom:15px;color:#374151;">We sincerely apologise that today’s <strong>Mock Test 2</strong> could not start on time due to unexpected technical issues in the Western region of India (Maharashtra, Gujarat, and Rajasthan).</p>
+              <p style="margin-bottom:15px;color:#374151;">Our technical team in Finland is already working on the issue to ensure it does not happen again. We completely understand how disappointed you must have felt after preparing and waiting for the exam. Please don’t be disheartened — your effort and patience truly mean a lot to us.</p>
+              <p style="margin-bottom:15px;color:#374151;">You can now attempt your exam <strong>tomorrow, anytime between 7:00 AM and 8:00 PM (India time)</strong>.</p>
+              <p style="margin-bottom:15px;color:#374151;">Once again, we are truly sorry for the inconvenience. The entire Twilight Finland team sends you a heartfelt apology and wishes you the very best for your test tomorrow. 🌍💫</p>
+            </div>
+            <div style="background:#f9fafb;padding:25px 20px;border-top:3px solid #f59e0b;">
+              <div style="text-align:left;">
+                <p style="margin:0 0 5px 0;color:#0b2d6e;font-size:12px;">Warm regards,</p>
+                <p style="margin:0 0 20px 0;color:#0b2d6e;font-size:12px;font-weight:bold;">TEAM TWILIGHT FINLAND</p>
+                <div style="color:#374151;font-size:14px;line-height:1.6;">
+                  <p style="margin:2px 0;">📧 <a href="mailto:${SUPPORT_EMAIL}" style="color:#3ba9f4;text-decoration:none;">${SUPPORT_EMAIL}</a></p>
+                  <p style="margin:2px 0;">📞 <a href="tel:${COMPANY_PHONE}" style="color:#3ba9f4;text-decoration:none;">${COMPANY_PHONE}</a></p>
+                  <p style="margin:2px 0;">🌐 <a href="${COMPANY_WEBSITE}" style="color:#3ba9f4;text-decoration:none;">${COMPANY_WEBSITE}</a></p>
+                </div>
+                <div style="margin-top:15px;">
+                  <img src="cid:companylogo" alt="Twilight Finland Logo" style="max-width:150px;height:auto;border-radius:5px;" />
+                </div>
+              </div>
+            </div>
+            <div style="background:#0b2d6e;color:#fff;padding:15px;text-align:center;font-size:12px;">
+              <p style="margin:0;">&copy; ${new Date().getFullYear()} ${COMPANY_NAME}. All rights reserved.</p>
+            </div>
+          </div>
+          `,
+        });
+
+        await trackEmailSent(user.id, student.email, 'apology', emailSubject, {
+          studentName: student.studentName || student.name || user.fullname,
+          allowDuplicate
+        });
+
+        results.successful++;
+        console.log(`✅ Email ${i + 1}/${students.length}: Sent - ${student.email}`);
+
+      } catch (emailError) {
+        console.error(`Error sending apology email to ${student.email}:`, emailError);
+        results.failed++;
+        results.errors.push({
+          email: student.email,
+          name: student.studentName || student.name || (user ? user.fullname : 'Unknown'),
+          error: emailError.message
+        });
+      }
+    }
+
+    res.status(200).json({
+      message: `Bulk apology email process completed!`,
+      results: {
+        total: results.total,
+        successful: results.successful,
+        failed: results.failed,
+        skipped: results.skipped,
+        successRate: `${((results.successful / results.total) * 100).toFixed(1)}%`
+      },
+      details: {
+        errors: results.errors,
+        skippedEmails: results.skippedEmails
+      }
+    });
+
+  } catch (error) {
+    console.error("Error in bulk apology email process:", error);
+    res.status(500).json({ 
+      message: "Failed to process bulk apology emails. Please try again later.",
+      error: error.message,
+      results
     });
   }
 });
