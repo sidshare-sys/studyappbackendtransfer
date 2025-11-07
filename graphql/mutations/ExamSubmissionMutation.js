@@ -42,8 +42,10 @@ const submitExam = {
         const currentTime = new Date();
         const timeDifferenceMinutes = (currentTime - startTime) / (1000 * 60); // Convert to minutes
         const allowedDurationMinutes = exam.duration || 30; // Default to 30 minutes if not set
+        const graceSeconds = 5;
+        const allowedDurationWithGraceMinutes = allowedDurationMinutes + (graceSeconds / 60);
 
-        if (timeDifferenceMinutes > allowedDurationMinutes) {
+        if (timeDifferenceMinutes > allowedDurationWithGraceMinutes) {
           throw new Error(`Time limit exceeded. Exam duration is ${allowedDurationMinutes} minutes, but ${Math.round(timeDifferenceMinutes)} minutes have passed since start.`);
         }
       }
