@@ -37,18 +37,18 @@ const submitExam = {
       }
 
       // Duration validation: Check if exam is being submitted within allowed time
-      if (studentExam.startedAt) {
-        const startTime = new Date(studentExam.startedAt);
-        const currentTime = new Date();
-        const timeDifferenceMinutes = (currentTime - startTime) / (1000 * 60); // Convert to minutes
-        const allowedDurationMinutes = exam.duration || 30; // Default to 30 minutes if not set
-        const graceSeconds = 5;
-        const allowedDurationWithGraceMinutes = allowedDurationMinutes + (graceSeconds / 60);
+      // if (studentExam.startedAt) {
+      //   const startTime = new Date(studentExam.startedAt);
+      //   const currentTime = new Date();
+      //   const timeDifferenceMinutes = (currentTime - startTime) / (1000 * 60); // Convert to minutes
+      //   const allowedDurationMinutes = exam.duration || 30; // Default to 30 minutes if not set
+      //   const graceSeconds = 5;
+      //   const allowedDurationWithGraceMinutes = allowedDurationMinutes + (graceSeconds / 60);
 
-        if (timeDifferenceMinutes > allowedDurationWithGraceMinutes) {
-          throw new Error(`Time limit exceeded. Exam duration is ${allowedDurationMinutes} minutes, but ${Math.round(timeDifferenceMinutes)} minutes have passed since start.`);
-        }
-      }
+      //   if (timeDifferenceMinutes > allowedDurationWithGraceMinutes) {
+      //     throw new Error(`Time limit exceeded. Exam duration is ${allowedDurationMinutes} minutes, but ${Math.round(timeDifferenceMinutes)} minutes have passed since start.`);
+      //   }
+      // }
 
       // Get all questions for this exam to validate answers
       const examQuestions = await db.Question.findAll({
