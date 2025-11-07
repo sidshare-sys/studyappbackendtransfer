@@ -51,6 +51,29 @@ const createExam = {
   },
   resolve: async (_, args) => {
     try {
+      // Validate: totalMarks should be at least equal to totalQuestions
+      const tq = Number(args.totalQuestions) || 0;
+      const tm = Number(args.totalMarks) || 0;
+      if (tq > 0 && tm < tq) {
+        throw new Error(`Total marks (${tm}) must be at least equal to total questions (${tq}). Each question needs minimum 1 mark.`);
+      }
+
+      // Check for duplicate exam only when publishing
+      if (args.published && args.class && args.country && args.examCategory) {
+        const existingExam = await Exam.findOne({
+          where: {
+            class: args.class,
+            country: args.country,
+            examCategory: args.examCategory,
+            published: true
+          }
+        });
+
+        if (existingExam) {
+          throw new Error(`An exam with the same class (${args.class}), country (${args.country}), and category (${args.examCategory}) already exists and is published.`);
+        }
+      }
+
       return await Exam.create(args);
     } catch (error) {
       throw new Error(error.message);
@@ -78,8 +101,42 @@ const updateExam = {
     examTime: { type: GraphQLString },
   },
   resolve: async (_, { id, ...updates }) => {
-    await Exam.update(updates, { where: { id } });
-    return await Exam.findByPk(id);
+    try {
+      // Fetch existing exam to compute effective values
+      const existingExam = await Exam.findByPk(id);
+      if (!existingExam) {
+        throw new Error("Exam not found");
+      }
+
+      // Validate: totalMarks should be at least equal to totalQuestions
+      const tq = updates.totalQuestions !== undefined ? Number(updates.totalQuestions) : (Number(existingExam.totalQuestions) || 0);
+      const tm = updates.totalMarks !== undefined ? Number(updates.totalMarks) : (Number(existingExam.totalMarks) || 0);
+      if (tq > 0 && tm < tq) {
+        throw new Error(`Total marks (${tm}) must be at least equal to total questions (${tq}). Each question needs minimum 1 mark.`);
+      }
+
+      // Check for duplicate exam only when publishing
+      if (updates.published && updates.class && updates.country && updates.examCategory) {
+        const existingExam = await Exam.findOne({
+          where: {
+            class: updates.class,
+            country: updates.country,
+            examCategory: updates.examCategory,
+            published: true,
+            id: { [require('sequelize').Op.ne]: id } // Exclude current exam from check
+          }
+        });
+
+        if (existingExam) {
+          throw new Error(`An exam with the same class (${updates.class}), country (${updates.country}), and category (${updates.examCategory}) already exists and is published.`);
+        }
+      }
+
+      await Exam.update(updates, { where: { id } });
+      return await Exam.findByPk(id);
+    } catch (error) {
+      throw new Error(error.message);
+    }
   },
 };
 
@@ -107,6 +164,37 @@ const deleteExam = {
     },
     resolve: async (_, args) => {
       try {
+        // Fetch the exam to check limits
+        const exam = await Exam.findByPk(args.examId);
+        if (!exam) {
+          throw new Error("Exam not found");
+        }
+
+        // Get current questions for this exam
+        const currentQuestions = await Question.findAll({
+          where: { examId: args.examId }
+        });
+
+        // Check total questions limit
+        if (currentQuestions.length >= exam.totalQuestions) {
+          throw new Error(`Cannot add more questions. Maximum allowed questions for this exam is ${exam.totalQuestions}.`);
+        }
+
+        // Calculate current total marks
+        const currentTotalMarks = currentQuestions.reduce((sum, question) => {
+          const marks = question.marks;
+          if (marks === null || marks === undefined || isNaN(marks)) {
+            return sum;
+          }
+          return sum + Number(marks);
+        }, 0);
+        
+        // Check total marks limit
+        const newTotalMarks = currentTotalMarks + (args.marks || 0);
+        if (newTotalMarks > exam.totalMarks) {
+          throw new Error(`Cannot add question. Total marks would exceed the exam limit of ${exam.totalMarks}. Current total: ${currentTotalMarks}, Adding: ${args.marks || 0}`);
+        }
+
         const questionData = {
           ...args,
           options: args.options ? JSON.parse(args.options) : null,
@@ -132,13 +220,55 @@ const updateQuestion = {
     marks: { type: GraphQLFloat },
   },
   resolve: async (_, { id, options, correctAnswer, ...updates }) => {
-    const updateData = { ...updates };
-    
-    if (options) updateData.options = JSON.parse(options);
-    if (correctAnswer) updateData.correctAnswer = JSON.parse(correctAnswer);
-    
-    await Question.update(updateData, { where: { id } });
-    return await Question.findByPk(id);
+    try {
+      // If marks are being updated, validate against exam limits
+      if (updates.marks !== undefined) {
+        // Get the current question to find its exam
+        const currentQuestion = await Question.findByPk(id);
+        if (!currentQuestion) {
+          throw new Error("Question not found");
+        }
+
+        // Get the exam details
+        const exam = await Exam.findByPk(currentQuestion.examId);
+        if (!exam) {
+          throw new Error("Associated exam not found");
+        }
+
+        // Get all other questions in the same exam (excluding current question)
+        const otherQuestions = await Question.findAll({
+          where: { 
+            examId: currentQuestion.examId,
+            id: { [require('sequelize').Op.ne]: id }
+          }
+        });
+
+        // Calculate total marks of other questions
+        const otherQuestionsMarks = otherQuestions.reduce((sum, question) => {
+          const marks = question.marks;
+          if (marks === null || marks === undefined || isNaN(marks)) {
+            return sum;
+          }
+          return sum + Number(marks);
+        }, 0);
+        
+        // Check if new total would exceed exam limit
+        const newTotalMarks = otherQuestionsMarks + (updates.marks || 0);
+        if (newTotalMarks > exam.totalMarks) {
+          throw new Error(`Cannot update question marks. Total marks would exceed the exam limit of ${exam.totalMarks}. Other questions total: ${otherQuestionsMarks}, New marks: ${updates.marks || 0}`);
+        }
+      }
+
+      const updateData = { ...updates };
+      
+      if (options) updateData.options = JSON.parse(options);
+      if (correctAnswer) updateData.correctAnswer = JSON.parse(correctAnswer);
+      
+      await Question.update(updateData, { where: { id } });
+      return await Question.findByPk(id);
+    } catch (error) {
+      throw new Error(error.message);
+    }
   },
 };
 

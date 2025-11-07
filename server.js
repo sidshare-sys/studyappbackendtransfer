@@ -175,6 +175,14 @@ async function startServer() {
     res.json({ message: "Test Working" });
   });
 
+  app.get("/appversion", (req, res) => {
+    const currentiosversion = process.env.IOS_APP_VERSION || "1.0.0";
+    const currentandroidversion = process.env.ANDROID_APP_VERSION || "1.0.0";
+    const forceupdate = String(process.env.FORCE_UPDATE || "false").toLowerCase() === "true";
+
+    res.json({ currentiosversion, currentandroidversion, forceupdate });
+  });
+
   app.get("/appfunction", (req, res) => {
     res.status(200).json({ isIOSNew: false });
   });

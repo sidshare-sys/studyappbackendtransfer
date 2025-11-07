@@ -26,7 +26,7 @@ module.exports = (sequelize, DataTypes) => {
         allowNull: false,
         comment: 'Sequential number of question (1,2,3...)' 
       },
-    questionText: { type: DataTypes.TEXT, allowNull: false },
+    questionText: { type: DataTypes.TEXT('long'), allowNull: false },
     questionType: { type: DataTypes.ENUM('MCQ','FILL_BLANK'), allowNull: false },
     options: { type: DataTypes.JSON, allowNull: true }, // for MCQ: [{id:'A',text:'...'}, ...]
     correctAnswer: { type: DataTypes.JSON, allowNull: false }, // MCQ: optionId or array for multi, FILL_BLANK: array of acceptable answers or regex

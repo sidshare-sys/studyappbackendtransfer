@@ -1,4 +1,4 @@
-const { GraphQLObjectType, GraphQLString, GraphQLInt, GraphQLFloat } = require("graphql");
+const { GraphQLObjectType, GraphQLString, GraphQLInt, GraphQLFloat, GraphQLBoolean } = require("graphql");
 
 const RealExamDataType = new GraphQLObjectType({
   name: "RealExamData",
@@ -16,7 +16,8 @@ const RealExamDataType = new GraphQLObjectType({
     incorrectAnswers: { type: GraphQLInt },
     percentage: { type: GraphQLFloat },
     result: { type: GraphQLString },
-    examid:{type:GraphQLInt}
+    examid:{type:GraphQLInt},
+    isOnlineExam: { type: GraphQLBoolean }
   }),
 });
 

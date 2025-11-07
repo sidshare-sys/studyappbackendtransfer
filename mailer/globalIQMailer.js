@@ -1,6 +1,8 @@
 const express = require("express");
 const nodemailer = require("nodemailer");
-const { EmailTracking, User } = require("../graphql/models");
+const path = require("path");
+const fs = require("fs");
+const { User, StudentEmailStatus } = require("../graphql/models");
 
 const router = express.Router();
 
@@ -23,15 +25,9 @@ const transporter = nodemailer.createTransport({
 // ✅ Email tracking helper functions
 const trackEmailSent = async (userId, email, emailType, subject, metadata = null) => {
   try {
-    await EmailTracking.create({
-      userId,
-      email,
-      emailType,
-      subject,
-      status: 'sent',
-      sentAt: new Date(),
-      metadata
-    });
+    // Mark email as sent in the new tracking system
+    await StudentEmailStatus.markEmailAsSent(userId, emailType);
+    console.log(`✅ Email tracking: ${emailType} email marked as sent for user ${userId}`);
   } catch (error) {
     console.error('Error tracking email:', error);
   }
@@ -39,16 +35,8 @@ const trackEmailSent = async (userId, email, emailType, subject, metadata = null
 
 const trackEmailFailed = async (userId, email, emailType, subject, errorMessage, metadata = null) => {
   try {
-    await EmailTracking.create({
-      userId,
-      email,
-      emailType,
-      subject,
-      status: 'failed',
-      sentAt: new Date(),
-      errorMessage,
-      metadata
-    });
+    console.log(`❌ Email tracking: ${emailType} email failed for user ${userId} - ${errorMessage}`);
+    // Note: We don't mark failed emails as sent in the tracking system
   } catch (error) {
     console.error('Error tracking failed email:', error);
   }
@@ -56,7 +44,7 @@ const trackEmailFailed = async (userId, email, emailType, subject, errorMessage,
 
 const hasUserReceivedEmail = async (userId, emailType) => {
   try {
-    return await EmailTracking.hasUserReceivedEmail(userId, emailType);
+    return await StudentEmailStatus.hasEmailBeenSent(userId, emailType);
   } catch (error) {
     console.error('Error checking email history:', error);
     return false;
@@ -85,6 +73,10 @@ router.options("/bulk-material", (req, res) => {
 });
 
 router.options("/bulk-applink", (req, res) => {
+  res.sendStatus(200);
+});
+
+router.options("/bulk-schedule", (req, res) => {
   res.sendStatus(200);
 });
 
@@ -132,6 +124,12 @@ router.post("/welcome", async (req, res) => {
           filename: "logo.jpg",
           path: "assets/logo/logo.jpg", // local path
           cid: "companylogo", // must match the cid in img src
+        },
+        {
+          filename: "TwilightXAppExamGuide.pdf",
+          path: path.join(__dirname, "../assets/logo/TwilightXAppExamGuide.pdf"),
+          contentType: "application/pdf",
+          contentDisposition: "attachment",
         },
       ],
       html: `
@@ -296,6 +294,12 @@ router.post("/applink", async (req, res) => {
           path: "assets/logo/logo.jpg", // local path
           cid: "companylogo", // must match the cid in img src
         },
+        {
+          filename: "TwilightXAppExamGuide.pdf",
+          path: path.join(__dirname, "../assets/logo/TwilightXAppExamGuide.pdf"),
+          contentType: "application/pdf",
+          contentDisposition: "attachment",
+        },
       ],
       html: `
       <div style="max-width:600px;margin:0 auto;font-family:Arial,sans-serif;line-height:1.6;color:#374151;background:#f9fafb;">
@@ -426,6 +430,393 @@ router.post("/applink", async (req, res) => {
     
     res.status(500).json({ 
       message: "Failed to send app link email. Please try again later." 
+    });
+  }
+});
+
+// ✅ Handle Global IQ Science Quest test schedule notification
+router.post("/schedule", async (req, res) => {
+  const { email, studentName, allowDuplicate = false } = req.body;
+
+  if (!email) {
+    return res.status(400).json({ 
+      message: "Email is required." 
+    });
+  }
+
+  let user = null;
+  
+  try {
+    // Find user by email
+    user = await findUserByEmail(email);
+    if (!user) {
+      return res.status(404).json({ 
+        message: "User not found with this email address." 
+      });
+    }
+
+    // Check if user already received schedule email (unless duplicates are allowed)
+    if (!allowDuplicate) {
+      const alreadyReceived = await hasUserReceivedEmail(user.id, 'schedule');
+      if (alreadyReceived) {
+        return res.status(409).json({ 
+          message: "Test schedule email has already been sent to this user.",
+          suggestion: "Set allowDuplicate=true in request body to send anyway."
+        });
+      }
+    }
+
+    const emailSubject = "🎯 Global Science Quest Test Schedule - Your Olympiad Journey Awaits!";
+
+    // 📩 Test schedule email to student
+    await transporter.sendMail({
+      from: `"${COMPANY_NAME}" <${SUPPORT_EMAIL_SENDER}>`,
+      to: email,
+      subject: emailSubject,
+      attachments: [
+        {
+          filename: "logo.jpg",
+          path: "assets/logo/logo.jpg", // local path
+          cid: "companylogo", // must match the cid in img src
+        },
+      ],
+      html: `
+      <div style="max-width:600px;margin:0 auto;font-family:Arial,sans-serif;line-height:1.6;color:#374151;background:#f9fafb;">
+        <!-- Header -->
+        <div style="background:#0b2d6e;padding:20px;text-align:center;">
+          <div style="color:#fff;font-size:24px;font-weight:bold;">TWILIGHT FINLAND</div>
+          <div style="color:#f59e0b;font-size:16px;margin-top:5px;">Global IQ Olympiad Team! 🏆</div>
+        </div>
+        
+        <!-- Main Content -->
+        <div style="padding:30px 20px;background:#fff;">
+          <h2 style="color:#0b2d6e;margin-bottom:20px;font-size:22px;">Dear ${studentName || user.fullname || 'Student'},</h2>
+          
+          <p style="margin-bottom:15px;color:#374151;">Greetings from <strong style="color:#0b2d6e;">Twilight Finland - Global IQ Olympiad Team!</strong> 🏆</p>
+          
+          <p style="margin-bottom:15px;color:#374151;">We are glad to inform you about the upcoming <strong style="color:#0b2d6e;">Global Science Quest test schedule</strong>. Please read the details carefully and follow the timings strictly:</p>
+          
+          <!-- Test Schedule Section -->
+          <div style="background:#f9fafb;padding:25px;border-radius:8px;margin:25px 0;border-left:4px solid #f59e0b;">
+            
+            <!-- Mock Test 1 -->
+            <div style="margin-bottom:25px;padding:20px;background:#fff;border-radius:8px;border:2px solid #3ba9f4;">
+              <h3 style="color:#0b2d6e;margin:0 0 15px 0;font-size:18px;">🧠 Mock Test 1</h3>
+              <div style="color:#374151;line-height:1.8;">
+                <p style="margin:5px 0;"><strong>Date:</strong> 5th November 2025</p>
+                <p style="margin:5px 0;"><strong>Mode:</strong> Online</p>
+                <p style="margin:5px 0;"><strong>Timing:</strong> Students can attempt the mock test anytime between <strong style="color:#0b2d6e;">10:00 am to 5:00 pm IST</strong></p>
+                <p style="margin:5px 0;"><strong>Duration:</strong> 1 hr 30 min</p>
+              </div>
+            </div>
+            
+            <!-- Mock Test 2 -->
+            <div style="margin-bottom:25px;padding:20px;background:#fff;border-radius:8px;border:2px solid #f59e0b;">
+              <h3 style="color:#0b2d6e;margin:0 0 15px 0;font-size:18px;">🧪 Mock Test 2</h3>
+              <div style="color:#374151;line-height:1.8;">
+                <p style="margin:5px 0;"><strong>Date:</strong> 7th November 2025</p>
+                <p style="margin:5px 0;"><strong>Mode:</strong> Online</p>
+                <p style="margin:5px 0;"><strong>Exam Start Time:</strong> 11:00 AM IST</p>
+                <p style="margin:5px 0;"><strong>Login Time:</strong> Please log in by <strong style="color:#0b2d6e;">10:55 AM IST</strong> to the exam portal</p>
+              </div>
+            </div>
+            
+            <!-- Final Exam -->
+            <div style="padding:20px;background:#fff;border-radius:8px;border:2px solid #10b981;">
+              <h3 style="color:#0b2d6e;margin:0 0 15px 0;font-size:18px;">🏆 Final Exam</h3>
+              <div style="color:#374151;line-height:1.8;">
+                <p style="margin:5px 0;"><strong>Date:</strong> 9th November 2025</p>
+                <p style="margin:5px 0;"><strong>Mode:</strong></p>
+                <ul style="margin:10px 0 10px 20px;color:#374151;">
+                  <li><strong style="color:#0b2d6e;">Online Candidates:</strong> Exam starts at <strong>11:00 AM IST</strong>. Students must log in by <strong style="color:#0b2d6e;">10:55 am (IST)</strong>.</li>
+                  <li><strong style="color:#0b2d6e;">Offline Candidates:</strong> Report to your respective school at <strong>10:30 am</strong>. The exam will be conducted from <strong style="color:#0b2d6e;">11:00 AM (IST)</strong>.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Important Note -->
+          <div style="background:#fef3c7;padding:20px;border-radius:8px;margin:20px 0;border-left:4px solid #f59e0b;">
+            <h3 style="color:#92400e;margin-top:0;font-size:16px;">⚠️ Note: No extra time or second chance will be given to attempt the exam. Please ensure you are ready and logged in on time.</h3>
+          </div>
+          
+          <p style="margin-bottom:15px;color:#374151;">We wish you all the best for your preparation and upcoming exams!</p>
+          
+          <p style="margin-bottom:15px;color:#374151;">For any support, contact your school coordinator or reach us through the E-Mail: <a href="mailto:${SUPPORT_EMAIL}" style="color:#3ba9f4;text-decoration:none;">${SUPPORT_EMAIL}</a></p>
+          
+          <!-- Motivational Section -->
+          <div style="background:linear-gradient(135deg, #3ba9f4, #0b2d6e);padding:20px;border-radius:8px;margin:25px 0;text-align:center;">
+            <p style="margin:0;font-size:18px;color:#fff;"><strong>Your Global Olympiad journey is about to begin!</strong></p>
+            <p style="margin:10px 0 0 0;color:#fff;">Stay prepared, stay confident! 🌟</p>
+          </div>
+        </div>
+        
+        <!-- Signature Section -->
+        <div style="background:#f9fafb;padding:25px 20px;border-top:3px solid #f59e0b;">
+          <div style="text-align:left;">
+            <p style="margin:0 0 5px 0;color:#0b2d6e;font-size:12px;">Warm regards,</p>
+            <p style="margin:0 0 20px 0;color:#0b2d6e;font-size:12px;font-weight:bold;">Team Twilight Finland</p>
+            
+            <div style="color:#374151;font-size:14px;line-height:1.6;">
+              <p style="margin:2px 0;">📧 <a href="mailto:${SUPPORT_EMAIL}" style="color:#3ba9f4;text-decoration:none;">${SUPPORT_EMAIL}</a></p>
+              <p style="margin:2px 0;">📞 <a href="tel:${COMPANY_PHONE}" style="color:#3ba9f4;text-decoration:none;">${COMPANY_PHONE}</a></p>
+              <p style="margin:2px 0;">🌐 <a href="${COMPANY_WEBSITE}" style="color:#3ba9f4;text-decoration:none;">${COMPANY_WEBSITE}</a></p>
+            </div>
+            
+            <div style="margin-top:15px;">
+              <img src="cid:companylogo" alt="Twilight Finland Logo" style="max-width:150px;height:auto;border-radius:5px;" />
+            </div>
+          </div>
+        </div>
+        
+        <!-- Footer -->
+        <div style="background:#0b2d6e;color:#fff;padding:15px;text-align:center;font-size:12px;">
+          <p style="margin:0;">&copy; ${new Date().getFullYear()} ${COMPANY_NAME}. All rights reserved.</p>
+        </div>
+      </div>
+      
+      <!-- Responsive Styles -->
+      <style>
+        @media only screen and (max-width: 600px) {
+          .email-container {
+            width: 100% !important;
+            max-width: 100% !important;
+          }
+          .content-padding {
+            padding: 20px 15px !important;
+          }
+          .header-text {
+            font-size: 20px !important;
+          }
+          .main-heading {
+            font-size: 20px !important;
+          }
+        }
+      </style>
+      `,
+    });
+
+    // Track successful email send
+    await trackEmailSent(user.id, email, 'schedule', emailSubject, {
+      studentName: studentName || user.fullname,
+      allowDuplicate
+    });
+
+    res.status(200).json({ 
+      message: "Global Science Quest test schedule email sent successfully!",
+      user: {
+        id: user.id,
+        name: user.fullname,
+        email: user.email
+      }
+    });
+
+  } catch (error) {
+    console.error("Error sending test schedule email:", error);
+    
+    // Track failed email send if user was found
+    if (user) {
+      await trackEmailFailed(user.id, email, 'schedule', emailSubject || 'Test Schedule Email', error.message, {
+        studentName: studentName || user.fullname,
+        allowDuplicate
+      });
+    }
+    
+    res.status(500).json({ 
+      message: "Failed to send test schedule email. Please try again later." 
+    });
+  }
+});
+
+// ✅ Handle updated timing notification for Mock Test 2 (India schools only)
+router.post("/schedule2", async (req, res) => {
+  const { email, studentName, allowDuplicate = false } = req.body;
+
+  if (!email) {
+    return res.status(400).json({ 
+      message: "Email is required." 
+    });
+  }
+
+  let user = null;
+  
+  try {
+    // Find user by email
+    user = await findUserByEmail(email);
+    if (!user) {
+      return res.status(404).json({ 
+        message: "User not found with this email address." 
+      });
+    }
+
+    // Check if user already received schedule2 email (unless duplicates are allowed)
+    if (!allowDuplicate) {
+      const alreadyReceived = await hasUserReceivedEmail(user.id, 'schedule2');
+      if (alreadyReceived) {
+        return res.status(409).json({ 
+          message: "Updated Mock Test 2 schedule email has already been sent to this user.",
+          suggestion: "Set allowDuplicate=true in request body to send anyway."
+        });
+      }
+    }
+
+    const emailSubject = "Updated Timing for Global Science Quest – Mock Tests (For Indian Schools Only)";
+
+    // Resolve PDF path with fallback to public URL if not found on disk
+    const localGuidePath = path.join(__dirname, "../assets/logo/TwilightXAppExamGuide.pdf");
+    const guidePath = fs.existsSync(localGuidePath)
+      ? localGuidePath
+      : "https://api.twilightfinland.eu/assets/logo/TwilightXAppExamGuide.pdf";
+
+    // 📩 Updated schedule email (Mock Test 2 update)
+    await transporter.sendMail({
+      from: `"${COMPANY_NAME}" <${SUPPORT_EMAIL_SENDER}>`,
+      to: email,
+      subject: emailSubject,
+      attachments: [
+        {
+          filename: "logo.jpg",
+          path: "assets/logo/logo.jpg", // local path
+          cid: "companylogo", // must match the cid in img src
+        },
+        {
+          filename: "TwilightXAppExamGuide.pdf",
+          path: guidePath,
+          contentType: "application/pdf",
+          contentDisposition: "attachment",
+        },
+      ],
+      html: `
+      <div style="max-width:600px;margin:0 auto;font-family:Arial,sans-serif;line-height:1.6;color:#374151;background:#f9fafb;">
+        <!-- Header -->
+        <div style="background:#0b2d6e;padding:20px;text-align:center;">
+          <div style="color:#fff;font-size:24px;font-weight:bold;">TWILIGHT FINLAND</div>
+          <div style="color:#f59e0b;font-size:16px;margin-top:5px;">Global IQ Olympiad Team! 🏆</div>
+        </div>
+
+        <!-- Main Content -->
+        <div style="padding:30px 20px;background:#fff;">
+          <h2 style="color:#0b2d6e;margin-bottom:20px;font-size:22px;">Dear ${studentName || user.fullname || 'Students'},</h2>
+
+          <p style="margin-bottom:15px;color:#374151;">Greetings from <strong style="color:#0b2d6e;">Twilight Finland – Global IQ Olympiad Team</strong>!</p>
+
+          <p style="margin-bottom:15px;color:#374151;">This is to inform you that the timing for the <strong style="color:#0b2d6e;">Mock Test - 2</strong> has been updated specially for schools participating from India, so that students can attempt the test conveniently after school hours.</p>
+
+          <div style="background:#f9fafb;padding:20px;border-radius:8px;margin:20px 0;border-left:4px solid #f59e0b;">
+            <h3 style="color:#0b2d6e;margin-top:0;font-size:18px;">Please note the revised schedule (for Indian participation schools only)</h3>
+            <ul style="margin-left:12px;color:#374151;">
+              <li style="margin-bottom:8px;">
+                <strong>🧠 Mock Test 1 (No Change)</strong><br/>
+                📅 Date: 5th November 2025<br/>
+                💻 Mode: Online<br/>
+                🕠 New Timing: 10:00 AM – 5:00 PM (IST)
+              </li>
+              <li style="margin-bottom:8px;">
+                <strong>🧪 Mock Test 2</strong><br/>
+                📅 Date: 7th November 2025<br/>
+                💻 Mode: Online<br/>
+                🕠 New Exam Start Timing: 5:30 PM<br/>
+                <em>Login Time: Please log in by 5:25 PM IST to the exam portal</em>
+              </li>
+              <li style="margin-bottom:8px;">
+                <strong>🏆 Final Exam (No Change)</strong><br/>
+                📅 Date: 9th November 2025<br/>
+                <span style="display:block;margin-top:6px;">Online Candidates: Exam <strong style="color:#0b2d6e;">will start at 11:00 AM IST</strong> (Login by <strong style="color:#0b2d6e;">10:55 AM</strong>)</span>
+                <span style="display:block;">Offline Candidates: Report to your respective school by <strong style="color:#0b2d6e;">10:30 AM</strong>. The exam <strong style="color:#0b2d6e;">will start sharply at 11:00 AM (IST)</strong>.</span>
+              </li>
+            </ul>
+          </div>
+
+          <!-- PDF Guide Note -->
+          <div style="background:#fff3cd;padding:20px;border-radius:8px;margin:20px 0;border-left:4px solid #f59e0b;">
+            <p style="margin:0;color:#92400e;font-size:14px;">
+              📄 <strong>Please note:</strong> The step-by-step <strong>PDF guide on how to take the test through the app</strong> is attached with this email for your reference. Kindly go through it carefully before tomorrow’s <strong>Mock Test 1</strong>.
+            </p>
+          </div>
+
+          <div style="background:#fef3c7;padding:20px;border-radius:8px;margin:20px 0;border-left:4px solid #f59e0b;">
+            <h3 style="color:#92400e;margin-top:0;font-size:16px;">⚠️ Please ensure you log in on time. No extra time or second attempt will be given.</h3>
+          </div>
+
+          <div style="background:linear-gradient(135deg, #3ba9f4, #0b2d6e);padding:20px;border-radius:8px;margin:25px 0;text-align:center;">
+            <p style="margin:0;font-size:18px;color:#fff;"><strong>We wish you all the best for your preparation and upcoming exams! 🌟</strong></p>
+          </div>
+
+          <p style="margin-bottom:15px;color:#374151;">For any support, contact your school coordinator or email us at <a href="mailto:${SUPPORT_EMAIL}" style="color:#3ba9f4;text-decoration:none;">${SUPPORT_EMAIL}</a></p>
+        </div>
+
+        <!-- Signature Section -->
+        <div style="background:#f9fafb;padding:25px 20px;border-top:3px solid #f59e0b;">
+          <div style="text-align:left;">
+            <p style="margin:0 0 5px 0;color:#0b2d6e;font-size:12px;">Warm regards,</p>
+            <p style="margin:0 0 5px 0;color:#0b2d6e;font-size:12px;font-weight:bold;">TEAM TWILIGHT FINLAND</p>
+            <p style="margin:0 0 20px 0;color:#0b2d6e;font-size:12px;font-style:italic;">Global Science Quest</p>
+            <div style="color:#374151;font-size:14px;line-height:1.6;">
+              <p style="margin:2px 0;">📧 <a href="mailto:${SUPPORT_EMAIL}" style="color:#3ba9f4;text-decoration:none;">${SUPPORT_EMAIL}</a></p>
+              <p style="margin:2px 0;">📞 <a href="tel:${COMPANY_PHONE}" style="color:#3ba9f4;text-decoration:none;">${COMPANY_PHONE}</a></p>
+              <p style="margin:2px 0;">🌐 <a href="${COMPANY_WEBSITE}" style="color:#3ba9f4;text-decoration:none;">${COMPANY_WEBSITE}</a></p>
+            </div>
+            <div style="margin-top:15px;">
+              <img src="cid:companylogo" alt="Twilight Finland Logo" style="max-width:150px;height:auto;border-radius:5px;" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Footer -->
+        <div style="background:#0b2d6e;color:#fff;padding:15px;text-align:center;font-size:12px;">
+          <p style="margin:0;">&copy; ${new Date().getFullYear()} ${COMPANY_NAME}. All rights reserved.</p>
+        </div>
+      </div>
+
+      <!-- Responsive Styles -->
+      <style>
+        @media only screen and (max-width: 600px) {
+          .email-container {
+            width: 100% !important;
+            max-width: 100% !important;
+          }
+          .content-padding {
+            padding: 20px 15px !important;
+          }
+          .header-text {
+            font-size: 20px !important;
+          }
+          .main-heading {
+            font-size: 20px !important;
+          }
+        }
+      </style>
+      `,
+    });
+
+    // Track successful email send
+    await trackEmailSent(user.id, email, 'schedule2', emailSubject, {
+      studentName: studentName || user.fullname,
+      allowDuplicate
+    });
+
+    res.status(200).json({ 
+      message: "Updated Mock Test 2 schedule email sent successfully!",
+      user: {
+        id: user.id,
+        name: user.fullname,
+        email: user.email
+      }
+    });
+
+  } catch (error) {
+    console.error("Error sending updated Mock Test 2 schedule email:", error);
+    
+    // Track failed email send if user was found
+    if (user) {
+      await trackEmailFailed(user.id, email, 'schedule2', 'Schedule 2 Update Email', error.message, {
+        studentName: studentName || (user && user.fullname),
+        allowDuplicate
+      });
+    }
+    
+    res.status(500).json({ 
+      message: "Failed to send updated schedule email. Please try again later." 
     });
   }
 });
@@ -1133,6 +1524,352 @@ router.post("/bulk-applink", async (req, res) => {
     res.status(500).json({ 
       message: "Failed to process bulk app link emails. Please try again later.",
       results
+    });
+  }
+});
+
+// ✅ Handle Bulk Global IQ Science Quest test schedule emails to selected students
+router.post("/bulk-schedule", async (req, res) => {
+  // Set CORS headers
+  res.header("Access-Control-Allow-Origin", "*");
+  res.header("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.header("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  
+  const { students, allowDuplicate = false } = req.body;
+
+  // Validate input
+  if (!students || !Array.isArray(students) || students.length === 0) {
+    return res.status(400).json({ 
+      message: "Students array is required and must contain at least one student." 
+    });
+  }
+
+  // Validate each student object
+  const invalidStudents = students.filter(student => !student.email);
+  if (invalidStudents.length > 0) {
+    return res.status(400).json({ 
+      message: "All students must have a valid email address." 
+    });
+  }
+
+  const results = {
+    total: students.length,
+    successful: 0,
+    failed: 0,
+    skipped: 0,
+    errors: [],
+    skippedEmails: []
+  };
+
+  try {
+    // Process emails sequentially to avoid Gmail rate limiting
+    // Send one email at a time with delays between each email
+    for (let i = 0; i < students.length; i++) {
+      const student = students[i];
+      let user = null;
+      const emailSubject = "🎯 Global Science Quest Test Schedule - Your Olympiad Journey Awaits!";
+      
+      try {
+        // Find user by email
+        user = await findUserByEmail(student.email);
+        if (!user) {
+          results.failed++;
+          results.errors.push({
+            email: student.email,
+            name: student.studentName || student.name || 'Unknown',
+            error: 'User not found with this email address'
+          });
+          console.log(`❌ Email ${i + 1}/${students.length}: User not found - ${student.email}`);
+          continue;
+        }
+
+        // Check if user already received schedule email (unless duplicates are allowed)
+        if (!allowDuplicate) {
+          const alreadyReceived = await hasUserReceivedEmail(user.id, 'schedule');
+          if (alreadyReceived) {
+            results.skipped++;
+            results.skippedEmails.push({
+              email: student.email,
+              name: student.studentName || student.name || user.fullname,
+              reason: 'Test schedule email already sent to this user'
+            });
+            console.log(`⏭️ Email ${i + 1}/${students.length}: Already sent - ${student.email}`);
+            continue;
+          }
+        }
+
+        // Send test schedule email
+        await transporter.sendMail({
+          from: `"${COMPANY_NAME}" <${SUPPORT_EMAIL_SENDER}>`,
+          to: student.email,
+          subject: emailSubject,
+          attachments: [
+            {
+              filename: "logo.jpg",
+              path: "assets/logo/logo.jpg",
+              cid: "companylogo",
+            },
+          ],
+          html: `
+          <div style="max-width:600px;margin:0 auto;font-family:Arial,sans-serif;line-height:1.6;color:#374151;background:#f9fafb;">
+            <!-- Header -->
+            <div style="background:#0b2d6e;padding:20px;text-align:center;">
+              <div style="color:#fff;font-size:24px;font-weight:bold;">TWILIGHT FINLAND</div>
+              <div style="color:#f59e0b;font-size:16px;margin-top:5px;">Global IQ Olympiad Team! 🏆</div>
+            </div>
+            
+            <!-- Main Content -->
+            <div style="padding:30px 20px;background:#fff;">
+              <h2 style="color:#0b2d6e;margin-bottom:20px;font-size:22px;">Dear ${student.studentName || student.name || user.fullname || 'Student'},</h2>
+              
+              <p style="margin-bottom:15px;color:#374151;">Greetings from <strong style="color:#0b2d6e;">Twilight Finland - Global IQ Olympiad Team!</strong> 🏆</p>
+              
+              <p style="margin-bottom:15px;color:#374151;">We are glad to inform you about the upcoming <strong style="color:#0b2d6e;">Global Science Quest test schedule</strong>. Please read the details carefully and follow the timings strictly:</p>
+              
+              <!-- Test Schedule Section -->
+              <div style="background:#f9fafb;padding:25px;border-radius:8px;margin:25px 0;border-left:4px solid #f59e0b;">
+                
+                <!-- Mock Test 1 -->
+                <div style="margin-bottom:25px;padding:20px;background:#fff;border-radius:8px;border:2px solid #3ba9f4;">
+                  <h3 style="color:#0b2d6e;margin:0 0 15px 0;font-size:18px;">🧠 Mock Test 1</h3>
+                  <div style="color:#374151;line-height:1.8;">
+                    <p style="margin:5px 0;"><strong>Date:</strong> 5th November 2025</p>
+                    <p style="margin:5px 0;"><strong>Mode:</strong> Online</p>
+                    <p style="margin:5px 0;"><strong>Timing:</strong> Students can attempt the mock test anytime between <strong style="color:#0b2d6e;">10:00 am to 5:00 pm IST</strong></p>
+                  </div>
+                </div>
+                
+                <!-- Mock Test 2 -->
+                <div style="margin-bottom:25px;padding:20px;background:#fff;border-radius:8px;border:2px solid #f59e0b;">
+                  <h3 style="color:#0b2d6e;margin:0 0 15px 0;font-size:18px;">🧪 Mock Test 2</h3>
+                  <div style="color:#374151;line-height:1.8;">
+                    <p style="margin:5px 0;"><strong>Date:</strong> 7th November 2025</p>
+                    <p style="margin:5px 0;"><strong>Mode:</strong> Online</p>
+                    <p style="margin:5px 0;"><strong>Exam Start Time:</strong> 11:00 AM IST</p>
+                    <p style="margin:5px 0;"><strong>Login Time:</strong> Please log in by <strong style="color:#0b2d6e;">10:55 AM IST</strong> to the exam portal</p>
+                  </div>
+                </div>
+                
+                <!-- Final Exam -->
+                <div style="padding:20px;background:#fff;border-radius:8px;border:2px solid #10b981;">
+                  <h3 style="color:#0b2d6e;margin:0 0 15px 0;font-size:18px;">🏆 Final Exam</h3>
+                  <div style="color:#374151;line-height:1.8;">
+                    <p style="margin:5px 0;"><strong>Date:</strong> 9th November 2025</p>
+                    <p style="margin:5px 0;"><strong>Mode:</strong></p>
+                    <ul style="margin:10px 0 10px 20px;color:#374151;">
+                      <li><strong style="color:#0b2d6e;">Online Candidates:</strong> Exam starts at <strong>11:00 AM IST</strong>. Students must log in by <strong style="color:#0b2d6e;">10:55 am (IST)</strong></li>
+                      <li><strong style="color:#0b2d6e;">Offline Candidates:</strong> Report to your respective school at <strong>10:30 am</strong>. The exam will be conducted from <strong style="color:#0b2d6e;">11:00 AM (IST)</strong></li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+              
+              <!-- Important Note -->
+              <div style="background:#fef3c7;padding:20px;border-radius:8px;margin:20px 0;border-left:4px solid #f59e0b;">
+                <h3 style="color:#92400e;margin-top:0;font-size:16px;">⚠️ Note: No extra time or second chance will be given to attempt the exam. Please ensure you are ready and logged in on time.</h3>
+              </div>
+              
+              <p style="margin-bottom:15px;color:#374151;">We wish you all the best for your preparation and upcoming exams!</p>
+              
+              <p style="margin-bottom:15px;color:#374151;">For any support, contact your school coordinator or reach us through the E-Mail: <a href="mailto:${SUPPORT_EMAIL}" style="color:#3ba9f4;text-decoration:none;">${SUPPORT_EMAIL}</a></p>
+              
+              <!-- Motivational Section -->
+              <div style="background:linear-gradient(135deg, #3ba9f4, #0b2d6e);padding:20px;border-radius:8px;margin:25px 0;text-align:center;">
+                <p style="margin:0;font-size:18px;color:#fff;"><strong>Your Global Olympiad journey is about to begin!</strong></p>
+                <p style="margin:10px 0 0 0;color:#fff;">Stay prepared, stay confident! 🌟</p>
+              </div>
+            </div>
+            
+            <!-- Signature Section -->
+            <div style="background:#f9fafb;padding:25px 20px;border-top:3px solid #f59e0b;">
+              <div style="text-align:left;">
+                <p style="margin:0 0 5px 0;color:#0b2d6e;font-size:12px;">Warm regards,</p>
+                <p style="margin:0 0 20px 0;color:#0b2d6e;font-size:12px;font-weight:bold;">Team Twilight Finland</p>
+                
+                <div style="color:#374151;font-size:14px;line-height:1.6;">
+                  <p style="margin:2px 0;">📧 <a href="mailto:${SUPPORT_EMAIL}" style="color:#3ba9f4;text-decoration:none;">${SUPPORT_EMAIL}</a></p>
+                  <p style="margin:2px 0;">📞 <a href="tel:${COMPANY_PHONE}" style="color:#3ba9f4;text-decoration:none;">${COMPANY_PHONE}</a></p>
+                  <p style="margin:2px 0;">🌐 <a href="${COMPANY_WEBSITE}" style="color:#3ba9f4;text-decoration:none;">${COMPANY_WEBSITE}</a></p>
+                </div>
+                
+                <div style="margin-top:15px;">
+                  <img src="cid:companylogo" alt="Twilight Finland Logo" style="max-width:150px;height:auto;border-radius:5px;" />
+                </div>
+              </div>
+            </div>
+            
+            <!-- Footer -->
+            <div style="background:#0b2d6e;color:#fff;padding:15px;text-align:center;font-size:12px;">
+              <p style="margin:0;">&copy; ${new Date().getFullYear()} ${COMPANY_NAME}. All rights reserved.</p>
+            </div>
+          </div>
+          
+          <!-- Responsive Styles -->
+          <style>
+            @media only screen and (max-width: 600px) {
+              .email-container {
+                width: 100% !important;
+                max-width: 100% !important;
+              }
+              .content-padding {
+                padding: 20px 15px !important;
+              }
+              .header-text {
+                font-size: 20px !important;
+              }
+              .main-heading {
+                font-size: 20px !important;
+              }
+            }
+          </style>
+          `,
+        });
+
+        // Track successful email send
+        await trackEmailSent(user.id, student.email, 'schedule', emailSubject, {
+          studentName: student.studentName || student.name || user.fullname,
+          allowDuplicate,
+          bulkSend: true
+        });
+
+        results.successful++;
+        console.log(`✅ Email ${i + 1}/${students.length}: Sent successfully - ${student.email}`);
+
+        // Add delay between emails to avoid rate limiting (2 seconds)
+        if (i < students.length - 1) {
+          console.log(`⏳ Waiting 2 seconds before sending next email...`);
+          await new Promise(resolve => setTimeout(resolve, 2000));
+        }
+
+      } catch (emailError) {
+        console.error(`❌ Email ${i + 1}/${students.length}: Failed to send - ${student.email}:`, emailError.message);
+        
+        // Track failed email send if user was found
+        if (user) {
+          await trackEmailFailed(user.id, student.email, 'schedule', emailSubject, emailError.message, {
+            studentName: student.studentName || student.name || user.fullname,
+            allowDuplicate,
+            bulkSend: true
+          });
+        }
+        
+        results.failed++;
+        results.errors.push({
+          email: student.email,
+          name: student.studentName || student.name || (user ? user.fullname : 'Unknown'),
+          error: emailError.message
+        });
+      }
+    }
+
+    // Return comprehensive results
+    res.status(200).json({
+      message: `Bulk test schedule email process completed!`,
+      results: {
+        total: results.total,
+        successful: results.successful,
+        failed: results.failed,
+        skipped: results.skipped,
+        successRate: `${((results.successful / results.total) * 100).toFixed(1)}%`
+      },
+      details: {
+        errors: results.errors,
+        skippedEmails: results.skippedEmails
+      }
+    });
+
+  } catch (error) {
+    console.error("Error in bulk test schedule email process:", error);
+    res.status(500).json({ 
+      message: "Failed to process bulk test schedule emails. Please try again later.",
+      error: error.message,
+      results: {
+        total: results.total,
+        successful: results.successful,
+        failed: results.failed,
+        skipped: results.skipped
+      }
+    });
+  }
+});
+
+// ✅ Get email status for all students (Admin endpoint)
+router.get("/email-status", async (req, res) => {
+  try {
+    const { userId } = req.query;
+    
+    if (userId) {
+      // Get status for specific user
+      const status = await StudentEmailStatus.getEmailStatus(parseInt(userId));
+      if (!status) {
+        return res.status(404).json({
+          success: false,
+          message: "Email status not found for this user"
+        });
+      }
+      
+      return res.json({
+        success: true,
+        data: status
+      });
+    }
+    
+    // Get all email statuses with user details
+    const statuses = await StudentEmailStatus.getAllEmailStatuses({
+      order: [['updatedAt', 'DESC']]
+    });
+    
+    res.json({
+      success: true,
+      data: statuses
+    });
+    
+  } catch (error) {
+    console.error('Error fetching email statuses:', error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch email statuses",
+      error: error.message
+    });
+  }
+});
+
+// ✅ Get email statistics (Admin endpoint)
+router.get("/email-stats", async (req, res) => {
+  try {
+    const allStatuses = await StudentEmailStatus.getAllEmailStatuses();
+    
+    const stats = {
+      totalUsers: allStatuses.length,
+      welcomeEmails: {
+        sent: allStatuses.filter(s => s.welcomeEmailSent).length,
+        pending: allStatuses.filter(s => !s.welcomeEmailSent).length
+      },
+      scheduleEmails: {
+        sent: allStatuses.filter(s => s.scheduleEmailSent).length,
+        pending: allStatuses.filter(s => !s.scheduleEmailSent).length
+      },
+      materialEmails: {
+        sent: allStatuses.filter(s => s.materialEmailSent).length,
+        pending: allStatuses.filter(s => !s.materialEmailSent).length
+      },
+      applinkEmails: {
+        sent: allStatuses.filter(s => s.applinkEmailSent).length,
+        pending: allStatuses.filter(s => !s.applinkEmailSent).length
+      }
+    };
+    
+    res.json({
+      success: true,
+      data: stats
+    });
+    
+  } catch (error) {
+    console.error('Error fetching email statistics:', error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch email statistics",
+      error: error.message
     });
   }
 });
