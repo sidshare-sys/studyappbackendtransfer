@@ -2,10 +2,11 @@ const { GraphQLInt, GraphQLString, GraphQLNonNull } = require("graphql");
 
 const { DisqualifiedStudent, User } = require("../models");
 const DisqualifiedStudentType = require("../types/DisqualifiedStudentType");
+const DisqualifyStudentResponseType = require("../types/DisqualifyStudentResponseType");
 const DisqualifyStudentInputType = require("../types/DisqualifyStudentInputType");
 
 const DisqualifyStudent = {
-  type: DisqualifiedStudentType,
+  type: DisqualifyStudentResponseType,
   args: {
     input: { type: new GraphQLNonNull(DisqualifyStudentInputType) },
   },
@@ -16,7 +17,7 @@ const DisqualifyStudent = {
       // Check if student exists
       const student = await User.findByPk(studentId);
       if (!student) {
-        throw new Error("Student not found");
+        return { success: false, message: "Student not found", data: null };
       }
 
       // Check if student is already disqualified
@@ -25,7 +26,7 @@ const DisqualifyStudent = {
       });
 
       if (existingDisqualification) {
-        throw new Error("Student is already disqualified");
+        return { success: false, message: "Student is already disqualified", data: existingDisqualification };
       }
 
       // Create disqualification record
@@ -37,7 +38,7 @@ const DisqualifyStudent = {
       });
 
       // Return the created record with student association
-      return await DisqualifiedStudent.findByPk(disqualifiedStudent.id, {
+      const created = await DisqualifiedStudent.findByPk(disqualifiedStudent.id, {
         include: [
           {
             model: User,
@@ -45,15 +46,16 @@ const DisqualifyStudent = {
           },
         ],
       });
+      return { success: true, message: "Student disqualified successfully", data: created };
     } catch (error) {
-      throw new Error(`Failed to disqualify student: ${error.message}`);
+      return { success: false, message: `Failed to disqualify student: ${error.message}` , data: null };
     }
   },
 };
 
 // Alternative mutation with direct parameters (simpler approach)
 const DisqualifyStudentDirect = {
-  type: DisqualifiedStudentType,
+  type: DisqualifyStudentResponseType,
   args: {
     studentId: { type: new GraphQLNonNull(GraphQLInt) },
     reason: { type: new GraphQLNonNull(GraphQLString) },
@@ -63,7 +65,7 @@ const DisqualifyStudentDirect = {
       // Check if student exists
       const student = await User.findByPk(studentId);
       if (!student) {
-        throw new Error("Student not found");
+        return { success: false, message: "Student not found", data: null };
       }
 
       // Check if student is already disqualified
@@ -72,7 +74,7 @@ const DisqualifyStudentDirect = {
       });
 
       if (existingDisqualification) {
-        throw new Error("Student is already disqualified");
+        return { success: false, message: "Student is already disqualified", data: existingDisqualification };
       }
 
       // Create disqualification record
@@ -84,7 +86,7 @@ const DisqualifyStudentDirect = {
       });
 
       // Return the created record with student association
-      return await DisqualifiedStudent.findByPk(disqualifiedStudent.id, {
+      const created = await DisqualifiedStudent.findByPk(disqualifiedStudent.id, {
         include: [
           {
             model: User,
@@ -92,8 +94,9 @@ const DisqualifyStudentDirect = {
           },
         ],
       });
+      return { success: true, message: "Student disqualified successfully", data: created };
     } catch (error) {
-      throw new Error(`Failed to disqualify student: ${error.message}`);
+      return { success: false, message: `Failed to disqualify student: ${error.message}`, data: null };
     }
   },
 };
