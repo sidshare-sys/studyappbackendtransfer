@@ -65,6 +65,7 @@ const startExam = {
 
       // Validate scheduled start time against current Indian time (Asia/Kolkata)
       // Strict check: allow starting only at the scheduled minute (IST)
+      
       // if (exam.examDate && exam.examTime) {
       //   const timeRaw = String(exam.examTime).trim();
 
