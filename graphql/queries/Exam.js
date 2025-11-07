@@ -437,7 +437,7 @@ const getQuestionByNumber = {
       return {
         success: true,
         message: "Question retrieved successfully",
-        question: parseQuestionData(question),
+        question: { ...parseQuestionData(question), questionNumber },
       };
     } catch (error) {
       return {
