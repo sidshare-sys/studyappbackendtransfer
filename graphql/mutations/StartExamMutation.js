@@ -81,7 +81,8 @@ const startExam = {
         if (!scheduledStartIST.isValid()) {
           return {
             success: false,
-            message: `Invalid scheduled time format: ${exam.examDate} ${timeRaw}. Expected formats like 'YYYY-MM-DD hh:mm A' or 'YYYY-MM-DD HH:mm'.`,
+            // message: `Invalid scheduled time format: ${exam.examDate} ${timeRaw}. Expected formats like 'YYYY-MM-DD hh:mm A' or 'YYYY-MM-DD HH:mm'.`,
+            message: 'Wait until your exam time to start the exam',
             studentExamId: null,
             startedAt: null,
             status: null
