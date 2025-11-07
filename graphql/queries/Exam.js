@@ -8,7 +8,7 @@ const {
 } = require("graphql");
 
 const { Op } = require("sequelize");
-const { Exam, Question, ExamPackage,StudentExamQuestions } = require("../models");
+const { Exam, Question, ExamPackage } = require("../models");
 const QuestionByNumberResponseType = require("../types/QuestionByNumberResponseType");
 
 
@@ -276,61 +276,15 @@ const getExamQuestions = {
   },
 };
 
-// const getQuestionByNumber = {
-//   type: QuestionByNumberResponseType,
-//   args: {
-//     examId: { type: GraphQLInt },
-//     questionNumber: { type: GraphQLInt },
-//   },
-//   resolve: async (_, { examId, questionNumber }) => {
-//     try {
-//       // First check if the exam exists
-//       const exam = await Exam.findByPk(examId);
-//       if (!exam) {
-//         return {
-//           success: false,
-//           message: `Exam with ID ${examId} not found`,
-//           question: null,
-//         };
-//       }
-
-//       // Get total questions count for this exam
-//       const totalQuestions = await Question.count({ where: { examId } });
-      
-//       // Find the specific question
-//       const question = await Question.findOne({ where: { examId, questionNumber } });
-      
-//       if (!question) {
-//         return {
-//           success: false,
-//           message: `Question ${questionNumber} not found in exam "${exam.title}". This exam has ${totalQuestions} questions (1-${totalQuestions}).`,
-//           question: null,
-//         };
-//       }
-
-//       return {
-//         success: true,
-//         message: "Question retrieved successfully",
-//         question: parseQuestionData(question),
-//       };
-//     } catch (error) {
-//       return {
-//         success: false,
-//         message: `Error retrieving question: ${error.message}`,
-//         question: null,
-//       };
-//     }
-//   },
-// };
 const getQuestionByNumber = {
   type: QuestionByNumberResponseType,
   args: {
     examId: { type: GraphQLInt },
-    studentId: { type: GraphQLInt }, 
     questionNumber: { type: GraphQLInt },
   },
-  resolve: async (_, { examId, studentId, questionNumber }) => {
+  resolve: async (_, { examId, questionNumber }) => {
     try {
+      // First check if the exam exists
       const exam = await Exam.findByPk(examId);
       if (!exam) {
         return {
@@ -340,45 +294,16 @@ const getQuestionByNumber = {
         };
       }
 
-      let studentExam = await StudentExamQuestions.findOne({
-        where: { studentId, examId },
-      });
-
-      if (!studentExam) {
-        const allQuestions = await Question.findAll({
-          where: { examId },
-          attributes: ["id"],
-        });
-
-        const questionIds = allQuestions.map(q => q.id);
-
-        const shuffled = questionIds.sort(() => Math.random() - 0.5);
-
-        studentExam = await StudentExamQuestions.create({
-          studentId,
-          examId,
-          questionOrder: shuffled,
-        });
-      }
-
-      const order = studentExam.questionOrder;
-      const totalQuestions = order.length;
-
-      if (questionNumber < 1 || questionNumber > totalQuestions) {
-        return {
-          success: false,
-          message: `Invalid question number. This exam has ${totalQuestions} questions.`,
-          question: null,
-        };
-      }
-
-      const questionId = order[questionNumber - 1];
-      const question = await Question.findByPk(questionId);
-
+      // Get total questions count for this exam
+      const totalQuestions = await Question.count({ where: { examId } });
+      
+      // Find the specific question
+      const question = await Question.findOne({ where: { examId, questionNumber } });
+      
       if (!question) {
         return {
           success: false,
-          message: `Question not found for index ${questionNumber}`,
+          message: `Question ${questionNumber} not found in exam "${exam.title}". This exam has ${totalQuestions} questions (1-${totalQuestions}).`,
           question: null,
         };
       }
@@ -397,6 +322,81 @@ const getQuestionByNumber = {
     }
   },
 };
+// const getQuestionByNumber = {
+//   type: QuestionByNumberResponseType,
+//   args: {
+//     examId: { type: GraphQLInt },
+//     studentId: { type: GraphQLInt }, 
+//     questionNumber: { type: GraphQLInt },
+//   },
+//   resolve: async (_, { examId, studentId, questionNumber }) => {
+//     try {
+//       const exam = await Exam.findByPk(examId);
+//       if (!exam) {
+//         return {
+//           success: false,
+//           message: `Exam with ID ${examId} not found`,
+//           question: null,
+//         };
+//       }
+
+//       let studentExam = await StudentExamQuestions.findOne({
+//         where: { studentId, examId },
+//       });
+
+//       if (!studentExam) {
+//         const allQuestions = await Question.findAll({
+//           where: { examId },
+//           attributes: ["id"],
+//         });
+
+//         const questionIds = allQuestions.map(q => q.id);
+
+//         const shuffled = questionIds.sort(() => Math.random() - 0.5);
+
+//         studentExam = await StudentExamQuestions.create({
+//           studentId,
+//           examId,
+//           questionOrder: shuffled,
+//         });
+//       }
+
+//       const order = studentExam.questionOrder;
+//       const totalQuestions = order.length;
+
+//       if (questionNumber < 1 || questionNumber > totalQuestions) {
+//         return {
+//           success: false,
+//           message: `Invalid question number. This exam has ${totalQuestions} questions.`,
+//           question: null,
+//         };
+//       }
+
+//       const questionId = order[questionNumber - 1];
+//       const question = await Question.findByPk(questionId);
+
+//       if (!question) {
+//         return {
+//           success: false,
+//           message: `Question not found for index ${questionNumber}`,
+//           question: null,
+//         };
+//       }
+
+//       return {
+//         success: true,
+//         message: "Question retrieved successfully",
+//         question: parseQuestionData(question),
+//       };
+//     } catch (error) {
+//       return {
+//         success: false,
+//         message: `Error retrieving question: ${error.message}`,
+//         question: null,
+//       };
+//     }
+//   },
+// };
 
 // ----------------- EXPORT -----------------
 module.exports = {
