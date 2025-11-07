@@ -8,6 +8,12 @@ module.exports = (sequelize, DataTypes) => {
         foreignKey: "studentId",
         as: "student",
       });
+
+      // DisqualifiedStudent belongs to an Exam
+      DisqualifiedStudent.belongsTo(models.Exam, {
+        foreignKey: "examId",
+        as: "exam",
+      });
     }
   }
 
@@ -21,6 +27,10 @@ module.exports = (sequelize, DataTypes) => {
       studentId: { 
         type: DataTypes.INTEGER, 
         allowNull: false 
+      },
+      examId: {
+        type: DataTypes.INTEGER,
+        allowNull: true,
       },
       reason: { 
         type: DataTypes.TEXT, 
