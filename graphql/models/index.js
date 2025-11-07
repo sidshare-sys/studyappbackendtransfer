@@ -14,6 +14,7 @@ const Exam=require('./exam')(sequelize, Sequelize.DataTypes);
 const Question=require('./question')(sequelize, Sequelize.DataTypes);
 const StudentAnswer=require('./studentAnswer')(sequelize, Sequelize.DataTypes);
 const StudentExam=require('./studentExam')(sequelize, Sequelize.DataTypes);
+const StudentExamQuestions=require('./StudentExamQuestions')(sequelize, Sequelize.DataTypes);
 const AdminExam=require('./AdminExam')(sequelize, Sequelize.DataTypes);
 const AdminAnswer=require('./AdminAnswer')(sequelize, Sequelize.DataTypes);
 const EmailTracking=require('./EmailTracking')(sequelize, Sequelize.DataTypes);
@@ -41,6 +42,7 @@ const db = {
   Question,
   StudentAnswer,
   StudentExam,
+  StudentExamQuestions,
   AdminExam,
   AdminAnswer,
   EmailTracking,

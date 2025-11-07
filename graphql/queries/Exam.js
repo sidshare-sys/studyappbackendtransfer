@@ -296,15 +296,64 @@ const getExamQuestions = {
   },
 };
 
+// const getQuestionByNumber = {
+//   type: QuestionByNumberResponseType,
+//   args: {
+//     examId: { type: GraphQLInt },
+//     questionNumber: { type: GraphQLInt },
+//   },
+//   resolve: async (_, { examId, questionNumber }) => {
+//     try {
+//       // First check if the exam exists
+//       const exam = await Exam.findByPk(examId);
+//       if (!exam) {
+//         return {
+//           success: false,
+//           message: `Exam with ID ${examId} not found`,
+//           question: null,
+//         };
+//       }
+
+//       // Get total questions count for this exam
+//       const totalQuestions = await Question.count({ where: { examId } });
+      
+//       // Find the specific question
+//       const question = await Question.findOne({ where: { examId, questionNumber } });
+      
+//       if (!question) {
+//         return {
+//           success: false,
+//           message: `Question ${questionNumber} not found in exam "${exam.title}". This exam has ${totalQuestions} questions (1-${totalQuestions}).`,
+//           question: null,
+//         };
+//       }
+
+//       return {
+//         success: true,
+//         message: "Question retrieved successfully",
+//         question: parseQuestionData(question),
+//       };
+//     } catch (error) {
+//       return {
+//         success: false,
+//         message: `Error retrieving question: ${error.message}`,
+//         question: null,
+//       };
+//     }
+//   },
+// };
+
+// ----------------- EXPORT -----------------
 const getQuestionByNumber = {
   type: QuestionByNumberResponseType,
   args: {
     examId: { type: GraphQLInt },
+    // Optional: if not provided, falls back to direct question lookup
+    studentId: { type: GraphQLInt },
     questionNumber: { type: GraphQLInt },
   },
-  resolve: async (_, { examId, questionNumber }) => {
+  resolve: async (_, { examId, studentId, questionNumber }) => {
     try {
-      // First check if the exam exists
       const exam = await Exam.findByPk(examId);
       if (!exam) {
         return {
@@ -314,16 +363,73 @@ const getQuestionByNumber = {
         };
       }
 
-      // Get total questions count for this exam
-      const totalQuestions = await Question.count({ where: { examId } });
-      
-      // Find the specific question
-      const question = await Question.findOne({ where: { examId, questionNumber } });
-      
+      // If studentId is not provided, use the non-shuffled direct lookup
+      if (!studentId) {
+        const totalQuestions = await Question.count({ where: { examId } });
+        const question = await Question.findOne({ where: { examId, questionNumber } });
+        if (!question) {
+          return {
+            success: false,
+            message: `Question ${questionNumber} not found in exam "${exam.title}". This exam has ${totalQuestions} questions (1-${totalQuestions}).`,
+            question: null,
+          };
+        }
+        return {
+          success: true,
+          message: "Question retrieved successfully",
+          question: parseQuestionData(question),
+        };
+      }
+
+      // Shuffled-per-student order path
+      let studentExam = await StudentExamQuestions.findOne({
+        where: { studentId, examId },
+      });
+
+      if (!studentExam) {
+        const allQuestions = await Question.findAll({
+          where: { examId },
+          attributes: ["id"],
+        });
+
+        const questionIds = allQuestions.map((q) => q.id);
+        const shuffled = questionIds.sort(() => Math.random() - 0.5);
+
+        studentExam = await StudentExamQuestions.create({
+          studentId,
+          examId,
+          questionOrder: shuffled,
+        });
+      }
+
+      // Ensure we have an array of IDs
+      let order = studentExam.questionOrder;
+      if (typeof order === "string") {
+        try {
+          order = JSON.parse(order);
+        } catch {
+          order = [];
+        }
+      }
+      if (!Array.isArray(order)) {
+        order = [];
+      }
+
+      const totalQuestions = order.length;
+      if (questionNumber < 1 || questionNumber > totalQuestions) {
+        return {
+          success: false,
+          message: `Invalid question number. This exam has ${totalQuestions} questions.`,
+          question: null,
+        };
+      }
+
+      const questionId = order[questionNumber - 1];
+      const question = await Question.findByPk(questionId);
       if (!question) {
         return {
           success: false,
-          message: `Question ${questionNumber} not found in exam "${exam.title}". This exam has ${totalQuestions} questions (1-${totalQuestions}).`,
+          message: `Question not found for index ${questionNumber}`,
           question: null,
         };
       }
@@ -342,8 +448,6 @@ const getQuestionByNumber = {
     }
   },
 };
-
-// ----------------- EXPORT -----------------
 module.exports = {
   ExamType,
   QuestionType,
