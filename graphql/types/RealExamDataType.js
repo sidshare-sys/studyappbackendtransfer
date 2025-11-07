@@ -16,6 +16,7 @@ const RealExamDataType = new GraphQLObjectType({
     incorrectAnswers: { type: GraphQLInt },
     percentage: { type: GraphQLFloat },
     result: { type: GraphQLString },
+    disqualificationReason: { type: GraphQLString },
     examid:{type:GraphQLInt},
     isOnlineExam: { type: GraphQLBoolean }
   }),

@@ -272,7 +272,7 @@
 // module.exports = { getUserExamData };
 const { GraphQLInt, GraphQLNonNull, GraphQLList } = require("graphql");
 const RealExamDataResponseType = require("../types/RealExamDataResponseType");
-const { StudentExam, Exam, StudentAnswer, Question, User } = require("../models");
+const { StudentExam, Exam, StudentAnswer, Question, User, DisqualifiedStudent } = require("../models");
 const { Op } = require("sequelize");
 
 // Helper function to calculate total marks from exam questions
@@ -327,7 +327,18 @@ const processExamData = async (studentExam, isOnlineExam) => {
     result = "not-started";
   }
 
-  const status = studentExam.status.toLowerCase().replace('_', '-');
+  let status = studentExam.status.toLowerCase().replace('_', '-');
+
+  // Check disqualification for this student and exam
+  let disqualificationReason = null;
+  const disq = await DisqualifiedStudent.findOne({
+    where: { studentId: studentExam.studentId, examId: studentExam.examId, isDisqualified: true }
+  });
+  if (disq) {
+    status = 'DISQUALIFY';
+    result = 'DISQUALIFY';
+    disqualificationReason = disq.reason || null;
+  }
 
   const examDate = studentExam.exam.examDate || studentExam.submittedAt || studentExam.startedAt;
   const formattedDate = examDate ? 
@@ -349,12 +360,13 @@ const processExamData = async (studentExam, isOnlineExam) => {
     incorrectAnswers: incorrectAnswers,
     percentage: Math.round(percentage * 100) / 100,
     result: result,
+    disqualificationReason: disqualificationReason,
     examid: studentExam.examId,
     isOnlineExam: Boolean(isOnlineExam)
   };
 };
 
-const processUpcomingExam = async (exam, isOnlineExam) => {
+const processUpcomingExam = async (exam, isOnlineExam, studentId) => {
   // Calculate total marks from exam questions
   const examTotalMarks = await calculateExamTotalMarks(exam.id);
 
@@ -364,20 +376,38 @@ const processUpcomingExam = async (exam, isOnlineExam) => {
     new Date().toISOString().split('T')[0];
   const examTime = exam.examTime || "10:00";
 
+  // Default upcoming status/result
+  let status = "upcoming";
+  let result = "upcoming";
+  let disqualificationReason = null;
+
+  // Check if the student is disqualified for this exam
+  if (studentId) {
+    const disq = await DisqualifiedStudent.findOne({
+      where: { studentId, examId: exam.id, isDisqualified: true }
+    });
+    if (disq) {
+      status = 'DISQUALIFY';
+      result = 'DISQUALIFY';
+      disqualificationReason = disq.reason || null;
+    }
+  }
+
   return {
     name: exam.title || "Exam",
     type: exam.examCategory || "mock",
     duration:exam.duration || 0,
     date: formattedDate,
     time: examTime,
-    status: "upcoming",
+    status,
     marks: 0,
     examTotalMarks: examTotalMarks, // Total marks calculated from questions
     totalQuestions: exam.totalQuestions || 0,
     correctAnswers: 0,
     incorrectAnswers: 0,
     percentage: 0,
-    result: "upcoming",
+    result,
+    disqualificationReason: disqualificationReason,
     examid: exam.id,
     isOnlineExam: Boolean(isOnlineExam)
   };
@@ -522,7 +552,7 @@ const getUserExamData = {
 
         // Process upcoming exams
         const upcomingExamsData = await Promise.all(
-          upcomingExams.map(exam => processUpcomingExam(exam, studentIsOnlineExam))
+          upcomingExams.map(exam => processUpcomingExam(exam, studentIsOnlineExam, studentId))
         );
 
         // Combine all exams
@@ -563,7 +593,7 @@ const getUserExamData = {
                 attributes: ['id','title','examCategory','examDate','examTime','totalQuestions','totalMarks','duration']
               }]
             });
-            const data = attempted ? await processExamData(attempted, studentIsOnlineExam) : await processUpcomingExam(directExam, studentIsOnlineExam);
+            const data = attempted ? await processExamData(attempted, studentIsOnlineExam) : await processUpcomingExam(directExam, studentIsOnlineExam, studentId);
             return {
               success: true,
               examId: examId,
