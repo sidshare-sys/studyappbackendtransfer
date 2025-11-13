@@ -21,6 +21,12 @@ module.exports = (sequelize, DataTypes) => {
         foreignKey: "studentId",
         as: "student",
       });
+
+      // StudentExam belongs to an admin (for offline exam grading)
+      StudentExam.belongsTo(models.Admin, {
+        foreignKey: "adminId",
+        as: "gradedByAdmin",
+      });
     }
   }
 
@@ -29,6 +35,7 @@ module.exports = (sequelize, DataTypes) => {
    id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
     examId: { type: DataTypes.INTEGER, allowNull: false },
     studentId: { type: DataTypes.INTEGER, allowNull: false }, // adapt to your users table FK
+    adminId: { type: DataTypes.INTEGER, allowNull: true }, // admin who graded offline exam
     status: { type: DataTypes.ENUM('NOT_STARTED','IN_PROGRESS','COMPLETED'), defaultValue: 'NOT_STARTED' },
     startedAt: { type: DataTypes.DATE, allowNull: true },
     submittedAt: { type: DataTypes.DATE, allowNull: true },

@@ -115,6 +115,8 @@ const { getAdminExamRuns } = require('./queries/GetAdminExamRunsQuery');
 const { getAdminExamRunDetail } = require('./queries/GetAdminExamRunDetailQuery');
 const { DisqualifyStudentDirect } = require('./mutations/DisqualifyStudentMutation');
 const { getStudentExamSummaries } = require('./queries/GetStudentExamSummariesQuery');
+const { getOfflineStudentsQuery, getStudentExamsForOfflineQuery } = require('./queries/OfflineExamQueries');
+const { submitOfflineExamByAdminMutation, deleteOfflineExamSubmissionMutation } = require('./mutations/OfflineExamMutations');
 const Mutation = new GraphQLObjectType({
   name: "Mutation",
   fields: {
@@ -174,6 +176,8 @@ const Mutation = new GraphQLObjectType({
   startAdminExam,
   submitAdminExam,
   disqualifyStudent: DisqualifyStudentDirect,
+  submitOfflineExamByAdmin: submitOfflineExamByAdminMutation,
+  deleteOfflineExamSubmission: deleteOfflineExamSubmissionMutation,
   },
 });
 
@@ -221,7 +225,9 @@ const RootQuery = new GraphQLObjectType({
     checkRunningAdminExam,
     getAdminExamRuns,
     getAdminExamRunDetail,
-    getStudentExamSummaries
+    getStudentExamSummaries,
+    getOfflineStudents: getOfflineStudentsQuery,
+    getStudentExamsForOffline: getStudentExamsForOfflineQuery,
   },
 });
 

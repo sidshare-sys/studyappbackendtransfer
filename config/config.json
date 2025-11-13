@@ -10,7 +10,7 @@
     "username": "customstudyuser",
     "password": "CustomStudy@123!",
     "database": "customstudyapp",
-    "host": "127.0.0.1",
+    "host": "178.16.139.238",
     "dialect": "mysql"
   }
 }
