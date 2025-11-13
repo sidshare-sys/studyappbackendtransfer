@@ -132,10 +132,10 @@ const submitOfflineExamByAdminMutation = {
         return StudentAnswer.create({
           studentExamId: studentExam.id,
           questionId: question.id,
-          questionNumber: question.questionNumber,
-          selectedAnswer: answer.selectedAnswer,
+          // Persist the selected answer into the defined 'answer' column
+          answer: answer.selectedAnswer,
           isCorrect,
-          marksAwarded: isCorrect ? question.marks || 1 : 0,
+          marksAwarded: isCorrect ? (question.marks || 1) : 0,
         });
       });
 

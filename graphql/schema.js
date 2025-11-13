@@ -115,6 +115,7 @@ const { getAdminExamRuns } = require('./queries/GetAdminExamRunsQuery');
 const { getAdminExamRunDetail } = require('./queries/GetAdminExamRunDetailQuery');
 const { DisqualifyStudentDirect } = require('./mutations/DisqualifyStudentMutation');
 const { getStudentExamSummaries } = require('./queries/GetStudentExamSummariesQuery');
+const { getStudentAnswersComparison } = require('./queries/GetStudentAnswersComparisonQuery');
 const { getOfflineStudentsQuery, getStudentExamsForOfflineQuery } = require('./queries/OfflineExamQueries');
 const { submitOfflineExamByAdminMutation, deleteOfflineExamSubmissionMutation } = require('./mutations/OfflineExamMutations');
 const Mutation = new GraphQLObjectType({
@@ -228,6 +229,7 @@ const RootQuery = new GraphQLObjectType({
     getStudentExamSummaries,
     getOfflineStudents: getOfflineStudentsQuery,
     getStudentExamsForOffline: getStudentExamsForOfflineQuery,
+    getStudentAnswersComparison,
   },
 });
 
