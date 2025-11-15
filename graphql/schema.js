@@ -78,6 +78,8 @@ const { getUserExamData } = require("./queries/RealExamDataQuery");
 const { serverTime } = require("./queries/ServerTimeQuery");
 const { serverTimeWithZone } = require("./queries/ServerTimeWithZoneQuery");
 const { getTimezones } = require("./queries/TimezoneQuery");
+const { getCaseStudyParagraphs } = require('./queries/CaseStudyParagraphQuery');
+const { createCaseStudyParagraph, updateCaseStudyParagraph, deleteCaseStudyParagraph } = require('./mutations/CaseStudyParagraphMutation');
 
 // Import chat mutations and queries
 const {
@@ -158,6 +160,9 @@ const Mutation = new GraphQLObjectType({
     ResendVerificationOtp,
     createExam,updateExam, deleteExam,
     createQuestion,updateQuestion, deleteQuestion,
+    createCaseStudyParagraph,
+    updateCaseStudyParagraph,
+    deleteCaseStudyParagraph,
     
     // Chat mutations
     startNewConversation,
@@ -203,6 +208,7 @@ const RootQuery = new GraphQLObjectType({
     getQuestionByNumber,
     getExamQuestions,
     getExamsByPackageAndClass,
+    getCaseStudyParagraphs,
 
     
     // Chat queries

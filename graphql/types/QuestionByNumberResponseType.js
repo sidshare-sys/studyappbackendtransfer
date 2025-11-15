@@ -4,6 +4,7 @@ const {
   GraphQLBoolean,
 } = require("graphql");
 const QuestionType = require("./QuestionType");
+const CaseStudyParagraphType = require("./CaseStudyParagraphType");
 
 const QuestionByNumberResponseType = new GraphQLObjectType({
   name: "QuestionByNumberResponse",
@@ -11,6 +12,7 @@ const QuestionByNumberResponseType = new GraphQLObjectType({
     success: { type: GraphQLBoolean },
     message: { type: GraphQLString },
     question: { type: QuestionType },
+    paragraph: { type: CaseStudyParagraphType },
   }),
 });
 

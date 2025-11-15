@@ -8,7 +8,7 @@ const {
 } = require("graphql");
 
 const { Op } = require("sequelize");
-const { Exam, Question, ExamPackage, StudentExamQuestions } = require("../models");
+const { Exam, Question, ExamPackage, StudentExamQuestions, CaseStudyParagraph } = require("../models");
 const QuestionByNumberResponseType = require("../types/QuestionByNumberResponseType");
 
 
@@ -374,10 +374,21 @@ const getQuestionByNumber = {
             question: null,
           };
         }
+        // Find associated paragraph (if any) by direct questionNumber
+        const paragraph = await CaseStudyParagraph.findOne({
+          where: {
+            examId,
+            rangeStart: { [Op.lte]: questionNumber },
+            rangeEnd: { [Op.gte]: questionNumber },
+          },
+          order: [["paragraphNumber", "ASC"]],
+        });
+
         return {
           success: true,
           message: "Question retrieved successfully",
           question: parseQuestionData(question),
+          paragraph,
         };
       }
 
@@ -434,10 +445,22 @@ const getQuestionByNumber = {
         };
       }
 
+      // Use the original questionNumber from the question model to resolve paragraph
+      const originalNumber = Number(question.questionNumber);
+      const paragraph = await CaseStudyParagraph.findOne({
+        where: {
+          examId,
+          rangeStart: { [Op.lte]: originalNumber },
+          rangeEnd: { [Op.gte]: originalNumber },
+        },
+        order: [["paragraphNumber", "ASC"]],
+      });
+
       return {
         success: true,
         message: "Question retrieved successfully",
         question: { ...parseQuestionData(question), questionNumber },
+        paragraph,
       };
     } catch (error) {
       return {

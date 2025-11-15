@@ -21,6 +21,7 @@ const EmailTracking=require('./EmailTracking')(sequelize, Sequelize.DataTypes);
 const StudentEmailStatus=require('./StudentEmailStatus')(sequelize, Sequelize.DataTypes);
 const DisqualifiedStudent=require('./DisqualifiedStudent')(sequelize, Sequelize.DataTypes);
 const Timezone=require('./Timezone')(sequelize, Sequelize.DataTypes);
+const CaseStudyParagraph=require('./CaseStudyParagraph')(sequelize, Sequelize.DataTypes);
 
 // Chat models
 const PresetQuestion = require('./PresetQuestion')(sequelize, Sequelize.DataTypes);
@@ -50,6 +51,7 @@ const db = {
   StudentEmailStatus,
   DisqualifiedStudent,
   Timezone,
+  CaseStudyParagraph,
   
   // Chat models
   PresetQuestion,
