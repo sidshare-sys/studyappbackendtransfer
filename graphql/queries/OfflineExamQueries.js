@@ -94,7 +94,7 @@ const getStudentExamsForOfflineQuery = {
         where: {
           class: student.class,
           country: student.country,
-          published: true, // Only show published exams
+          published: true,
         },
         attributes: ['id', 'title', 'examCategory', 'duration', 'totalMarks'],
         order: [['createdAt', 'DESC']],
@@ -112,11 +112,7 @@ const getStudentExamsForOfflineQuery = {
       const examSummaries = await Promise.all(
         exams.map(async (exam) => {
           const studentExam = studentExams.find((se) => se.examId === exam.id);
-          
-          // Count total questions for this exam
-          const totalQuestions = await Question.count({
-            where: { examId: exam.id },
-          });
+          const totalQuestions = await Question.count({ where: { examId: exam.id } });
 
           return {
             studentExamId: studentExam?.id || null,
@@ -125,11 +121,12 @@ const getStudentExamsForOfflineQuery = {
             examCategory: exam.examCategory,
             status: studentExam?.status || 'NOT_STARTED',
             score: studentExam?.score || 0,
+            totalMarks: typeof exam.totalMarks === 'number' ? exam.totalMarks : null,
             totalQuestions,
             startedAt: studentExam?.startedAt ? studentExam.startedAt.toISOString() : null,
             submittedAt: studentExam?.submittedAt ? studentExam.submittedAt.toISOString() : null,
             gradedByAdminId: studentExam?.adminId || null,
-            canBeGraded: !student.isOnlineExam, // Only offline students can be graded by admin
+            canBeGraded: !student.isOnlineExam,
           };
         })
       );

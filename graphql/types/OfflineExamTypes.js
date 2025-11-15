@@ -34,6 +34,7 @@ const StudentExamSummaryForOfflineType = new GraphQLObjectType({
     examCategory: { type: GraphQLString },
     status: { type: GraphQLString },
     score: { type: GraphQLFloat },
+    totalMarks: { type: GraphQLInt },
     totalQuestions: { type: GraphQLInt },
     startedAt: { type: GraphQLString },
     submittedAt: { type: GraphQLString },
