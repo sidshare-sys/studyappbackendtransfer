@@ -3,6 +3,9 @@ const { Model } = require("sequelize");
 module.exports = (sequelize, DataTypes) => {
   class CaseStudyParagraph extends Model {
     static associate(models) {
+      CaseStudyParagraph.belongsTo(models.Exam, {
+        foreignKey: "examId",
+        as: "exam",
       });
     }
   }
