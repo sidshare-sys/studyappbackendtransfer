@@ -114,6 +114,20 @@ const getStudentExamsForOfflineQuery = {
           const studentExam = studentExams.find((se) => se.examId === exam.id);
           const totalQuestions = await Question.count({ where: { examId: exam.id } });
 
+          // Compute robust totalMarks: use exam.totalMarks, else sum of question marks, else questions count
+          let computedTotalMarks =
+            typeof exam.totalMarks === 'number' && exam.totalMarks > 0 ? exam.totalMarks : null;
+          if (!computedTotalMarks) {
+            const sumMarks = await Question.sum('marks', { where: { examId: exam.id } });
+            if (typeof sumMarks === 'number' && sumMarks > 0) {
+              computedTotalMarks = Math.round(sumMarks);
+            } else if (totalQuestions > 0) {
+              computedTotalMarks = totalQuestions;
+            } else {
+              computedTotalMarks = null;
+            }
+          }
+
           return {
             studentExamId: studentExam?.id || null,
             examId: exam.id,
@@ -121,7 +135,7 @@ const getStudentExamsForOfflineQuery = {
             examCategory: exam.examCategory,
             status: studentExam?.status || 'NOT_STARTED',
             score: studentExam?.score || 0,
-            totalMarks: typeof exam.totalMarks === 'number' ? exam.totalMarks : null,
+            totalMarks: computedTotalMarks,
             totalQuestions,
             startedAt: studentExam?.startedAt ? studentExam.startedAt.toISOString() : null,
             submittedAt: studentExam?.submittedAt ? studentExam.submittedAt.toISOString() : null,
