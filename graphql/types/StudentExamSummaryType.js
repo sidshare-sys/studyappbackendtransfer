@@ -32,6 +32,9 @@ const StudentExamSummaryType = new GraphQLObjectType({
 
     // Score
     score: { type: GraphQLFloat },
+    totalMarks: { type: GraphQLInt },
+    percentage: { type: GraphQLFloat },
+    isPassed: { type: GraphQLBoolean },
   }),
 });
 
