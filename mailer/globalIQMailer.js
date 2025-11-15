@@ -2,7 +2,7 @@ const express = require("express");
 const nodemailer = require("nodemailer");
 const path = require("path");
 const fs = require("fs");
-const { User, StudentEmailStatus } = require("../graphql/models");
+const { User, StudentEmailStatus, StudentExam, Exam } = require("../graphql/models");
 
 const router = express.Router();
 
@@ -82,6 +82,14 @@ router.options("/bulk-schedule", (req, res) => {
 
 // New: Handle CORS preflight request for bulk apology
 router.options("/bulk-apology", (req, res) => {
+  res.header("Access-Control-Allow-Origin", "*");
+  res.header("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.header("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  res.sendStatus(200);
+});
+
+// New: Handle CORS preflight request for bulk Round 1 failed email
+router.options("/bulk-round1-failed", (req, res) => {
   res.header("Access-Control-Allow-Origin", "*");
   res.header("Access-Control-Allow-Methods", "POST, OPTIONS");
   res.header("Access-Control-Allow-Headers", "Content-Type, Authorization");
@@ -768,6 +776,293 @@ router.post("/apology", async (req, res) => {
   }
 });
 
+// Helper: Get latest completed Round 1 exam summary for a user
+const PASS_PERCENTAGE = 60;
+async function getLatestRound1Summary(userId) {
+  try {
+    const row = await StudentExam.findOne({
+      where: { studentId: userId, status: 'COMPLETED' },
+      order: [
+        ['submittedAt', 'DESC'],
+        ['startedAt', 'DESC'],
+        ['createdAt', 'DESC'],
+      ],
+      include: [
+        {
+          model: Exam,
+          as: 'exam',
+          attributes: ['id', 'title', 'examCategory', 'totalMarks'],
+          where: { examCategory: 'round-1' }
+        }
+      ]
+    });
+
+    if (!row || !row.exam) return null;
+
+    const totalMarks = Number(row.exam.totalMarks || 0);
+    const score = Number(row.score || 0);
+    const percentage = totalMarks > 0 ? (score / totalMarks) * 100 : 0;
+    const qualifyMarks = Math.round((PASS_PERCENTAGE / 100) * totalMarks);
+    const shortByMarks = Math.max(qualifyMarks - score, 0);
+    const shortByPercentage = Math.max(PASS_PERCENTAGE - percentage, 0);
+
+    return {
+      examId: row.examId,
+      examTitle: row.exam.title,
+      totalMarks,
+      score,
+      percentage,
+      qualifyMarks,
+      shortByMarks,
+      shortByPercentage,
+      isPassed: percentage >= PASS_PERCENTAGE
+    };
+  } catch (e) {
+    console.error('Error fetching Round 1 summary:', e);
+    return null;
+  }
+}
+
+// ✅ Send "Round 1 Not Qualified" email (single)
+router.post('/round1-failed', async (req, res) => {
+  const { email, studentName, allowDuplicate = false } = req.body;
+
+  if (!email) {
+    return res.status(400).json({ message: 'Email is required.' });
+  }
+
+  let user = null;
+  let emailSubject = 'Thank You for Participating in the Global Science Quest';
+
+  try {
+    user = await findUserByEmail(email);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found with this email address.' });
+    }
+
+    // Duplicate check (best-effort; untracked type returns false)
+    if (!allowDuplicate) {
+      const already = await hasUserReceivedEmail(user.id, 'round1_failed');
+      if (already) {
+        return res.status(409).json({ message: 'Email already sent to this user.' });
+      }
+    }
+
+    const summary = await getLatestRound1Summary(user.id);
+    if (!summary) {
+      return res.status(404).json({ message: 'No completed Round 1 exam found for this student.' });
+    }
+
+    if (summary.isPassed) {
+      return res.status(409).json({ message: 'Student has qualified for Round 2. Skipping email.' });
+    }
+
+    const percentStr = summary.percentage.toFixed(1);
+    const shortPctStr = summary.shortByPercentage.toFixed(1);
+
+    const name = studentName || user.fullname || 'Student';
+
+    await transporter.sendMail({
+      from: `"${COMPANY_NAME}" <${SUPPORT_EMAIL_SENDER}>`,
+      to: email,
+      subject: emailSubject,
+      attachments: [
+        { filename: 'logo.jpg', path: 'assets/logo/logo.jpg', cid: 'companylogo' },
+      ],
+      html: `
+      <div style="max-width:600px;margin:0 auto;font-family:Arial,sans-serif;line-height:1.6;color:#374151;background:#f9fafb;">
+        <div style="background:#0b2d6e;padding:20px;text-align:center;">
+          <div style="color:#fff;font-size:24px;font-weight:bold;">TWILIGHT FINLAND</div>
+        </div>
+        <div style="padding:30px 20px;background:#fff;">
+          <h2 style="color:#0b2d6e;margin-bottom:20px;font-size:22px;">Subject: Thank You for Participating in the Global Science Quest</h2>
+          <p style="margin-bottom:15px;color:#374151;">Dear ${name},</p>
+          <p style="margin-bottom:15px;color:#374151;">Thank you for participating in the Global Science Quest.</p>
+          <p style="margin-bottom:15px;color:#374151;">We truly appreciate your effort and enthusiasm.</p>
+          <div style="background:#f9fafb;padding:20px;border-radius:8px;margin:20px 0;border-left:4px solid #f59e0b;">
+            <p style="margin:0;color:#374151;">
+              You have scored <strong>${summary.score}</strong> marks with an overall <strong>${percentStr}%</strong>. To qualify for Round 2, the minimum required was <strong>${summary.qualifyMarks}</strong> out of <strong>${summary.totalMarks}</strong> marks; you fell short by <strong>${summary.shortByMarks}</strong> marks.
+            </p>
+          </div>
+          <p style="margin-bottom:15px;color:#374151;">We are sorry to inform you that you have not qualified for Round 2 this time.</p>
+          <p style="margin-bottom:15px;color:#374151;">However, please remember — every attempt is a step forward in learning. Your participation itself shows courage, curiosity, and willingness to grow.</p>
+          <div style="background:#f9fafb;padding:20px;border-radius:8px;margin:20px 0;border-left:4px solid #3ba9f4;">
+            <p style="margin:0;color:#374151;">We are soon coming with new Olympiads and exciting learning opportunities, and we would be very happy to see you participate again with the same spirit.</p>
+          </div>
+          <p style="margin-bottom:15px;color:#374151;">Keep working hard — your best is yet to come!</p>
+          <p style="margin-bottom:15px;color:#374151;">If you have any academic questions or need any help, we will be happy to support you.</p>
+          <p style="margin-bottom:15px;color:#374151;">You can always email us at <a href="mailto:${SUPPORT_EMAIL}" style="color:#3ba9f4;text-decoration:none;">${SUPPORT_EMAIL}</a>.</p>
+          <p style="margin-bottom:15px;color:#374151;">Also, please stay connected with the TwilightX App for upcoming future upgrades, new features, FREE learning material, exciting announcements and much more.</p>
+          <p style="margin-bottom:15px;color:#374151;">Warm regards,<br/>Twilight Finland Team</p>
+          <div style="margin-top:15px;">
+            <img src="cid:companylogo" alt="Twilight Finland Logo" style="max-width:150px;height:auto;border-radius:5px;" />
+          </div>
+        </div>
+        <div style="background:#0b2d6e;color:#fff;padding:15px;text-align:center;font-size:12px;">
+          <p style="margin:0;">&copy; ${new Date().getFullYear()} ${COMPANY_NAME}. All rights reserved.</p>
+        </div>
+      </div>
+      `,
+    });
+
+    await trackEmailSent(user.id, email, 'round1_failed', emailSubject, {
+      percentage: summary.percentage,
+      score: summary.score,
+      totalMarks: summary.totalMarks,
+      shortByMarks: summary.shortByMarks,
+      shortByPercentage: summary.shortByPercentage,
+      qualifyMarks: summary.qualifyMarks,
+    });
+
+    return res.status(200).json({
+      message: 'Round 1 not qualified email sent successfully!',
+      user: { id: user.id, name: user.fullname, email: user.email },
+      summary: {
+        score: summary.score,
+        totalMarks: summary.totalMarks,
+        percentage: summary.percentage,
+        shortByMarks: summary.shortByMarks,
+        shortByPercentage: summary.shortByPercentage,
+      }
+    });
+  } catch (error) {
+    console.error('Error sending Round 1 not qualified email:', error);
+    if (user) {
+      await trackEmailFailed(user.id, email, 'round1_failed', emailSubject || 'GSQ Thank You (Not Qualified)', error.message);
+    }
+    return res.status(500).json({ message: 'Failed to send Round 1 not qualified email.' });
+  }
+});
+
+// ✅ Bulk "Round 1 Not Qualified" email route
+router.post('/bulk-round1-failed', async (req, res) => {
+  const { students = [], allowDuplicate = false } = req.body;
+
+  if (!Array.isArray(students) || students.length === 0) {
+    return res.status(400).json({ message: 'Students array is required and must not be empty.' });
+  }
+  if (!students.every(s => typeof s.email === 'string' && s.email.length > 3)) {
+    return res.status(400).json({ message: 'All students must have a valid email address.' });
+  }
+
+  const emailSubject = 'Thank You for Participating in the Global Science Quest';
+  const results = {
+    total: students.length,
+    successful: 0,
+    failed: 0,
+    skipped: 0,
+    errors: [],
+    skippedEmails: []
+  };
+
+  try {
+    for (let i = 0; i < students.length; i++) {
+      const student = students[i];
+      let user = null;
+
+      try {
+        user = await findUserByEmail(student.email);
+        if (!user) {
+          results.failed++;
+          results.errors.push({ email: student.email, name: student.fullname || student.studentName || 'Unknown', error: 'User not found' });
+          continue;
+        }
+
+        if (!allowDuplicate) {
+          const already = await hasUserReceivedEmail(user.id, 'round1_failed');
+          if (already) {
+            results.skipped++;
+            results.skippedEmails.push({ email: student.email, name: student.fullname || user.fullname, reason: 'Already sent' });
+            continue;
+          }
+        }
+
+        const summary = await getLatestRound1Summary(user.id);
+        if (!summary) {
+          results.skipped++;
+          results.skippedEmails.push({ email: student.email, name: user.fullname, reason: 'No completed Round 1 exam' });
+          continue;
+        }
+        if (summary.isPassed) {
+          results.skipped++;
+          results.skippedEmails.push({ email: student.email, name: user.fullname, reason: 'Qualified for Round 2' });
+          continue;
+        }
+
+        const percentStr = summary.percentage.toFixed(1);
+        const shortPctStr = summary.shortByPercentage.toFixed(1);
+        const name = student.studentName || student.fullname || user.fullname || 'Student';
+
+        await transporter.sendMail({
+          from: `"${COMPANY_NAME}" <${SUPPORT_EMAIL_SENDER}>`,
+          to: student.email,
+          subject: emailSubject,
+          attachments: [ { filename: 'logo.jpg', path: 'assets/logo/logo.jpg', cid: 'companylogo' } ],
+          html: `
+          <div style="max-width:600px;margin:0 auto;font-family:Arial,sans-serif;line-height:1.6;color:#374151;background:#f9fafb;">
+            <div style="background:#0b2d6e;padding:20px;text-align:center;">
+              <div style="color:#fff;font-size:24px;font-weight:bold;">TWILIGHT FINLAND</div>
+            </div>
+            <div style="padding:30px 20px;background:#fff;">
+              <h2 style="color:#0b2d6e;margin-bottom:20px;font-size:22px;">Subject: Thank You for Participating in the Global Science Quest</h2>
+              <p style="margin-bottom:15px;color:#374151;">Dear ${name},</p>
+              <p style="margin-bottom:15px;color:#374151;">Thank you for participating in the Global Science Quest.</p>
+              <p style="margin-bottom:15px;color:#374151;">We truly appreciate your effort and enthusiasm.</p>
+              <div style="background:#f9fafb;padding:20px;border-radius:8px;margin:20px 0;border-left:4px solid #f59e0b;">
+                <p style="margin:0;color:#374151;">You have scored <strong>${summary.score}</strong> marks with an overall <strong>${percentStr}%</strong>. To qualify for Round 2, the minimum required was <strong>${summary.qualifyMarks}</strong> out of <strong>${summary.totalMarks}</strong> marks; you fell short by <strong>${summary.shortByMarks}</strong> marks.</p>
+              </div>
+              <p style="margin-bottom:15px;color:#374151;">We are sorry to inform you that you have not qualified for Round 2 this time.</p>
+              <p style="margin-bottom:15px;color:#374151;">However, please remember — every attempt is a step forward in learning. Your participation itself shows courage, curiosity, and willingness to grow.</p>
+              <div style="background:#f9fafb;padding:20px;border-radius:8px;margin:20px 0;border-left:4px solid #3ba9f4;">
+                <p style="margin:0;color:#374151;">We are soon coming with new Olympiads and exciting learning opportunities, and we would be very happy to see you participate again with the same spirit.</p>
+              </div>
+              <p style="margin-bottom:15px;color:#374151;">Keep working hard — your best is yet to come!</p>
+              <p style="margin-bottom:15px;color:#374151;">If you have any academic questions or need any help, we will be happy to support you.</p>
+              <p style="margin-bottom:15px;color:#374151;">You can always email us at <a href="mailto:${SUPPORT_EMAIL}" style="color:#3ba9f4;text-decoration:none;">${SUPPORT_EMAIL}</a>.</p>
+              <p style="margin-bottom:15px;color:#374151;">Also, please stay connected with the TwilightX App for upcoming future upgrades, new features, FREE learning material, exciting announcements and much more.</p>
+              <p style="margin-bottom:15px;color:#374151;">Warm regards,<br/>Twilight Finland Team</p>
+              <div style="margin-top:15px;"><img src="cid:companylogo" alt="Twilight Finland Logo" style="max-width:150px;height:auto;border-radius:5px;" /></div>
+            </div>
+            <div style="background:#0b2d6e;color:#fff;padding:15px;text-align:center;font-size:12px;">
+              <p style="margin:0;">&copy; ${new Date().getFullYear()} ${COMPANY_NAME}. All rights reserved.</p>
+            </div>
+          </div>
+          `,
+        });
+
+        await trackEmailSent(user.id, student.email, 'round1_failed', emailSubject, {
+          percentage: summary.percentage,
+          score: summary.score,
+          totalMarks: summary.totalMarks,
+          shortByMarks: summary.shortByMarks,
+          shortByPercentage: summary.shortByPercentage,
+          qualifyMarks: summary.qualifyMarks,
+        });
+
+        results.successful++;
+      } catch (emailError) {
+        console.error(`Error sending Round 1 not qualified email to ${student.email}:`, emailError);
+        results.failed++;
+        results.errors.push({ email: student.email, name: (user ? user.fullname : student.fullname) || 'Unknown', error: emailError.message });
+      }
+    }
+
+    res.status(200).json({
+      message: 'Bulk Round 1 not qualified email process completed!',
+      results: {
+        total: results.total,
+        successful: results.successful,
+        failed: results.failed,
+        skipped: results.skipped,
+        successRate: `${((results.successful / results.total) * 100).toFixed(1)}%`
+      },
+      details: { errors: results.errors, skippedEmails: results.skippedEmails }
+    });
+  } catch (error) {
+    console.error('Error in bulk Round 1 not qualified email process:', error);
+    res.status(500).json({ message: 'Failed to process bulk Round 1 not qualified emails.', error: error.message, results });
+  }
+});
 // ✅ Bulk apology email route
 router.post("/bulk-apology", async (req, res) => {
   const { students = [], allowDuplicate = false } = req.body;
