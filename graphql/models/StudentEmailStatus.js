@@ -46,6 +46,8 @@ module.exports = (sequelize, DataTypes) => {
             return record.apologyEmailSent;
           case 'round1_failed':
             return record.round1FailedEmailSent;
+          case 'round2_selected':
+            return record.round2SelectedEmailSent;
           default:
             return false;
         }
@@ -94,6 +96,10 @@ module.exports = (sequelize, DataTypes) => {
           case 'round1_failed':
             updateData.round1FailedEmailSent = true;
             updateData.round1FailedEmailSentAt = now;
+            break;
+          case 'round2_selected':
+            updateData.round2SelectedEmailSent = true;
+            updateData.round2SelectedEmailSentAt = now;
             break;
           default:
             return false;
@@ -227,6 +233,15 @@ module.exports = (sequelize, DataTypes) => {
       allowNull: false
     },
     round1FailedEmailSentAt: {
+      type: DataTypes.DATE,
+      allowNull: true
+    },
+    round2SelectedEmailSent: {
+      type: DataTypes.BOOLEAN,
+      defaultValue: false,
+      allowNull: false
+    },
+    round2SelectedEmailSentAt: {
       type: DataTypes.DATE,
       allowNull: true
     }

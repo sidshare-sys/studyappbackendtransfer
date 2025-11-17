@@ -96,6 +96,14 @@ router.options("/bulk-round1-failed", (req, res) => {
   res.sendStatus(200);
 });
 
+// CORS for Round 2 Selected bulk endpoint
+router.options("/bulk-round2-selected", (req, res) => {
+  res.header("Access-Control-Allow-Origin", "*");
+  res.header("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.header("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  res.sendStatus(200);
+});
+
 // ✅ Handle Global IQ Science Quest welcome email
 router.post("/welcome", async (req, res) => {
   const { email, studentName, allowDuplicate = false } = req.body;
@@ -822,6 +830,301 @@ async function getLatestRound1Summary(userId) {
     return null;
   }
 }
+
+// Helper: Map class to Round 2 Model Paper path if available
+function getRound2ModelPaperPath(userClass) {
+  try {
+    const cls = String(userClass || '').trim();
+    if (!cls) return null;
+    const filename = `Model paper Round 2 Grade -${cls}.pdf`;
+    const filePath = path.join('assets', 'samplepaperround2', filename);
+    if (fs.existsSync(filePath)) {
+      return filePath;
+    }
+    return null; // No attachment if not found for class
+  } catch (e) {
+    console.error('Error resolving Round 2 model paper path:', e);
+    return null;
+  }
+}
+
+// ✅ Send "Round 2 Selected" email (single)
+router.post('/round2-selected', async (req, res) => {
+  const { email, studentName, allowDuplicate = false } = req.body;
+
+  if (!email) {
+    return res.status(400).json({ message: 'Email is required.' });
+  }
+
+  let user = null;
+  const emailSubject = 'Global Science Quest – Round 2 Selection & Model Paper';
+
+  try {
+    // Find user
+    user = await findUserByEmail(email);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found with this email address.' });
+    }
+
+    // Prevent duplicates
+    if (!allowDuplicate) {
+      const alreadyReceived = await hasUserReceivedEmail(user.id, 'round2_selected');
+      if (alreadyReceived) {
+        return res.status(409).json({ 
+          message: 'Round 2 Selected email has already been sent to this user.',
+          suggestion: 'Set allowDuplicate=true in request body to send anyway.'
+        });
+      }
+    }
+
+    // Get Round 1 summary and ensure PASS
+    const summary = await getLatestRound1Summary(user.id);
+    if (!summary) {
+      return res.status(400).json({ message: 'No Round 1 exam record found for this user.' });
+    }
+    if (!summary.isPassed) {
+      return res.status(400).json({ message: 'User did not qualify Round 1. This email is only for Round 1 passed students.' });
+    }
+
+    const round2PaperPath = getRound2ModelPaperPath(user.class);
+
+    // Compose email
+    await transporter.sendMail({
+      from: `"${COMPANY_NAME}" <${SUPPORT_EMAIL_SENDER}>`,
+      to: email,
+      subject: emailSubject,
+      attachments: [
+        { filename: 'logo.jpg', path: 'assets/logo/logo.jpg', cid: 'companylogo' },
+        ...(round2PaperPath ? [{ filename: path.basename(round2PaperPath), path: round2PaperPath }] : [])
+      ],
+      html: `
+      <div style="max-width:600px;margin:0 auto;font-family:Arial,sans-serif;line-height:1.6;color:#374151;background:#f9fafb;">
+        <!-- Header -->
+        <div style="background:#0b2d6e;padding:20px;text-align:center;">
+          <div style="color:#fff;font-size:24px;font-weight:bold;">TWILIGHT FINLAND</div>
+        </div>
+
+        <!-- Main Content -->
+        <div style="padding:30px 20px;background:#fff;">
+          <h2 style="color:#0b2d6e;margin-bottom:20px;font-size:22px;">Dear ${studentName || user.fullname || 'Student'},</h2>
+
+          <p style="margin-bottom:15px;color:#374151;">Congratulations!</p>
+
+          <!-- Score Summary Box -->
+          <div style="background:#ecfdf5;padding:20px;border-radius:8px;margin:15px 0;border-left:4px solid #10b981;">
+            <p style="margin:0;color:#065f46;font-size:16px;">
+              You have scored <strong style="color:#0b2d6e;">${Math.round(summary.score)}</strong> marks with an overall <strong style="color:#0b2d6e;">${summary.percentage.toFixed(2)}%</strong> in Round 1.
+            </p>
+          </div>
+
+          <p style="margin-bottom:12px;color:#374151;">You have qualified for <strong style="color:#0b2d6e;">Round 2</strong> of the Global Science Quest, scheduled on <strong>23rd November 2025</strong>.</p>
+
+          <div style="background:#f9fafb;padding:16px;border-radius:8px;margin:15px 0;border-left:4px solid #3ba9f4;">
+            <p style="margin:0;color:#374151;">The Round 2 Model Paper is attached to help you prepare.</p>
+            ${round2PaperPath ? '' : '<p style="margin-top:8px;color:#9ca3af;">(Model paper attachment is not available for your class.)</p>'}
+          </div>
+
+          <!-- Note Box -->
+          <div style="background:#fff3cd;padding:16px;border-radius:8px;margin:15px 0;border-left:4px solid #f59e0b;">
+            <p style="margin:0;color:#374151;">
+              <strong>Note:</strong> To qualify for Round 3, you must score at least <strong>80%</strong> in Round 2.
+            </p>
+          </div>
+
+          <!-- Motivation Box -->
+          <div style="background:#e0f2fe;padding:16px;border-radius:8px;margin:15px 0;border-left:4px solid #3ba9f4;">
+            <p style="margin:0;color:#374151;">Keep giving your best — great achievements start with small, consistent efforts.</p>
+          </div>
+
+          <p style="margin-bottom:15px;color:#374151;">If you have any questions, please write to us at <a href="mailto:${SUPPORT_EMAIL}" style="color:#3ba9f4;text-decoration:none;">${SUPPORT_EMAIL}</a>.</p>
+        </div>
+
+        <!-- Signature Section -->
+        <div style="background:#f9fafb;padding:25px 20px;border-top:3px solid #f59e0b;">
+          <div style="text-align:left;">
+            <p style="margin:0 0 5px 0;color:#0b2d6e;font-size:12px;">Warm regards,</p>
+            <p style="margin:0 0 20px 0;color:#0b2d6e;font-size:12px;font-weight:bold;">Twilight Finland Team</p>
+
+            <div style="color:#374151;font-size:14px;line-height:1.6;">
+              <p style="margin:2px 0;">📧 <a href="mailto:${SUPPORT_EMAIL}" style="color:#3ba9f4;text-decoration:none;">${SUPPORT_EMAIL}</a></p>
+              <p style="margin:2px 0;">📞 <a href="tel:${COMPANY_PHONE}" style="color:#3ba9f4;text-decoration:none;">${COMPANY_PHONE}</a></p>
+              <p style="margin:2px 0;">🌐 <a href="${COMPANY_WEBSITE}" style="color:#3ba9f4;text-decoration:none;">${COMPANY_WEBSITE}</a></p>
+            </div>
+
+            <div style="margin-top:15px;">
+              <img src="cid:companylogo" alt="Twilight Finland Logo" style="max-width:150px;height:auto;border-radius:5px;" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Footer -->
+        <div style="background:#0b2d6e;color:#fff;padding:15px;text-align:center;font-size:12px;">
+          <p style="margin:0;">&copy; ${new Date().getFullYear()} ${COMPANY_NAME}. All rights reserved.</p>
+        </div>
+      </div>
+      `,
+    });
+
+    await trackEmailSent(user.id, email, 'round2_selected', emailSubject, {
+      score: Math.round(summary.score),
+      percentage: Number(summary.percentage.toFixed(2)),
+      totalMarks: summary.totalMarks,
+      round2PaperAttached: Boolean(round2PaperPath)
+    });
+
+    return res.json({ message: 'Round 2 Selected email sent successfully!' });
+  } catch (error) {
+    if (user) {
+      await trackEmailFailed(user.id, email, 'round2_selected', emailSubject, error.message);
+    }
+    console.error('Error sending Round 2 Selected email:', error);
+    return res.status(500).json({ message: 'Failed to send Round 2 Selected email', error: error.message });
+  }
+});
+
+// ✅ Handle Bulk "Round 2 Selected" emails
+router.post('/bulk-round2-selected', async (req, res) => {
+  const { students, allowDuplicate = false } = req.body;
+
+  if (!students || !Array.isArray(students) || students.length === 0) {
+    return res.status(400).json({ message: 'Students array is required and must contain at least one student.' });
+  }
+
+  const results = {
+    total: students.length,
+    successful: 0,
+    failed: 0,
+    skipped: 0,
+    errors: [],
+    skippedEmails: []
+  };
+
+  const emailSubject = 'Global Science Quest – Round 2 Selection & Model Paper';
+
+  try {
+    const batchSize = 10;
+    for (let i = 0; i < students.length; i += batchSize) {
+      const batch = students.slice(i, i + batchSize);
+
+      const batchPromises = batch.map(async (student, index) => {
+        let user = null;
+        try {
+          user = await findUserByEmail(student.email);
+          if (!user) {
+            results.failed++;
+            results.errors.push({ email: student.email, name: student.studentName || student.name || 'Unknown', error: 'User not found with this email address' });
+            return { success: false, email: student.email, error: 'User not found' };
+          }
+
+          if (!allowDuplicate) {
+            const alreadyReceived = await hasUserReceivedEmail(user.id, 'round2_selected');
+            if (alreadyReceived) {
+              results.skipped++;
+              results.skippedEmails.push({ email: student.email, name: student.studentName || student.name || user.fullname, reason: 'Round 2 Selected email already sent to this user' });
+              return { success: false, email: student.email, skipped: true, reason: 'Already received' };
+            }
+          }
+
+          const summary = await getLatestRound1Summary(user.id);
+          if (!summary || !summary.isPassed) {
+            results.skipped++;
+            results.skippedEmails.push({ email: student.email, name: student.studentName || student.name || user.fullname, reason: 'User did not qualify Round 1' });
+            return { success: false, email: student.email, skipped: true, reason: 'Not qualified' };
+          }
+
+          const round2PaperPath = getRound2ModelPaperPath(user.class);
+
+          await transporter.sendMail({
+            from: `"${COMPANY_NAME}" <${SUPPORT_EMAIL_SENDER}>`,
+            to: student.email,
+            subject: emailSubject,
+            attachments: [
+              { filename: 'logo.jpg', path: 'assets/logo/logo.jpg', cid: 'companylogo' },
+              ...(round2PaperPath ? [{ filename: path.basename(round2PaperPath), path: round2PaperPath }] : [])
+            ],
+            html: `
+            <div style="max-width:600px;margin:0 auto;font-family:Arial,sans-serif;line-height:1.6;color:#374151;background:#f9fafb;">
+              <div style="background:#0b2d6e;padding:20px;text-align:center;">
+                <div style="color:#fff;font-size:24px;font-weight:bold;">TWILIGHT FINLAND</div>
+              </div>
+              <div style="padding:30px 20px;background:#fff;">
+                <h2 style="color:#0b2d6e;margin-bottom:20px;font-size:22px;">Dear ${student.studentName || student.name || user.fullname},</h2>
+                <p style="margin-bottom:15px;color:#374151;">Congratulations!</p>
+                <div style="background:#ecfdf5;padding:20px;border-radius:8px;margin:15px 0;border-left:4px solid #10b981;">
+                  <p style="margin:0;color:#065f46;font-size:16px;">You have scored <strong style="color:#0b2d6e;">${Math.round(summary.score)}</strong> marks with an overall <strong style="color:#0b2d6e;">${summary.percentage.toFixed(2)}%</strong> in Round 1.</p>
+                </div>
+                <p style="margin-bottom:12px;color:#374151;">You have qualified for <strong style="color:#0b2d6e;">Round 2</strong> of the Global Science Quest, scheduled on <strong>23rd November 2025</strong>.</p>
+                <div style="background:#f9fafb;padding:16px;border-radius:8px;margin:15px 0;border-left:4px solid #3ba9f4;">
+                  <p style="margin:0;color:#374151;">The Round 2 Model Paper is attached to help you prepare.</p>
+                  ${round2PaperPath ? '' : '<p style="margin-top:8px;color:#9ca3af;">(Model paper attachment is not available for your class.)</p>'}
+                </div>
+                <div style="background:#fff3cd;padding:16px;border-radius:8px;margin:15px 0;border-left:4px solid #f59e0b;">
+                  <p style="margin:0;color:#374151;"><strong>Note:</strong> To qualify for Round 3, you must score at least <strong>80%</strong> in Round 2.</p>
+                </div>
+                <div style="background:#e0f2fe;padding:16px;border-radius:8px;margin:15px 0;border-left:4px solid #3ba9f4;">
+                  <p style="margin:0;color:#374151;">Keep giving your best — great achievements start with small, consistent efforts.</p>
+                </div>
+                <p style="margin-bottom:15px;color:#374151;">If you have any questions, please write to us at <a href="mailto:${SUPPORT_EMAIL}" style="color:#3ba9f4;text-decoration:none;">${SUPPORT_EMAIL}</a>.</p>
+              </div>
+              <div style="background:#f9fafb;padding:25px 20px;border-top:3px solid #f59e0b;">
+                <div style="text-align:left;">
+                  <p style="margin:0 0 5px 0;color:#0b2d6e;font-size:12px;">Warm regards,</p>
+                  <p style="margin:0 0 20px 0;color:#0b2d6e;font-size:12px;font-weight:bold;">Twilight Finland Team</p>
+                  <div style="color:#374151;font-size:14px;line-height:1.6;">
+                    <p style="margin:2px 0;">📧 <a href="mailto:${SUPPORT_EMAIL}" style="color:#3ba9f4;text-decoration:none;">${SUPPORT_EMAIL}</a></p>
+                    <p style="margin:2px 0;">📞 <a href="tel:${COMPANY_PHONE}" style="color:#3ba9f4;text-decoration:none;">${COMPANY_PHONE}</a></p>
+                    <p style="margin:2px 0;">🌐 <a href="${COMPANY_WEBSITE}" style="color:#3ba9f4;text-decoration:none;">${COMPANY_WEBSITE}</a></p>
+                  </div>
+                  <div style="margin-top:15px;">
+                    <img src="cid:companylogo" alt="Twilight Finland Logo" style="max-width:150px;height:auto;border-radius:5px;" />
+                  </div>
+                </div>
+              </div>
+              <div style="background:#0b2d6e;color:#fff;padding:15px;text-align:center;font-size:12px;">
+                <p style="margin:0;">&copy; ${new Date().getFullYear()} ${COMPANY_NAME}. All rights reserved.</p>
+              </div>
+            </div>
+            `,
+          });
+
+          await trackEmailSent(user.id, student.email, 'round2_selected', emailSubject, {
+            score: Math.round(summary.score),
+            percentage: Number(summary.percentage.toFixed(2)),
+            totalMarks: summary.totalMarks,
+            round2PaperAttached: Boolean(round2PaperPath),
+            batchIndex: index
+          });
+
+          results.successful++;
+          return { success: true, email: student.email, userId: user.id };
+        } catch (error) {
+          if (user) {
+            await trackEmailFailed(user.id, student.email, 'round2_selected', emailSubject, error.message, { batchIndex: index });
+          }
+          results.failed++;
+          results.errors.push({ email: student.email, name: student.studentName || student.name || 'Unknown', error: error.message });
+          return { success: false, email: student.email, error: error.message };
+        }
+      });
+
+      await Promise.allSettled(batchPromises);
+
+      if (i + batchSize < students.length) {
+        await new Promise(resolve => setTimeout(resolve, 1000));
+      }
+    }
+
+    const responseMessage = `Bulk Round 2 Selected email operation completed. ${results.successful} emails sent successfully, ${results.failed} failed, ${results.skipped} skipped.`;
+    if (results.failed > 0 || results.skipped > 0) {
+      res.status(207).json({ message: responseMessage, results });
+    } else {
+      res.status(200).json({ message: responseMessage, results });
+    }
+  } catch (error) {
+    console.error('Error in bulk Round 2 Selected email operation:', error);
+    res.status(500).json({ message: 'Failed to process bulk Round 2 Selected email operation.', results });
+  }
+});
 
 // ✅ Send "Round 1 Not Qualified" email (single)
 router.post('/round1-failed', async (req, res) => {
