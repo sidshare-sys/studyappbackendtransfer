@@ -379,6 +379,10 @@ const processExamData = async (studentExam, isOnlineExam) => {
     studentExam.exam.examCategory,
     Boolean(isOnlineExam)
   );
+  // Extra guard: hide Start if the exam is passed, failed, in-progress, or disqualified
+  if (["passed", "failed", "in-progress", "DISQUALIFY"].includes(result)) {
+    
+  }
 
   return {
     name: studentExam.exam.title || "Exam",
@@ -397,7 +401,9 @@ const processExamData = async (studentExam, isOnlineExam) => {
     disqualificationReason: disqualificationReason,
     examid: studentExam.examId,
     isOnlineExam: Boolean(isOnlineExam),
-    showStartButton,
+    showStartButton: ["passed", "failed", "in-progress", "DISQUALIFY"].includes(result)
+      ? false
+      : showStartButton,
     showAnswerkey: Boolean(studentExam.exam && studentExam.exam.showAnswerkey)
   };
 };
@@ -429,10 +435,14 @@ const processUpcomingExam = async (exam, isOnlineExam, studentId) => {
     }
   }
 
-  const showStartButton = computeShowStartButton(
+  let showStartButton = computeShowStartButton(
     exam.examCategory,
     Boolean(isOnlineExam)
   );
+  // Extra guard: hide Start if not upcoming (e.g., disqualified)
+  if (result !== "upcoming") {
+    showStartButton = false;
+  }
 
   return {
     name: exam.title || "Exam",
