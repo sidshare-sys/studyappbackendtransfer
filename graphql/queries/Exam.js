@@ -404,7 +404,9 @@ const getQuestionByNumber = {
         });
 
         const questionIds = allQuestions.map((q) => q.id);
-        const shuffled = questionIds.sort(() => Math.random() - 0.5);
+        // const shuffled = questionIds.sort(() => Math.random() - 0.5);
+        // Toggle shuffle by commenting/uncommenting the sort call on this single line:
+        const shuffled = questionIds /* .sort(() => Math.random() - 0.5) */;
 
         studentExam = await StudentExamQuestions.create({
           studentId,
