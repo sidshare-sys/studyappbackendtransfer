@@ -35,17 +35,6 @@ const StudentExamQuestionResultType = new GraphQLObjectType({
   }),
 });
 
-// Group type to allow UI to render: paragraph followed by ranged questions
-const CaseStudyGroupType = new GraphQLObjectType({
-  name: 'CaseStudyGroup',
-  fields: () => ({
-    paragraph: { type: CaseStudyParagraphType },
-    rangeStart: { type: GraphQLInt },
-    rangeEnd: { type: GraphQLInt },
-    questions: { type: new GraphQLList(StudentExamQuestionResultType) },
-  }),
-});
-
 const StudentExamRunDetailType = new GraphQLObjectType({
   name: 'StudentExamRunDetail',
   fields: () => ({
@@ -58,7 +47,6 @@ const StudentExamRunDetailType = new GraphQLObjectType({
     score: { type: GraphQLFloat },
     totalQuestions: { type: GraphQLInt },
     items: { type: new GraphQLList(StudentExamQuestionResultType) },
-    paragraphGroups: { type: new GraphQLList(CaseStudyGroupType) },
   }),
 });
 
@@ -143,6 +131,8 @@ const getStudentExamRunDetail = {
         const qn = Number(q.questionNumber);
         return !Number.isNaN(start) && !Number.isNaN(end) && !Number.isNaN(qn) && start <= qn && end >= qn;
       }) || null;
+      // Only attach paragraph on the first question of its range (rangeStart)
+      const paragraphForItem = para && Number(q.questionNumber) === Number(para.rangeStart) ? para : null;
 
       let submittedAnswer = '';
       if (ans && ans.answer) {
@@ -167,27 +157,9 @@ const getStudentExamRunDetail = {
         isCorrect: ans ? !!ans.isCorrect : null,
         marks: Number(q.marks || 0),
         marksAwarded: ans ? Number(ans.marksAwarded || 0) : 0,
-        paragraph: para,
+        paragraph: paragraphForItem,
       };
     });
-
-    // Build paragraph groups: show one paragraph, then its ranged questions
-    const paragraphGroups = paragraphs
-      .map((p) => {
-        const qs = items
-          .filter((it) => {
-            const qn = Number(it.questionNumber);
-            return qn >= Number(p.rangeStart) && qn <= Number(p.rangeEnd);
-          })
-          .sort((a, b) => Number(a.questionNumber) - Number(b.questionNumber));
-        return {
-          paragraph: p,
-          rangeStart: Number(p.rangeStart),
-          rangeEnd: Number(p.rangeEnd),
-          questions: qs,
-        };
-      })
-      .filter((g) => g.questions.length > 0);
 
     return {
       studentId,
@@ -199,7 +171,6 @@ const getStudentExamRunDetail = {
       score: studentExam ? studentExam.score : 0,
       totalQuestions: questions.length,
       items,
-      paragraphGroups,
     };
   },
 };
