@@ -43,6 +43,7 @@ module.exports = (sequelize, DataTypes) => {
       totalMarks: { type: DataTypes.INTEGER, defaultValue: 0 },
       totalQuestions: { type: DataTypes.INTEGER, defaultValue: 0 },
       published: { type: DataTypes.BOOLEAN, defaultValue: false },
+      showAnswerkey: { type: DataTypes.BOOLEAN, defaultValue: false },
       country: { 
         type: DataTypes.STRING, 
         allowNull: true,

@@ -150,6 +150,7 @@ const ExamType = new GraphQLObjectType({
     totalMarks: { type: GraphQLInt },
     totalQuestions: { type: GraphQLInt },
     published: { type: GraphQLBoolean },
+    showAnswerkey: { type: GraphQLBoolean },
     country: { type: GraphQLString },
     class: { type: GraphQLString },
     examDate: { type: GraphQLString },

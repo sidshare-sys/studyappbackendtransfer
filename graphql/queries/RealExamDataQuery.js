@@ -397,7 +397,8 @@ const processExamData = async (studentExam, isOnlineExam) => {
     disqualificationReason: disqualificationReason,
     examid: studentExam.examId,
     isOnlineExam: Boolean(isOnlineExam),
-    showStartButton
+    showStartButton,
+    showAnswerkey: Boolean(studentExam.exam && studentExam.exam.showAnswerkey)
   };
 };
 
@@ -450,7 +451,8 @@ const processUpcomingExam = async (exam, isOnlineExam, studentId) => {
     disqualificationReason: disqualificationReason,
     examid: exam.id,
     isOnlineExam: Boolean(isOnlineExam),
-    showStartButton
+    showStartButton,
+    showAnswerkey: Boolean(exam && exam.showAnswerkey)
   };
 };
 
@@ -518,7 +520,7 @@ const getUserExamData = {
             as: 'exam',
             attributes: [
               'id', 'title', 'examCategory', 'examDate', 
-              'examTime', 'totalQuestions', 'totalMarks','duration','country','class','classId','published','packageId'
+              'examTime', 'totalQuestions', 'totalMarks','duration','country','class','classId','published','packageId','showAnswerkey'
             ]
           }],
           order: [['createdAt', 'DESC']]
@@ -557,7 +559,7 @@ const getUserExamData = {
             where,
             attributes: [
               'id', 'title', 'examCategory', 'examDate', 
-              'examTime', 'totalQuestions', 'totalMarks','duration','country','class','classId','published','packageId'
+              'examTime', 'totalQuestions', 'totalMarks','duration','country','class','classId','published','packageId','showAnswerkey'
             ],
             order: [['examDate', 'DESC'], ['createdAt', 'DESC']]
           });
@@ -575,7 +577,7 @@ const getUserExamData = {
             where,
             attributes: [
               'id', 'title', 'examCategory', 'examDate', 
-              'examTime', 'totalQuestions', 'totalMarks','duration','country','class','classId','published','packageId'
+              'examTime', 'totalQuestions', 'totalMarks','duration','country','class','classId','published','packageId','showAnswerkey'
             ],
             order: [['examDate', 'DESC'], ['createdAt', 'DESC']]
           });
@@ -631,7 +633,7 @@ const getUserExamData = {
               include: [{
                 model: Exam,
                 as: 'exam',
-                attributes: ['id','title','examCategory','examDate','examTime','totalQuestions','totalMarks','duration']
+                attributes: ['id','title','examCategory','examDate','examTime','totalQuestions','totalMarks','duration','showAnswerkey']
               }]
             });
             const data = attempted ? await processExamData(attempted, studentIsOnlineExam) : await processUpcomingExam(directExam, studentIsOnlineExam, studentId);
