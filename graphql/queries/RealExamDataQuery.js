@@ -328,8 +328,9 @@ const categoryRank = (typeOrCategory) => {
 
 // Check if Round 1 is failed (<60%) OR the student was disqualified in Round 1
 const hasRound1FailedOrDisqualified = async (studentId) => {
-  const completedExams = await StudentExam.findAll({
-    where: { studentId, status: 'COMPLETED' },
+  // Look across all attempts (any status) to locate Round 1 for this student
+  const studentExams = await StudentExam.findAll({
+    where: { studentId },
     include: [{
       model: Exam,
       as: 'exam',
@@ -338,22 +339,43 @@ const hasRound1FailedOrDisqualified = async (studentId) => {
     order: [['createdAt', 'DESC']]
   });
 
-  const round1 = completedExams.find(se => {
+  const round1Attempt = studentExams.find(se => {
     const cat = normalizeCategoryForOrder(se.exam?.examCategory);
     return cat === 'round1';
   });
 
-  if (!round1) return false;
-  // If the Round 1 exam exists, first check if student was disqualified for that exam
-  const disq = await DisqualifiedStudent.findOne({
-    where: { studentId, examId: round1.examId, isDisqualified: true }
-  });
-  if (disq) return true;
+  if (round1Attempt) {
+    // If a Round 1 attempt exists, check disqualification for that exam first
+    const disq = await DisqualifiedStudent.findOne({
+      where: { studentId, examId: round1Attempt.examId, isDisqualified: true }
+    });
+    if (disq) return true;
 
-  const examTotalMarks = await calculateExamTotalMarks(round1.examId);
-  const totalMarks = round1.score || 0;
-  const percentage = examTotalMarks > 0 ? (totalMarks / examTotalMarks) * 100 : 0;
-  return percentage < 60;
+    // If completed, compute failure based on <60%
+    if (round1Attempt.status === 'COMPLETED') {
+      const examTotalMarks = await calculateExamTotalMarks(round1Attempt.examId);
+      const totalMarks = round1Attempt.score || 0;
+      const percentage = examTotalMarks > 0 ? (totalMarks / examTotalMarks) * 100 : 0;
+      return percentage < 60;
+    }
+
+    // Not completed and not disqualified → not blocked by failure/disqualification
+    return false;
+  }
+
+  // No StudentExam entry found for Round 1; fallback: check any disqualification that targets a Round 1 exam
+  const disqRows = await DisqualifiedStudent.findAll({
+    where: { studentId, isDisqualified: true },
+    attributes: ['examId']
+  });
+  for (const row of disqRows) {
+    const exam = await Exam.findByPk(row.examId, { attributes: ['examCategory'] });
+    if (normalizeCategoryForOrder(exam?.examCategory) === 'round1') {
+      return true;
+    }
+  }
+
+  return false;
 };
 
 // Helper function to calculate total marks from exam questions
