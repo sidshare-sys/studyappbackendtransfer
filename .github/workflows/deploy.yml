@@ -87,7 +87,7 @@ jobs:
           EOF
 
   deploy-development:
-    if: github.ref == 'refs/heads/develop'
+    if: github.ref == 'refs/heads/betadev'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
@@ -108,8 +108,8 @@ jobs:
               git clone git@github.com:CustomStudy/studyappbackend.git devstudyappbackend
             fi
             cd devstudyappbackend
-            git fetch origin develop
-            git reset --hard origin/develop
+            git fetch origin betadev
+            git reset --hard origin/betadev
             npm install --legacy-peer-deps
             npx sequelize-cli db:migrate --env development
             pm2 restart devcsa || pm2 start server.js --name devcsa
