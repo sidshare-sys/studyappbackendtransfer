@@ -172,7 +172,7 @@ async function startServer() {
   });
 
   app.get("/test", (req, res) => {
-    res.json({ message: "Test Working" });
+    res.json({ message: "Test Working betadev" });
   });
 
   app.get("/appversion", (req, res) => {
