@@ -304,6 +304,28 @@ const computeShowStartButton = (examCategory, isOnlineExam) => {
   return isAnyMock;
 };
 
+// Normalize category labels to a canonical form for sorting
+const normalizeCategoryForOrder = (examCategory) => {
+  const cat = String(examCategory || "")
+    .toLowerCase()
+    .trim()
+    .replace(/[\s_-]+/g, "");
+
+  if (cat === "mock" || cat === "mock1") return "mock1"; // treat "mock" as Mock1
+  if (cat === "mock2") return "mock2";
+  if (cat === "mock3") return "mock3";
+  if (cat === "round1") return "round1";
+  if (cat === "round2") return "round2";
+  return cat || "";
+};
+
+const CATEGORY_ORDER = ["mock1", "mock2", "mock3", "round1", "round2"];
+const categoryRank = (typeOrCategory) => {
+  const norm = normalizeCategoryForOrder(typeOrCategory);
+  const idx = CATEGORY_ORDER.indexOf(norm);
+  return idx === -1 ? 99 : idx;
+};
+
 // Helper function to calculate total marks from exam questions
 const calculateExamTotalMarks = async (examId) => {
   const questions = await Question.findAll({
@@ -610,6 +632,12 @@ const getUserExamData = {
 
         // Combine all exams
         const allExamsData = [...attemptedExamsData, ...upcomingExamsData];
+        // Preserve the primary (most recent) exam before sorting
+        const primaryExamData = allExamsData[0];
+        // Sort listing order: Mock1 → Mock2 → Mock3 → Round1 → Round2
+        const sortedAllExams = [...allExamsData].sort(
+          (a, b) => categoryRank(a.type) - categoryRank(b.type)
+        );
 
         if (allExamsData.length === 0) {
           return {
@@ -630,7 +658,7 @@ const getUserExamData = {
               examId: examId,
               message: "Exam data retrieved successfully",
               data: specificExam,
-              allExams: allExamsData
+              allExams: sortedAllExams
             };
           }
 
@@ -652,7 +680,7 @@ const getUserExamData = {
               examId: examId,
               message: "Exam data retrieved successfully",
               data,
-              allExams: allExamsData
+              allExams: sortedAllExams
             };
           }
 
@@ -670,8 +698,8 @@ const getUserExamData = {
           success: true,
           examId: null,
           message: `Retrieved ${allExamsData.length} exam(s) for the student (${attemptedExamsData.length} attempted, ${upcomingExamsData.length} upcoming)`,
-          data: allExamsData[0], // Most recent exam
-          allExams: allExamsData
+          data: primaryExamData, // Most recent exam
+          allExams: sortedAllExams
         };
       }
     } catch (error) {
