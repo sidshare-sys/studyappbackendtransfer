@@ -1,4 +1,5 @@
 const { GraphQLInt, GraphQLString } = require("graphql");
+const { Op } = require('sequelize');
 const CaseStudyParagraphResponseType = require("../types/CaseStudyParagraphResponseType");
 const { CaseStudyParagraph, Exam } = require("../models");
 
@@ -19,6 +20,21 @@ const createCaseStudyParagraph = {
 
       if (args.rangeStart > args.rangeEnd) {
         throw new Error("rangeStart must be less than or equal to rangeEnd");
+      }
+
+      // Prevent overlapping ranges for the same exam
+      const overlap = await CaseStudyParagraph.findOne({
+        where: {
+          examId: args.examId,
+          // overlap if existing.start <= new.end AND existing.end >= new.start
+          rangeStart: { [Op.lte]: args.rangeEnd },
+          rangeEnd: { [Op.gte]: args.rangeStart },
+        },
+      });
+      if (overlap) {
+        throw new Error(
+          `Range overlaps with existing paragraph #${overlap.paragraphNumber} (${overlap.rangeStart}-${overlap.rangeEnd})`
+        );
       }
 
       const paragraph = await CaseStudyParagraph.create(args);
@@ -50,6 +66,25 @@ const updateCaseStudyParagraph = {
         updates.rangeStart > updates.rangeEnd
       ) {
         throw new Error("rangeStart must be less than or equal to rangeEnd");
+      }
+
+      // Determine the effective range after update
+      const nextStart = updates.rangeStart !== undefined ? updates.rangeStart : existing.rangeStart;
+      const nextEnd = updates.rangeEnd !== undefined ? updates.rangeEnd : existing.rangeEnd;
+
+      // Prevent overlapping ranges for the same exam, excluding current paragraph
+      const overlap = await CaseStudyParagraph.findOne({
+        where: {
+          examId: existing.examId,
+          id: { [Op.ne]: id },
+          rangeStart: { [Op.lte]: nextEnd },
+          rangeEnd: { [Op.gte]: nextStart },
+        },
+      });
+      if (overlap) {
+        throw new Error(
+          `Updated range overlaps with paragraph #${overlap.paragraphNumber} (${overlap.rangeStart}-${overlap.rangeEnd})`
+        );
       }
 
       await CaseStudyParagraph.update(updates, { where: { id } });
