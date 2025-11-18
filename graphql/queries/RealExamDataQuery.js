@@ -326,6 +326,30 @@ const categoryRank = (typeOrCategory) => {
   return idx === -1 ? 99 : idx;
 };
 
+// Check if the student has FAILED Round 1 (completed with < 60%)
+const hasFailedRound1 = async (studentId) => {
+  const completedExams = await StudentExam.findAll({
+    where: { studentId, status: 'COMPLETED' },
+    include: [{
+      model: Exam,
+      as: 'exam',
+      attributes: ['id', 'examCategory']
+    }],
+    order: [['createdAt', 'DESC']]
+  });
+
+  const round1 = completedExams.find(se => {
+    const cat = normalizeCategoryForOrder(se.exam?.examCategory);
+    return cat === 'round1';
+  });
+
+  if (!round1) return false;
+  const examTotalMarks = await calculateExamTotalMarks(round1.examId);
+  const totalMarks = round1.score || 0;
+  const percentage = examTotalMarks > 0 ? (totalMarks / examTotalMarks) * 100 : 0;
+  return percentage < 60;
+};
+
 // Helper function to calculate total marks from exam questions
 const calculateExamTotalMarks = async (examId) => {
   const questions = await Question.findAll({
@@ -370,8 +394,10 @@ const processExamData = async (studentExam, isOnlineExam) => {
   
   // Determine result based on status and percentage
   let result = "pending";
+  const categoryNorm = normalizeCategoryForOrder(studentExam.exam.examCategory);
+  const passThreshold = categoryNorm === 'round2' ? 80 : 60; // Round 2 requires 80%
   if (studentExam.status === 'COMPLETED') {
-    result = percentage >= 60 ? "passed" : "failed";
+    result = percentage >= passThreshold ? "passed" : "failed";
   } else if (studentExam.status === 'IN_PROGRESS') {
     result = "in-progress";
   } else {
@@ -397,13 +423,20 @@ const processExamData = async (studentExam, isOnlineExam) => {
     new Date().toISOString().split('T')[0];
   const examTime = studentExam.exam.examTime || "10:00";
 
-  const showStartButton = computeShowStartButton(
+  let showStartButton = computeShowStartButton(
     studentExam.exam.examCategory,
     Boolean(isOnlineExam)
   );
   // Extra guard: hide Start if the exam is passed, failed, in-progress, or disqualified
   if (["passed", "failed", "in-progress", "DISQUALIFY"].includes(result)) {
-    
+    showStartButton = false;
+  }
+  // Block Round 2 start if Round 1 was failed
+  if (normalizeCategoryForOrder(studentExam.exam.examCategory) === 'round2') {
+    const failedRound1 = await hasFailedRound1(studentExam.studentId);
+    if (failedRound1) {
+      showStartButton = false;
+    }
   }
 
   return {
@@ -423,9 +456,7 @@ const processExamData = async (studentExam, isOnlineExam) => {
     disqualificationReason: disqualificationReason,
     examid: studentExam.examId,
     isOnlineExam: Boolean(isOnlineExam),
-    showStartButton: ["passed", "failed", "in-progress", "DISQUALIFY"].includes(result)
-      ? false
-      : showStartButton,
+    showStartButton: showStartButton,
     showAnswerkey: Boolean(studentExam.exam && studentExam.exam.showAnswerkey)
   };
 };
@@ -464,6 +495,13 @@ const processUpcomingExam = async (exam, isOnlineExam, studentId) => {
   // Extra guard: hide Start if not upcoming (e.g., disqualified)
   if (result !== "upcoming") {
     showStartButton = false;
+  }
+  // Block Round 2 start if Round 1 was failed
+  if (normalizeCategoryForOrder(exam.examCategory) === 'round2') {
+    const failedRound1 = await hasFailedRound1(studentId);
+    if (failedRound1) {
+      showStartButton = false;
+    }
   }
 
   return {
