@@ -134,7 +134,7 @@ const Mutation = new GraphQLObjectType({
     addCountry: AddCountry,
     deleteCountry: DeleteCountry,
     updateCountry: UpdateCountry,
-    bulkUpdateCountries: BulkUpdateCountries,
+    bulkUpdateCountries: BulkUpdateCountries, 
     CreateOrder,
     VerifyPayment,
     ForgotPassword,
