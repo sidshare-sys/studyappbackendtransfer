@@ -54,7 +54,7 @@ on:
   push:
     branches:
       - main
-      - develop # added dev branch
+      - betadev # use betadev as development branch
 
 jobs:
   deploy-production:
