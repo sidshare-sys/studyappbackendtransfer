@@ -326,8 +326,8 @@ const categoryRank = (typeOrCategory) => {
   return idx === -1 ? 99 : idx;
 };
 
-// Check if the student has FAILED Round 1 (completed with < 60%)
-const hasFailedRound1 = async (studentId) => {
+// Check if Round 1 is failed (<60%) OR the student was disqualified in Round 1
+const hasRound1FailedOrDisqualified = async (studentId) => {
   const completedExams = await StudentExam.findAll({
     where: { studentId, status: 'COMPLETED' },
     include: [{
@@ -344,6 +344,12 @@ const hasFailedRound1 = async (studentId) => {
   });
 
   if (!round1) return false;
+  // If the Round 1 exam exists, first check if student was disqualified for that exam
+  const disq = await DisqualifiedStudent.findOne({
+    where: { studentId, examId: round1.examId, isDisqualified: true }
+  });
+  if (disq) return true;
+
   const examTotalMarks = await calculateExamTotalMarks(round1.examId);
   const totalMarks = round1.score || 0;
   const percentage = examTotalMarks > 0 ? (totalMarks / examTotalMarks) * 100 : 0;
@@ -433,8 +439,8 @@ const processExamData = async (studentExam, isOnlineExam) => {
   }
   // Block Round 2 start if Round 1 was failed
   if (normalizeCategoryForOrder(studentExam.exam.examCategory) === 'round2') {
-    const failedRound1 = await hasFailedRound1(studentExam.studentId);
-    if (failedRound1) {
+    const blockedRound2 = await hasRound1FailedOrDisqualified(studentExam.studentId);
+    if (blockedRound2) {
       showStartButton = false;
     }
   }
@@ -498,8 +504,8 @@ const processUpcomingExam = async (exam, isOnlineExam, studentId) => {
   }
   // Block Round 2 start if Round 1 was failed
   if (normalizeCategoryForOrder(exam.examCategory) === 'round2') {
-    const failedRound1 = await hasFailedRound1(studentId);
-    if (failedRound1) {
+    const blockedRound2 = await hasRound1FailedOrDisqualified(studentId);
+    if (blockedRound2) {
       showStartButton = false;
     }
   }
