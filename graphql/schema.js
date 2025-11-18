@@ -75,6 +75,11 @@ const EmailTrackingQuery = require("./queries/EmailTrackingQuery");
 const { getAllAdmins, getAdminById } = require("./queries/AdminQuery");
 const { getUserDesignMock } = require("./queries/DesignMockQuery");
 const { getUserExamData } = require("./queries/RealExamDataQuery");
+const { serverTime } = require("./queries/ServerTimeQuery");
+const { serverTimeWithZone } = require("./queries/ServerTimeWithZoneQuery");
+const { getTimezones } = require("./queries/TimezoneQuery");
+const { getCaseStudyParagraphs } = require('./queries/CaseStudyParagraphQuery');
+const { createCaseStudyParagraph, updateCaseStudyParagraph, deleteCaseStudyParagraph } = require('./mutations/CaseStudyParagraphMutation');
 
 // Import chat mutations and queries
 const {
@@ -113,6 +118,7 @@ const { submitAdminExam } = require('./mutations/SubmitAdminExamMutation');
 const { checkRunningAdminExam } = require('./queries/CheckRunningAdminExamQuery');
 const { getAdminExamRuns } = require('./queries/GetAdminExamRunsQuery');
 const { getAdminExamRunDetail } = require('./queries/GetAdminExamRunDetailQuery');
+const { getStudentExamRunDetail } = require('./queries/GetStudentExamRunDetailQuery');
 const { DisqualifyStudentDirect } = require('./mutations/DisqualifyStudentMutation');
 const { getStudentExamSummaries } = require('./queries/GetStudentExamSummariesQuery');
 const { getStudentAnswersComparison } = require('./queries/GetStudentAnswersComparisonQuery');
@@ -158,6 +164,9 @@ const Mutation = new GraphQLObjectType({
     ResendVerificationOtp,
     createExam,updateExam, deleteExam,
     createQuestion,updateQuestion, deleteQuestion,
+    createCaseStudyParagraph,
+    updateCaseStudyParagraph,
+    deleteCaseStudyParagraph,
     
     // Chat mutations
     startNewConversation,
@@ -205,6 +214,7 @@ const RootQuery = new GraphQLObjectType({
     getQuestionByNumber,
     getExamQuestions,
     getExamsByPackageAndClass,
+    getCaseStudyParagraphs,
 
     
     // Chat queries
@@ -220,8 +230,8 @@ const RootQuery = new GraphQLObjectType({
    GetReferralByCode,
    GetReferralsByUserId,
    GetStudentsByReferrerUserId,
-   getUserDesignMock,
-   getUserExamData,
+    getUserDesignMock,
+    getUserExamData,
     checkRunningExam,
     checkRunningAdminExam,
     getAdminExamRuns,
@@ -230,6 +240,13 @@ const RootQuery = new GraphQLObjectType({
     getOfflineStudents: getOfflineStudentsQuery,
     getStudentExamsForOffline: getStudentExamsForOfflineQuery,
     getStudentAnswersComparison,
+    getStudentExamRunDetail,
+  
+    // Utility
+    serverTime,
+    serverTimeWithZone
+    ,
+    getTimezones
   },
 });
 

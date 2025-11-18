@@ -11,6 +11,7 @@ const DisqualifiedStudentType = new GraphQLObjectType({
   fields: () => ({
     id: { type: GraphQLInt },
     studentId: { type: GraphQLInt },
+    examId: { type: GraphQLInt },
     reason: { type: GraphQLString },
     isDisqualified: { type: GraphQLBoolean },
     disqualifiedAt: { type: GraphQLString },

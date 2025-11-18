@@ -14,11 +14,14 @@ const Exam=require('./exam')(sequelize, Sequelize.DataTypes);
 const Question=require('./question')(sequelize, Sequelize.DataTypes);
 const StudentAnswer=require('./studentAnswer')(sequelize, Sequelize.DataTypes);
 const StudentExam=require('./studentExam')(sequelize, Sequelize.DataTypes);
+const StudentExamQuestions=require('./StudentExamQuestions')(sequelize, Sequelize.DataTypes);
 const AdminExam=require('./AdminExam')(sequelize, Sequelize.DataTypes);
 const AdminAnswer=require('./AdminAnswer')(sequelize, Sequelize.DataTypes);
 const EmailTracking=require('./EmailTracking')(sequelize, Sequelize.DataTypes);
 const StudentEmailStatus=require('./StudentEmailStatus')(sequelize, Sequelize.DataTypes);
 const DisqualifiedStudent=require('./DisqualifiedStudent')(sequelize, Sequelize.DataTypes);
+const Timezone=require('./Timezone')(sequelize, Sequelize.DataTypes);
+const CaseStudyParagraph=require('./CaseStudyParagraph')(sequelize, Sequelize.DataTypes);
 
 // Chat models
 const PresetQuestion = require('./PresetQuestion')(sequelize, Sequelize.DataTypes);
@@ -41,11 +44,14 @@ const db = {
   Question,
   StudentAnswer,
   StudentExam,
+  StudentExamQuestions,
   AdminExam,
   AdminAnswer,
   EmailTracking,
   StudentEmailStatus,
   DisqualifiedStudent,
+  Timezone,
+  CaseStudyParagraph,
   
   // Chat models
   PresetQuestion,

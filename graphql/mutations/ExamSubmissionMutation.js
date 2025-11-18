@@ -2,6 +2,7 @@ const { GraphQLNonNull } = require("graphql");
 const { ExamSubmissionInputType } = require("../types/ExamSubmissionInputType");
 const ExamSubmissionResponseType = require("../types/ExamSubmissionResponseType");
 const db = require("../models");
+const moment = require('moment-timezone');
 
 const submitExam = {
   type: ExamSubmissionResponseType,
@@ -44,6 +45,10 @@ const submitExam = {
       //   const allowedDurationMinutes = exam.duration || 30; // Default to 30 minutes if not set
 
       //   if (timeDifferenceMinutes > allowedDurationMinutes) {
+      //   const graceSeconds = 5;
+      //   const allowedDurationWithGraceMinutes = allowedDurationMinutes + (graceSeconds / 60);
+
+      //   if (timeDifferenceMinutes > allowedDurationWithGraceMinutes) {
       //     throw new Error(`Time limit exceeded. Exam duration is ${allowedDurationMinutes} minutes, but ${Math.round(timeDifferenceMinutes)} minutes have passed since start.`);
       //   }
       // }
@@ -126,10 +131,12 @@ const submitExam = {
       const percentage = totalPossibleMarks > 0 ? (totalScore / totalPossibleMarks) * 100 : 0;
 
       // Update student exam record
-      const submittedAt = new Date();
+      // const submittedAt = new Date();
+      // Use Asia/Kolkata timezone for accurate local submission time recording
+      const submittedAtIST = moment().tz('Asia/Kolkata').format('YYYY-MM-DD HH:mm:ss');
       await studentExam.update({
         status: 'COMPLETED',
-        submittedAt,
+        submittedAt: submittedAtIST,
         score: totalScore,
         timeTakenSec: totalTimeTakenSec || 0
       }, { transaction });
@@ -144,7 +151,9 @@ const submitExam = {
         correctAnswers,
         totalQuestions: examQuestions.length,
         percentage: Math.round(percentage * 100) / 100, // Round to 2 decimal places
-        submittedAt: submittedAt.toISOString()
+        // submittedAt: submittedAt.toISOString(),
+        // Return timestamp formatted in Asia/Kolkata timezone for consistency
+        submittedAt: submittedAtIST
       };
 
     } catch (error) {

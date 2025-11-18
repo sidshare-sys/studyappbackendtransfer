@@ -59,9 +59,10 @@ module.exports = (sequelize, DataTypes) => {
         comment: 'Date when the exam is scheduled'
       },
       examTime: {
-        type: DataTypes.TIME,
+        //  type: DataTypes.TIME,
+        type: DataTypes.STRING(20),
         allowNull: true,
-        comment: 'Time when the exam is scheduled'
+        comment: 'Time when the exam is scheduled (12-hour format with AM/PM)'
       }
     },
     {
