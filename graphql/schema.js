@@ -118,6 +118,7 @@ const { submitAdminExam } = require('./mutations/SubmitAdminExamMutation');
 const { checkRunningAdminExam } = require('./queries/CheckRunningAdminExamQuery');
 const { getAdminExamRuns } = require('./queries/GetAdminExamRunsQuery');
 const { getAdminExamRunDetail } = require('./queries/GetAdminExamRunDetailQuery');
+const { getStudentExamRunDetail } = require('./queries/GetStudentExamRunDetailQuery');
 const { DisqualifyStudentDirect } = require('./mutations/DisqualifyStudentMutation');
 const { getStudentExamSummaries } = require('./queries/GetStudentExamSummariesQuery');
 const Mutation = new GraphQLObjectType({
@@ -224,12 +225,13 @@ const RootQuery = new GraphQLObjectType({
    GetReferralByCode,
    GetReferralsByUserId,
    GetStudentsByReferrerUserId,
-   getUserDesignMock,
-   getUserExamData,
+    getUserDesignMock,
+    getUserExamData,
     checkRunningExam,
     checkRunningAdminExam,
     getAdminExamRuns,
     getAdminExamRunDetail,
+    getStudentExamRunDetail,
     getStudentExamSummaries
     ,
     // Utility
