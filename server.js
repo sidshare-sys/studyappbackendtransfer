@@ -1,7 +1,6 @@
 const {
   ApolloServerPluginLandingPageLocalDefault,
   ApolloServerPluginLandingPageDisabled,
-  ApolloServerPluginLandingPageGraphQLPlayground,
 } = require("apollo-server-core");
 require("dotenv").config();
 const { ApolloServer } = require("apollo-server-express");
@@ -566,7 +565,7 @@ async function startServer() {
   const server = new ApolloServer({
     schema,
     introspection: true,
-    plugins: [ApolloServerPluginLandingPageGraphQLPlayground()],
+    plugins: [ApolloServerPluginLandingPageLocalDefault({ embed: true })],
     context: ({ req }) => {
       // Get token from Authorization header
       const token = req.headers.authorization?.replace('Bearer ', '');
