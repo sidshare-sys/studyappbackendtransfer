@@ -562,19 +562,11 @@ async function startServer() {
   );
 
   const isProd = process.env.NODE_ENV === "production";
-  const enableProdGraphql = process.env.OPEN_PROD_GRAPHQL === "true";
 
   const server = new ApolloServer({
     schema,
-    // ❌ Disable introspection + landing page in production
-    introspection: enableProdGraphql ? true : !isProd,
-    plugins: [
-      enableProdGraphql
-        ? ApolloServerPluginLandingPageGraphQLPlayground()
-        : isProd
-          ? ApolloServerPluginLandingPageDisabled()
-          : ApolloServerPluginLandingPageLocalDefault({ embed: true }),
-    ],
+    introspection: true,
+    plugins: [ApolloServerPluginLandingPageGraphQLPlayground()],
     context: ({ req }) => {
       // Get token from Authorization header
       const token = req.headers.authorization?.replace('Bearer ', '');
