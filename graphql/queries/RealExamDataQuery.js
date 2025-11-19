@@ -449,52 +449,24 @@ const getUserExamData = {
         // Get IDs of attempted exams (filtered)
         const attemptedExamIds = filteredStudentExams.map(se => se.examId);
 
-        // Get all published exams from student's package or all exams
+        // Get all published exams for student's class/country (ignore packageId)
         let allPackageExams;
-        
-        if (packageId) {
-          // Filter exams by student's package, class and country
-          const where = {
-            packageId: packageId,
-            published: true
-          };
-          if (studentCountry) where.country = studentCountry;
-          // Apply class filter using either string or id
-          if (studentClassStr || studentClassId != null) {
-            where[Op.or] = [];
-            if (studentClassStr) where[Op.or].push({ class: studentClassStr });
-            if (studentClassId != null) where[Op.or].push({ classId: studentClassId });
-          }
-
-          allPackageExams = await Exam.findAll({
-            where,
-            attributes: [
-              'id', 'title', 'examCategory', 'examDate', 
-              'examTime', 'totalQuestions', 'totalMarks','duration','country','class','classId','published','packageId','showAnswerkey'
-            ],
-            order: [['examDate', 'DESC'], ['createdAt', 'DESC']]
-          });
-        } else if (fetchAllExams) {
-          // Fallback: get all published exams if no packageId
-          const where = { published: true };
-          if (studentCountry) where.country = studentCountry;
-          if (studentClassStr || studentClassId != null) {
-            where[Op.or] = [];
-            if (studentClassStr) where[Op.or].push({ class: studentClassStr });
-            if (studentClassId != null) where[Op.or].push({ classId: studentClassId });
-          }
-
-          allPackageExams = await Exam.findAll({
-            where,
-            attributes: [
-              'id', 'title', 'examCategory', 'examDate', 
-              'examTime', 'totalQuestions', 'totalMarks','duration','country','class','classId','published','packageId','showAnswerkey'
-            ],
-            order: [['examDate', 'DESC'], ['createdAt', 'DESC']]
-          });
-        } else {
-          allPackageExams = [];
+        const where = { published: true };
+        if (studentCountry) where.country = studentCountry;
+        if (studentClassStr || studentClassId != null) {
+          where[Op.or] = [];
+          if (studentClassStr) where[Op.or].push({ class: studentClassStr });
+          if (studentClassId != null) where[Op.or].push({ classId: studentClassId });
         }
+
+        allPackageExams = await Exam.findAll({
+          where,
+          attributes: [
+            'id', 'title', 'examCategory', 'examDate', 
+            'examTime', 'totalQuestions', 'totalMarks','duration','country','class','classId','published','packageId','showAnswerkey'
+          ],
+          order: [['examDate', 'DESC'], ['createdAt', 'DESC']]
+        });
 
         // Filter upcoming exams (not attempted yet)
         const upcomingExams = allPackageExams.filter(exam => !attemptedExamIds.includes(exam.id));
