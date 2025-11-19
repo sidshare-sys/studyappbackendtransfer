@@ -1,6 +1,7 @@
 const {
   ApolloServerPluginLandingPageLocalDefault,
   ApolloServerPluginLandingPageDisabled,
+  ApolloServerPluginLandingPageGraphQLPlayground,
 } = require("apollo-server-core");
 require("dotenv").config();
 const { ApolloServer } = require("apollo-server-express");
@@ -569,7 +570,7 @@ async function startServer() {
     introspection: enableProdGraphql ? true : !isProd,
     plugins: [
       enableProdGraphql
-        ? ApolloServerPluginLandingPageLocalDefault({ embed: true })
+        ? ApolloServerPluginLandingPageGraphQLPlayground()
         : isProd
           ? ApolloServerPluginLandingPageDisabled()
           : ApolloServerPluginLandingPageLocalDefault({ embed: true }),
