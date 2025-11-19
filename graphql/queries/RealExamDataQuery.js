@@ -396,7 +396,75 @@ const calculateExamTotalMarks = async (examId) => {
   }, 0);
 };
 
-// Helper function to process exam data from StudentExam
+const getRound1BlockInfo = async (studentId) => {
+  const studentExams = await StudentExam.findAll({
+    where: { studentId },
+    include: [{
+      model: Exam,
+      as: 'exam',
+      attributes: ['id', 'examCategory']
+    }],
+    order: [['createdAt', 'DESC']]
+  });
+
+  const round1Attempt = studentExams.find(se => {
+    const cat = normalizeCategoryForOrder(se.exam?.examCategory);
+    return cat === 'round1';
+  });
+
+  let disqualified = false;
+  let failed = false;
+  let inProgress = false;
+
+  if (round1Attempt) {
+    const disq = await DisqualifiedStudent.findOne({
+      where: { studentId, examId: round1Attempt.examId, isDisqualified: true }
+    });
+    disqualified = Boolean(disq);
+
+    if (round1Attempt.status === 'COMPLETED') {
+      const examTotalMarks = await calculateExamTotalMarks(round1Attempt.examId);
+      const totalMarks = round1Attempt.score || 0;
+      const percentage = examTotalMarks > 0 ? (totalMarks / examTotalMarks) * 100 : 0;
+      failed = percentage < 60;
+    } else if (round1Attempt.status === 'IN_PROGRESS') {
+      inProgress = true;
+    }
+  } else {
+    const disqRows = await DisqualifiedStudent.findAll({
+      where: { studentId, isDisqualified: true },
+      attributes: ['examId']
+    });
+    for (const row of disqRows) {
+      const exam = await Exam.findByPk(row.examId, { attributes: ['examCategory'] });
+      if (normalizeCategoryForOrder(exam?.examCategory) === 'round1') {
+        disqualified = true;
+        break;
+      }
+    }
+  }
+
+  return { disqualified, failed, inProgress };
+};
+
+const computeStartButtonReason = async (examCategory, isOnlineExam, studentId, result) => {
+  const norm = normalizeCategoryForOrder(examCategory);
+  if (!isOnlineExam && (norm === 'round1' || norm === 'round2')) {
+    return 'You selected the Offline Mode during registration. You cannot appear for the exam online. For assistance, please contact your school.';
+  }
+  if (norm === 'round2') {
+    const info = await getRound1BlockInfo(studentId);
+    if (info.disqualified) return 'You were disqualified in Round 1. You cannot appear for Round 2.';
+    if (info.failed) return 'You failed Round 1. You cannot appear for Round 2.';
+    if (info.inProgress) return 'Your Round 1 exam is still in progress. You cannot start Round 2.';
+  }
+  if (result === 'in-progress') return 'Your exam is already in progress.';
+  if (result === 'passed') return 'You have already passed this exam.';
+  if (result === 'failed') return 'You have already completed this exam.';
+  if (result === 'DISQUALIFY') return 'You have been disqualified from this exam.';
+  return null;
+};
+
 const processExamData = async (studentExam, isOnlineExam) => {
   // Get all answers for this student exam
   const studentAnswers = await StudentAnswer.findAll({
@@ -467,6 +535,13 @@ const processExamData = async (studentExam, isOnlineExam) => {
     }
   }
 
+  const startButtonReason = showStartButton ? null : await computeStartButtonReason(
+    studentExam.exam.examCategory,
+    Boolean(isOnlineExam),
+    studentExam.studentId,
+    result
+  );
+
   return {
     name: studentExam.exam.title || "Exam",
     type: studentExam.exam.examCategory || "mock",
@@ -485,6 +560,7 @@ const processExamData = async (studentExam, isOnlineExam) => {
     examid: studentExam.examId,
     isOnlineExam: Boolean(isOnlineExam),
     showStartButton: showStartButton,
+    startButtonReason: startButtonReason,
     showAnswerkey: Boolean(studentExam.exam && studentExam.exam.showAnswerkey)
   };
 };
@@ -532,6 +608,14 @@ const processUpcomingExam = async (exam, isOnlineExam, studentId) => {
     }
   }
 
+  const upcomingResult = result;
+  const startButtonReason = showStartButton ? null : await computeStartButtonReason(
+    exam.examCategory,
+    Boolean(isOnlineExam),
+    studentId,
+    upcomingResult
+  );
+
   return {
     name: exam.title || "Exam",
     type: exam.examCategory || "mock",
@@ -550,6 +634,7 @@ const processUpcomingExam = async (exam, isOnlineExam, studentId) => {
     examid: exam.id,
     isOnlineExam: Boolean(isOnlineExam),
     showStartButton,
+    startButtonReason,
     showAnswerkey: Boolean(exam && exam.showAnswerkey)
   };
 };

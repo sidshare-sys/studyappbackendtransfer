@@ -20,6 +20,7 @@ const RealExamDataType = new GraphQLObjectType({
     examid:{type:GraphQLInt},
     isOnlineExam: { type: GraphQLBoolean },
     showStartButton: { type: GraphQLBoolean },
+    startButtonReason: { type: GraphQLString },
     showAnswerkey: { type: GraphQLBoolean }
   }),
 });
