@@ -460,7 +460,7 @@ const computeStartButtonReason = async (examCategory, isOnlineExam, studentId, r
   }
   if (result === 'in-progress') return 'Your exam is already in progress.';
   if (result === 'passed') return 'You have already passed this exam.';
-  if (result === 'failed') return 'You have already completed this exam.';
+  if (result === 'failed') return 'You have already completed this exam and failed.';
   if (result === 'DISQUALIFY') return 'You have been disqualified from this exam.';
   return null;
 };
