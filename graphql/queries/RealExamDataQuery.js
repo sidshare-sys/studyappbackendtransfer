@@ -1,4 +1,5 @@
 const { GraphQLInt, GraphQLNonNull, GraphQLList } = require("graphql");
+const moment = require('moment-timezone');
 const RealExamDataResponseType = require("../types/RealExamDataResponseType");
 const { StudentExam, Exam, StudentAnswer, Question, User, DisqualifiedStudent } = require("../models");
 const { Op } = require("sequelize");
@@ -344,6 +345,32 @@ const processUpcomingExam = async (exam, isOnlineExam, studentId) => {
     upcomingResult
   );
 
+  // If the scheduled start window (first 15 minutes) has closed, show reason and mark as not-attempted.
+  let finalStartButtonReason = startButtonReason;
+  if (exam.examDate && examTime) {
+    const timeRaw = String(examTime).trim();
+    const hasAmPm = /\b(am|pm)\b/i.test(timeRaw);
+    const hasSeconds = timeRaw.split(':').length === 3;
+    const timeFormat = hasAmPm
+      ? (hasSeconds ? 'YYYY-MM-DD hh:mm:ss A' : 'YYYY-MM-DD hh:mm A')
+      : (hasSeconds ? 'YYYY-MM-DD HH:mm:ss' : 'YYYY-MM-DD HH:mm');
+
+    const scheduledStartIST = moment.tz(`${exam.examDate} ${timeRaw}`, timeFormat, 'Asia/Kolkata');
+    const nowIST = moment().tz('Asia/Kolkata');
+    if (scheduledStartIST.isValid()) {
+      const windowStart = scheduledStartIST.clone();
+      const windowEnd = scheduledStartIST.clone().add(15, 'minutes');
+      const windowClosed = nowIST.isAfter(windowEnd);
+      if (windowClosed) {
+        const startStr = windowStart.format('hh:mm A');
+        const endStr = windowEnd.format('hh:mm A');
+        finalStartButtonReason = `Your login window was from ${startStr} to ${endStr}.\nYou did not start the exam within the allowed time.\nYou cannot appear for the exam now.`;
+        showStartButton = false;
+        if (status === 'upcoming') status = 'not-attempted';
+      }
+    }
+  }
+
   return {
     name: exam.title || "Exam",
     type: exam.examCategory || "mock",
@@ -362,7 +389,7 @@ const processUpcomingExam = async (exam, isOnlineExam, studentId) => {
     examid: exam.id,
     isOnlineExam: Boolean(isOnlineExam),
     showStartButton,
-    startButtonReason,
+    startButtonReason: finalStartButtonReason,
     showAnswerkey: Boolean(exam && exam.showAnswerkey)
   };
 };

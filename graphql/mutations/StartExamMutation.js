@@ -64,8 +64,6 @@ const startExam = {
       }
 
       // Validate scheduled start time against current Indian time (Asia/Kolkata)
-      // Strict check: allow starting only at the scheduled minute (IST)
-      
       if (exam.examDate && exam.examTime) {
         const timeRaw = String(exam.examTime).trim();
 
@@ -90,13 +88,21 @@ const startExam = {
           };
         }
 
-        // Compare at minute precision for strict start
-        const scheduledMinute = scheduledStartIST.format('YYYY-MM-DD HH:mm');
-        const currentMinute = nowIST.format('YYYY-MM-DD HH:mm');
-        if (currentMinute !== scheduledMinute) {
+        const windowStart = scheduledStartIST.clone();
+        const windowEnd = scheduledStartIST.clone().add(15, 'minutes');
+        if (nowIST.isBefore(windowStart)) {
           return {
             success: false,
-            message: `Not the correct start time. Scheduled IST: ${scheduledMinute}. Current IST: ${currentMinute}`,
+            message: 'Wait until your scheduled exam time to start',
+            studentExamId: null,
+            startedAt: null,
+            status: null
+          };
+        }
+        if (nowIST.isAfter(windowEnd)) {
+          return {
+            success: false,
+            message: 'Start window closed. You can start only within the first 15 minutes of the scheduled time',
             studentExamId: null,
             startedAt: null,
             status: null
