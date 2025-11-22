@@ -71,6 +71,11 @@ function normalizeAnswerToString(answer) {
   }
 }
 
+function stripHtml(input) {
+  if (!input) return '';
+  return String(input).replace(/<[^>]*>/g, '').trim();
+}
+
 const getStudentExamRunDetail = {
   type: StudentExamRunDetailType,
   args: {
@@ -138,11 +143,25 @@ const getStudentExamRunDetail = {
       if (ans && ans.answer) {
         try {
           const parsed = typeof ans.answer === 'string' ? JSON.parse(ans.answer) : ans.answer;
-          const sel = parsed && parsed.selectedAnswer ? String(parsed.selectedAnswer) : '';
-          const txt = parsed && parsed.textAnswer ? String(parsed.textAnswer) : '';
-          submittedAnswer = sel || txt || '';
+          const sel = parsed && parsed.selectedAnswer ? String(parsed.selectedAnswer).trim() : '';
+          const txtRaw = parsed && parsed.textAnswer ? String(parsed.textAnswer).trim() : '';
+          const txtStripped = stripHtml(txtRaw);
+          const qStripped = stripHtml(q.questionText || '');
+          if (q.questionType === 'MCQ') {
+            submittedAnswer = sel || (txtStripped && txtStripped !== qStripped ? txtRaw : '');
+          } else {
+            submittedAnswer = sel || (txtStripped ? txtRaw : '');
+          }
         } catch {
-          submittedAnswer = normalizeAnswerToString(ans.answer);
+          const raw = normalizeAnswerToString(ans.answer).trim();
+          const rawStripped = stripHtml(raw);
+          if (q.questionType === 'MCQ') {
+            const letter = rawStripped.length === 1 && /^[A-Za-z]$/.test(rawStripped) ? rawStripped.toUpperCase() : '';
+            submittedAnswer = letter;
+          } else {
+            const qText = stripHtml(q.questionText || '');
+            submittedAnswer = rawStripped && rawStripped !== qText ? raw : '';
+          }
         }
       }
 
