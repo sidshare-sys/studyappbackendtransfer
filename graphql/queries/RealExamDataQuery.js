@@ -367,6 +367,7 @@ const processUpcomingExam = async (exam, isOnlineExam, studentId) => {
         finalStartButtonReason = `Your login window was from ${startStr} to ${endStr}.\nYou did not start the exam within the allowed time.\nYou cannot appear for the exam now.`;
         showStartButton = false;
         if (status === 'upcoming') status = 'not-attempted';
+        if (result === 'upcoming') result = 'not-attempted';
       }
     }
   }
