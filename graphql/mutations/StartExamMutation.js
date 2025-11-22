@@ -66,43 +66,43 @@ const startExam = {
       // Validate scheduled start time against current Indian time (Asia/Kolkata)
       // Strict check: allow starting only at the scheduled minute (IST)
       
-      // if (exam.examDate && exam.examTime) {
-      //   const timeRaw = String(exam.examTime).trim();
+      if (exam.examDate && exam.examTime) {
+        const timeRaw = String(exam.examTime).trim();
 
-      //   // Detect whether time is 12-hour with AM/PM or 24-hour, and whether it includes seconds
-      //   const hasAmPm = /\b(am|pm)\b/i.test(timeRaw);
-      //   const hasSeconds = timeRaw.split(':').length === 3;
-      //   const timeFormat = hasAmPm
-      //     ? (hasSeconds ? 'YYYY-MM-DD hh:mm:ss A' : 'YYYY-MM-DD hh:mm A')
-      //     : (hasSeconds ? 'YYYY-MM-DD HH:mm:ss' : 'YYYY-MM-DD HH:mm');
+        // Detect whether time is 12-hour with AM/PM or 24-hour, and whether it includes seconds
+        const hasAmPm = /\b(am|pm)\b/i.test(timeRaw);
+        const hasSeconds = timeRaw.split(':').length === 3;
+        const timeFormat = hasAmPm
+          ? (hasSeconds ? 'YYYY-MM-DD hh:mm:ss A' : 'YYYY-MM-DD hh:mm A')
+          : (hasSeconds ? 'YYYY-MM-DD HH:mm:ss' : 'YYYY-MM-DD HH:mm');
 
-      //   const scheduledStartIST = moment.tz(`${exam.examDate} ${timeRaw}`, timeFormat, 'Asia/Kolkata');
-      //   const nowIST = moment().tz('Asia/Kolkata');
+        const scheduledStartIST = moment.tz(`${exam.examDate} ${timeRaw}`, timeFormat, 'Asia/Kolkata');
+        const nowIST = moment().tz('Asia/Kolkata');
 
-      //   if (!scheduledStartIST.isValid()) {
-      //     return {
-      //       success: false,
-      //       // message: `Invalid scheduled time format: ${exam.examDate} ${timeRaw}. Expected formats like 'YYYY-MM-DD hh:mm A' or 'YYYY-MM-DD HH:mm'.`,
-      //       message: 'Wait until your exam time to start the exam',
-      //       studentExamId: null,
-      //       startedAt: null,
-      //       status: null
-      //     };
-      //   }
+        if (!scheduledStartIST.isValid()) {
+          return {
+            success: false,
+            // message: `Invalid scheduled time format: ${exam.examDate} ${timeRaw}. Expected formats like 'YYYY-MM-DD hh:mm A' or 'YYYY-MM-DD HH:mm'.`,
+            message: 'Wait until your exam time to start the exam',
+            studentExamId: null,
+            startedAt: null,
+            status: null
+          };
+        }
 
-      //   // Compare at minute precision for strict start
-      //   const scheduledMinute = scheduledStartIST.format('YYYY-MM-DD HH:mm');
-      //   const currentMinute = nowIST.format('YYYY-MM-DD HH:mm');
-      //   if (currentMinute !== scheduledMinute) {
-      //     return {
-      //       success: false,
-      //       message: `Not the correct start time. Scheduled IST: ${scheduledMinute}. Current IST: ${currentMinute}`,
-      //       studentExamId: null,
-      //       startedAt: null,
-      //       status: null
-      //     };
-      //   }
-      // }
+        // Compare at minute precision for strict start
+        const scheduledMinute = scheduledStartIST.format('YYYY-MM-DD HH:mm');
+        const currentMinute = nowIST.format('YYYY-MM-DD HH:mm');
+        if (currentMinute !== scheduledMinute) {
+          return {
+            success: false,
+            message: `Not the correct start time. Scheduled IST: ${scheduledMinute}. Current IST: ${currentMinute}`,
+            studentExamId: null,
+            startedAt: null,
+            status: null
+          };
+        }
+      }
 
       // Create new student exam record with IN_PROGRESS status
       // const currentTime = new Date();
