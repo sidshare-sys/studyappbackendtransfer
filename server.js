@@ -178,7 +178,7 @@ async function startServer() {
   app.get("/appversion", (req, res) => {
     const currentiosversion = process.env.IOS_APP_VERSION || "1.0.0";
     const currentandroidversion = process.env.ANDROID_APP_VERSION || "1.0.0";
-    const forceupdate = String(process.env.FORCE_UPDATE || "false").toLowerCase() === "true";
+    const forceupdate = String(process.env.FORCE_UPDATE || "true").toLowerCase() === "true";
 
     res.json({ currentiosversion, currentandroidversion, forceupdate });
   });
