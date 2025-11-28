@@ -1,5 +1,6 @@
 const { GraphQLList, GraphQLInt, GraphQLString, GraphQLBoolean } = require("graphql");
 const { Zone, Country } = require("../models");
+const { Op } = require("sequelize");
 const ZoneType = require("../types/ZoneType");
 
 const getZonesByCountry = {
@@ -8,8 +9,10 @@ const getZonesByCountry = {
     countryId: { type: GraphQLInt },
     countryName: { type: GraphQLString },
     onlyActive: { type: GraphQLBoolean },
+    search: { type: GraphQLString },
+    startsWith: { type: GraphQLString },
   },
-  async resolve(_, { countryId, countryName, onlyActive = true }) {
+  async resolve(_, { countryId, countryName, onlyActive = true, search, startsWith }) {
     let resolvedCountryId = countryId;
     if (!resolvedCountryId && countryName) {
       const c = await Country.findOne({ where: { name: countryName } });
@@ -20,7 +23,12 @@ const getZonesByCountry = {
     const where = { countryId: resolvedCountryId };
     if (onlyActive) where.isActive = true;
 
-    return Zone.findAll({ where, order: [["zoneNumber", "ASC"]] });
+    const andConds = [];
+    if (search) andConds.push({ name: { [Op.like]: `%${search}%` } });
+    if (startsWith) andConds.push({ name: { [Op.like]: `${startsWith}%` } });
+    if (andConds.length) where[Op.and] = andConds;
+
+    return Zone.findAll({ where, order: [["name", "ASC"]] });
   },
 };
 

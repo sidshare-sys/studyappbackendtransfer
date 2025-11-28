@@ -8,7 +8,7 @@ const {
 const UserType = require("../types/UserType");
 const MessageType = require("../types/MessageType");
 const RegisterResponseType = require("../types/RegisterResponseType");
-const { User, Zone, Country } = require("../models");
+const { User, Zone, Country, School } = require("../models");
 const moment = require("moment");
 
 const {
@@ -48,6 +48,7 @@ const Register = {
       description: "Country name (default: India)",
     },
     zoneId: { type: GraphQLInt, description: "Zone id within the selected country" },
+    schoolId: { type: GraphQLInt, description: "School id within the selected zone" },
     isOnlineExam: { type: new GraphQLNonNull(GraphQLBoolean) } 
   },
   async resolve(
@@ -62,6 +63,7 @@ const Register = {
       class: userClass,
       country,
       zoneId,
+      schoolId,
       isOnlineExam,
     }
   ) {
@@ -94,6 +96,7 @@ const Register = {
       const otp = Math.floor(100000 + Math.random() * 900000).toString();
 
       let finalZoneId = null;
+      let finalSchoolId = null;
       if (zoneId != null) {
         const zone = await Zone.findByPk(zoneId);
         if (!zone) {
@@ -108,6 +111,17 @@ const Register = {
         finalZoneId = zone.id;
       }
 
+      if (schoolId != null) {
+        const school = await School.findByPk(schoolId);
+        if (!school) {
+          return { success: false, message: "Invalid school", user: null };
+        }
+        if (finalZoneId != null && school.zoneId !== finalZoneId) {
+          return { success: false, message: "School does not belong to selected zone", user: null };
+        }
+        finalSchoolId = school.id;
+      }
+
       const newUser = await User.create({
         fullname,
         email,
@@ -119,6 +133,7 @@ const Register = {
         country,
         otp,
         zoneId: finalZoneId,
+        schoolId: finalSchoolId,
         isOnlineExam,
         isVerified: false,
         isPaid: false,
@@ -425,10 +440,11 @@ const AddUser = {
     isOnlineExam: { type: GraphQLBoolean },
     country: { type: GraphQLString },
     zoneId: { type: GraphQLInt },
+    schoolId: { type: GraphQLInt },
   },
   async resolve(
     _,
-    { fullname, email, mobile, password, dob, gender, class: userClass, isOnlineExam, country, zoneId }
+    { fullname, email, mobile, password, dob, gender, class: userClass, isOnlineExam, country, zoneId, schoolId }
   ) {
     try {
       const existing = await User.findOne({ where: { email } });
@@ -445,6 +461,7 @@ const AddUser = {
       const hashedPassword = await hashPassword(password);
 
       let finalZoneId = null;
+      let finalSchoolId = null;
       if (zoneId != null) {
         const zone = await Zone.findByPk(zoneId);
         if (!zone) {
@@ -459,6 +476,17 @@ const AddUser = {
         finalZoneId = zone.id;
       }
 
+      if (schoolId != null) {
+        const school = await School.findByPk(schoolId);
+        if (!school) {
+          return { success: false, message: "Invalid school", user: null };
+        }
+        if (finalZoneId != null && school.zoneId !== finalZoneId) {
+          return { success: false, message: "School does not belong to selected zone", user: null };
+        }
+        finalSchoolId = school.id;
+      }
+
       const user = await User.create({
         fullname,
         email,
@@ -470,6 +498,7 @@ const AddUser = {
         isOnlineExam: isOnlineExam || false,
         country: country || "India",
         zoneId: finalZoneId,
+        schoolId: finalSchoolId,
         isVerified: true,
       });
 
@@ -515,6 +544,7 @@ const UpdateUser = {
     isVerified: { type: GraphQLBoolean },
     isPaid: { type: GraphQLBoolean },
     zoneId: { type: GraphQLInt },
+    schoolId: { type: GraphQLInt },
   },
   async resolve(_, args) {
     try {
@@ -548,6 +578,17 @@ const UpdateUser = {
           if (c && zone.countryId !== c.id) {
             return { success: false, message: "Zone does not belong to selected country", user: null };
           }
+        }
+      }
+
+      if (args.schoolId != null) {
+        const school = await School.findByPk(args.schoolId);
+        if (!school) {
+          return { success: false, message: "Invalid school", user: null };
+        }
+        const targetZoneId = args.zoneId != null ? args.zoneId : user.zoneId;
+        if (targetZoneId != null && school.zoneId !== targetZoneId) {
+          return { success: false, message: "School does not belong to selected zone", user: null };
         }
       }
 

@@ -17,6 +17,10 @@ module.exports = (sequelize, DataTypes) => {
         foreignKey: "zoneId",
         as: "zone",
       });
+      User.belongsTo(models.School, {
+        foreignKey: "schoolId",
+        as: "school",
+      });
     }
   }
 
@@ -60,6 +64,7 @@ module.exports = (sequelize, DataTypes) => {
       
       },
       zoneId: { type: DataTypes.INTEGER, allowNull: true },
+      schoolId: { type: DataTypes.INTEGER, allowNull: true },
     },
     {
       sequelize,

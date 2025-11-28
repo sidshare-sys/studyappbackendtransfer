@@ -81,6 +81,8 @@ const { getTimezones } = require("./queries/TimezoneQuery");
 const { getCaseStudyParagraphs } = require('./queries/CaseStudyParagraphQuery');
 const { AddZone, UpdateZone, DeleteZone } = require('./mutations/ZoneMutation');
 const { getZonesByCountry } = require('./queries/ZoneQuery');
+const { AddSchool, UpdateSchool, DeleteSchool } = require('./mutations/SchoolMutation');
+const { getSchoolsByZone, getSchoolsByZoneAdmin } = require('./queries/SchoolQuery');
 const { createCaseStudyParagraph, updateCaseStudyParagraph, deleteCaseStudyParagraph } = require('./mutations/CaseStudyParagraphMutation');
 
 // Import chat mutations and queries
@@ -193,6 +195,9 @@ const Mutation = new GraphQLObjectType({
     addZone: AddZone,
     updateZone: UpdateZone,
     deleteZone: DeleteZone,
+    addSchool: AddSchool,
+    updateSchool: UpdateSchool,
+    deleteSchool: DeleteSchool,
   },
 });
 
@@ -254,6 +259,9 @@ const RootQuery = new GraphQLObjectType({
     getTimezones
     ,
     getZonesByCountry
+    ,
+    getSchoolsByZone,
+    getSchoolsByZoneAdmin
   },
 });
 

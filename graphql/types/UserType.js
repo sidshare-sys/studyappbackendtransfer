@@ -15,6 +15,7 @@ const UserType = new GraphQLObjectType({
     isVerified: { type: GraphQLBoolean },
     isPaid: {type: GraphQLBoolean },
     zoneId: { type: GraphQLInt },
+    schoolId: { type: GraphQLInt },
     createdAt: { type: GraphQLString },
     updatedAt: { type: GraphQLString },
   }),

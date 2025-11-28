@@ -7,6 +7,11 @@ module.exports = (sequelize, DataTypes) => {
         foreignKey: "countryId",
         as: "country",
       });
+      Zone.hasMany(models.School, {
+        foreignKey: "zoneId",
+        as: "schools",
+        onDelete: "CASCADE",
+      });
     }
   }
 
