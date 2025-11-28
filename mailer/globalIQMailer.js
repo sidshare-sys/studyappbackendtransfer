@@ -104,6 +104,14 @@ router.options("/bulk-round2-selected", (req, res) => {
   res.sendStatus(200);
 });
 
+// CORS for Stage 3 Instructions bulk endpoint
+router.options("/bulk-stage3-instructions", (req, res) => {
+  res.header("Access-Control-Allow-Origin", "*");
+  res.header("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.header("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  res.sendStatus(200);
+});
+
 // ✅ Handle Global IQ Science Quest welcome email
 router.post("/welcome", async (req, res) => {
   const { email, studentName, allowDuplicate = false } = req.body;
@@ -831,6 +839,53 @@ async function getLatestRound1Summary(userId) {
   }
 }
 
+// Helper: Get latest completed Round 2 exam summary for a user (80% pass)
+const PASS_PERCENTAGE_R2 = 80;
+async function getLatestRound2Summary(userId) {
+  try {
+    const row = await StudentExam.findOne({
+      where: { studentId: userId, status: 'COMPLETED' },
+      order: [
+        ['submittedAt', 'DESC'],
+        ['startedAt', 'DESC'],
+        ['createdAt', 'DESC'],
+      ],
+      include: [
+        {
+          model: Exam,
+          as: 'exam',
+          attributes: ['id', 'title', 'examCategory', 'totalMarks'],
+          where: { examCategory: 'round-2' }
+        }
+      ]
+    });
+
+    if (!row || !row.exam) return null;
+
+    const totalMarks = Number(row.exam.totalMarks || 0);
+    const score = Number(row.score || 0);
+    const percentage = totalMarks > 0 ? (score / totalMarks) * 100 : 0;
+    const qualifyMarks = Math.round((PASS_PERCENTAGE_R2 / 100) * totalMarks);
+    const shortByMarks = Math.max(qualifyMarks - score, 0);
+    const shortByPercentage = Math.max(PASS_PERCENTAGE_R2 - percentage, 0);
+
+    return {
+      examId: row.examId,
+      examTitle: row.exam.title,
+      totalMarks,
+      score,
+      percentage,
+      qualifyMarks,
+      shortByMarks,
+      shortByPercentage,
+      isPassed: percentage >= PASS_PERCENTAGE_R2
+    };
+  } catch (e) {
+    console.error('Error fetching Round 2 summary:', e);
+    return null;
+  }
+}
+
 // Helper: Map class to Round 2 Model Paper path if available
 function getRound2ModelPaperPath(userClass) {
   try {
@@ -979,6 +1034,310 @@ router.post('/round2-selected', async (req, res) => {
     }
     console.error('Error sending Round 2 Selected email:', error);
     return res.status(500).json({ message: 'Failed to send Round 2 Selected email', error: error.message });
+  }
+});
+
+// ✅ Send "Stage 3 Instructions" email (single) - only for Round 2 passed (80%+)
+router.post('/stage3-instructions', async (req, res) => {
+  const { email, studentName, allowDuplicate = false } = req.body;
+  if (!email) {
+    return res.status(400).json({ message: 'Email is required.' });
+  }
+
+  let user = null;
+  const emailSubject = '🎉 Congratulations! You Are Selected for Stage 3 – Global Science Quest 🏆';
+
+  try {
+    user = await findUserByEmail(email);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found with this email address.' });
+    }
+
+    const r2 = await getLatestRound2Summary(user.id);
+    if (!r2) {
+      return res.status(400).json({ message: 'No Round 2 exam record found for this user.' });
+    }
+    if (!r2.isPassed) {
+      return res.status(400).json({ message: 'User did not qualify Round 2 (80%+ required). This email is only for Round 2 passed students.' });
+    }
+
+    if (!allowDuplicate) {
+      const alreadyReceived = await hasUserReceivedEmail(user.id, 'stage3_instructions');
+      if (alreadyReceived) {
+        return res.status(409).json({ 
+          message: 'Stage 3 Instructions email has already been sent to this user.',
+          suggestion: 'Set allowDuplicate=true in request body to send anyway.'
+        });
+      }
+    }
+
+
+    await transporter.sendMail({
+      from: `"${COMPANY_NAME}" <${SUPPORT_EMAIL_SENDER}>`,
+      to: email,
+      subject: emailSubject,
+      attachments: [
+        { filename: 'logo.jpg', path: 'assets/logo/logo.jpg', cid: 'companylogo' },
+      ],
+      html: `
+      <div style="max-width:650px;margin:0 auto;font-family:Arial,sans-serif;line-height:1.65;color:#374151;background:#f9fafb;">
+        <div style="background:#0b2d6e;padding:22px;text-align:center;">
+          <div style="color:#fff;font-size:24px;font-weight:bold;">TWILIGHT FINLAND</div>
+          <div style="color:#f59e0b;font-size:15px;margin-top:6px;">Global IQ Olympiad Team 🏆</div>
+        </div>
+        <div style="padding:28px 22px;background:#fff;">
+          <h2 style="color:#0b2d6e;margin:0 0 10px 0;font-size:22px;">🌟 Congratulations! You Are Selected for Stage 3 – Global Science Quest</h2>
+          <p style="margin:8px 0;color:#374151;">Dear ${studentName || user.fullname || 'Student'},</p>
+          <p style="margin:8px 0;color:#374151;">Congratulations on successfully clearing Stage 2 of the Global Science Quest!</p>
+          <p style="margin:8px 0;color:#374151;">Your hard work, scientific curiosity, and dedication have brought you to the Final Round – Stage 3, and we are extremely proud of you.</p>
+          <div style="background:#ecfdf5;padding:16px;border-radius:8px;margin:16px 0;border-left:4px solid #10b981;">
+            <p style="margin:0;color:#065f46;font-size:15px;">Round 2 Score: <strong style="color:#0b2d6e;">${Math.round(r2.score)}</strong> / ${r2.totalMarks} (<strong style="color:#0b2d6e;">${r2.percentage.toFixed(2)}%</strong>)</p>
+          </div>
+          <h3 style="color:#0b2d6e;margin:18px 0 10px 0;font-size:18px;">Stage 3 – Innovation Project (Final Round)</h3>
+          <ul style="margin:0 0 10px 18px;color:#374151;">
+            <li style="margin-bottom:6px;">🗓 Final Round Date: 18 January 2026 (date may vary by region. Please confirm with your school)</li>
+            <li style="margin-bottom:6px;">🗓 Project Report Submission Deadline: 15 January 2026</li>
+            <li style="margin-bottom:6px;">💰 Stage 3 Participation Fee: ₹330</li>
+          </ul>
+          <p style="margin:8px 0;color:#374151;">All students who wish to participate in Stage 3 must complete the payment of ₹330. Kindly pay at your school.</p>
+          <p style="margin:8px 0;color:#374151;">In Stage 3, every student must prepare a Science Innovation Project based on any ONE topic from the syllabus (your subject index) already given to you.</p>
+          <p style="margin:8px 0;color:#374151;">Your project can be experimental, creative, technology-based, or research-based.</p>
+          <div style="background:#fff7ed;padding:16px;border-radius:8px;margin:16px 0;border-left:4px solid #f59e0b;">
+            <h4 style="color:#0b2d6e;margin:0 0 8px 0;font-size:16px;">🔹 Project Options (Choose ANY ONE)</h4>
+            <ol style="margin:0;padding-left:18px;color:#374151;">
+              <li style="margin-bottom:6px;">Live Working Model</li>
+              <li style="margin-bottom:6px;">Science Experiment Demonstration</li>
+              <li style="margin-bottom:6px;">Technology/Innovation Prototype</li>
+              <li style="margin-bottom:6px;">Research & Survey-Based Study</li>
+              <li style="margin-bottom:6px;">Environmental Improvement Project</li>
+              <li style="margin-bottom:0;">Creative Model or Simulation</li>
+            </ol>
+          </div>
+          <div style="background:#eef2ff;padding:16px;border-radius:8px;margin:16px 0;border-left:4px solid #6366f1;">
+            <h4 style="color:#0b2d6e;margin:0 0 8px 0;font-size:16px;">📄 Stage 3 Report (1 Page) — Submission before 15 January 2026</h4>
+            <ul style="margin:0;padding-left:18px;color:#374151;">
+              <li style="margin-bottom:6px;">Project Title</li>
+              <li style="margin-bottom:6px;">Aim of the Project</li>
+              <li style="margin-bottom:6px;">Objective Behind Choosing This Topic</li>
+              <li style="margin-bottom:6px;">Short Explanation of What You Will Present</li>
+              <li style="margin-bottom:6px;">Materials Used (if applicable)</li>
+              <li style="margin-bottom:0;">Expected Outcome</li>
+            </ul>
+          </div>
+          <div style="background:#e0f2fe;padding:16px;border-radius:8px;margin:16px 0;border-left:4px solid #3ba9f4;">
+            <h4 style="color:#0b2d6e;margin:0 0 8px 0;font-size:16px;">🎥 Stage 3 – Live Online Jury Round (18 January 2026)</h4>
+            <p style="margin:8px 0;color:#374151;">The final round will be conducted as a live online presentation in front of an international jury.</p>
+            <ul style="margin:0;padding-left:18px;color:#374151;">
+              <li style="margin-bottom:6px;">Show your project live on camera</li>
+              <li style="margin-bottom:6px;">Explain your concept</li>
+              <li style="margin-bottom:0;">Answer questions from the jury</li>
+            </ul>
+          </div>
+          <div style="background:#f9fafb;padding:16px;border-radius:8px;margin:16px 0;border-left:4px solid #10b981;">
+            <h4 style="color:#0b2d6e;margin:0 0 8px 0;font-size:16px;">Special Note for Grades 1 & 2</h4>
+            <p style="margin:8px 0;color:#374151;">Parents are allowed to accompany the child during the live round to help maintain discipline, behaviour, and proper presentation conduct.</p>
+            <p style="margin:8px 0;color:#374151;">However, the explanation of the project must be done by the student only.</p>
+          </div>
+          <h3 style="color:#0b2d6e;margin:18px 0 10px 0;font-size:18px;">We Believe in You!</h3>
+          <p style="margin:8px 0;color:#374151;">Reaching Stage 3 is already a great achievement. Prepare confidently and give your best performance in the final round.</p>
+          <p style="margin:8px 0;color:#374151;">If you have any questions, feel free to contact us.</p>
+          <p style="margin:8px 0;color:#374151;">Wishing you all the best for Stage 3!</p>
+          <p style="margin:8px 0;color:#374151;">Twilight Finland – Global Science Quest Team</p>
+          <p style="margin:12px 0 0 0;color:#374151;">For support, write to <a href="mailto:${SUPPORT_EMAIL}" style="color:#3ba9f4;text-decoration:none;">${SUPPORT_EMAIL}</a>.</p>
+        </div>
+        <div style="background:#f9fafb;padding:22px;border-top:3px solid #f59e0b;">
+          <div style="text-align:left;">
+            <p style="margin:0 0 5px 0;color:#0b2d6e;font-size:12px;">Warm regards,</p>
+            <p style="margin:0 0 18px 0;color:#0b2d6e;font-size:12px;font-weight:bold;">Twilight Finland Team</p>
+            <div style="color:#374151;font-size:14px;line-height:1.6;">
+              <p style="margin:2px 0;">📧 <a href="mailto:${SUPPORT_EMAIL}" style="color:#3ba9f4;text-decoration:none;">${SUPPORT_EMAIL}</a></p>
+              <p style="margin:2px 0;">📞 <a href="tel:${COMPANY_PHONE}" style="color:#3ba9f4;text-decoration:none;">${COMPANY_PHONE}</a></p>
+              <p style="margin:2px 0;">🌐 <a href="${COMPANY_WEBSITE}" style="color:#3ba9f4;text-decoration:none;">${COMPANY_WEBSITE}</a></p>
+            </div>
+            <div style="margin-top:15px;">
+              <img src="cid:companylogo" alt="Twilight Finland Logo" style="max-width:150px;height:auto;border-radius:5px;" />
+            </div>
+          </div>
+        </div>
+        <div style="background:#0b2d6e;color:#fff;padding:14px;text-align:center;font-size:12px;">
+          <p style="margin:0;">&copy; ${new Date().getFullYear()} ${COMPANY_NAME}. All rights reserved.</p>
+        </div>
+      </div>
+      `,
+    });
+
+    await trackEmailSent(user.id, email, 'stage3_instructions', emailSubject, {
+      score: Math.round(r2.score),
+      percentage: Number(r2.percentage.toFixed(2)),
+      totalMarks: r2.totalMarks
+    });
+
+    return res.json({ message: 'Stage 3 instructions email sent successfully!' });
+  } catch (error) {
+    if (user) {
+      await trackEmailFailed(user.id, email, 'stage3_instructions', emailSubject, error.message);
+    }
+    return res.status(500).json({ message: 'Failed to send Stage 3 instructions email', error: error.message });
+  }
+});
+
+// ✅ Bulk "Stage 3 Instructions" email - only Round 2 passed students
+router.post('/bulk-stage3-instructions', async (req, res) => {
+  const { students } = req.body;
+  if (!students || !Array.isArray(students) || students.length === 0) {
+    return res.status(400).json({ message: 'Students array is required and must contain at least one student.' });
+  }
+
+  const results = {
+    total: students.length,
+    successful: 0,
+    failed: 0,
+    skipped: 0,
+    errors: [],
+    skippedEmails: []
+  };
+
+  const emailSubject = '🎉 Congratulations! You Are Selected for Stage 3 – Global Science Quest 🏆';
+
+  try {
+    const batchPromises = students.map(async (student, index) => {
+      let user = null;
+      try {
+        user = await findUserByEmail(student.email);
+        if (!user) {
+          results.failed++;
+          results.errors.push({ email: student.email, name: student.studentName || student.name || 'Unknown', error: 'User not found with this email address' });
+          return { success: false, email: student.email, error: 'User not found' };
+        }
+
+        const r2 = await getLatestRound2Summary(user.id);
+        if (!r2 || !r2.isPassed) {
+          results.skipped++;
+          results.skippedEmails.push({ email: student.email, name: student.studentName || student.name || user.fullname, reason: 'User did not qualify Round 2 (80%+)' });
+          return { success: false, email: student.email, skipped: true, reason: 'Not qualified' };
+        }
+
+
+        await transporter.sendMail({
+          from: `"${COMPANY_NAME}" <${SUPPORT_EMAIL_SENDER}>`,
+          to: student.email,
+          subject: emailSubject,
+          attachments: [ { filename: 'logo.jpg', path: 'assets/logo/logo.jpg', cid: 'companylogo' } ],
+          html: `
+          <div style="max-width:650px;margin:0 auto;font-family:Arial,sans-serif;line-height:1.65;color:#374151;background:#f9fafb;">
+            <div style="background:#0b2d6e;padding:22px;text-align:center;">
+              <div style="color:#fff;font-size:24px;font-weight:bold;">TWILIGHT FINLAND</div>
+              <div style="color:#f59e0b;font-size:15px;margin-top:6px;">Global IQ Olympiad Team 🏆</div>
+            </div>
+            <div style="padding:28px 22px;background:#fff;">
+              <h2 style="color:#0b2d6e;margin:0 0 10px 0;font-size:22px;">🌟 Congratulations! You Are Selected for Stage 3 – Global Science Quest</h2>
+              <p style="margin:8px 0;color:#374151;">Dear ${student.studentName || student.name || user.fullname},</p>
+              <p style="margin:8px 0;color:#374151;">Congratulations on successfully clearing Stage 2 of the Global Science Quest!</p>
+              <p style="margin:8px 0;color:#374151;">Your hard work, scientific curiosity, and dedication have brought you to the Final Round – Stage 3, and we are extremely proud of you.</p>
+              <div style="background:#ecfdf5;padding:16px;border-radius:8px;margin:16px 0;border-left:4px solid #10b981;">
+                <p style="margin:0;color:#065f46;font-size:15px;">Round 2 Score: <strong style="color:#0b2d6e;">${Math.round(r2.score)}</strong> / ${r2.totalMarks} (<strong style="color:#0b2d6e;">${r2.percentage.toFixed(2)}%</strong>)</p>
+              </div>
+              <h3 style="color:#0b2d6e;margin:18px 0 10px 0;font-size:18px;">Stage 3 – Innovation Project (Final Round)</h3>
+              <ul style="margin:0 0 10px 18px;color:#374151;">
+                <li style="margin-bottom:6px;">🗓 Final Round Date: 18 January 2026 (date may vary by region. Please confirm with your school)</li>
+                <li style="margin-bottom:6px;">🗓 Project Report Submission Deadline: 15 January 2026</li>
+                <li style="margin-bottom:6px;">💰 Stage 3 Participation Fee: ₹330</li>
+              </ul>
+              <p style="margin:8px 0;color:#374151;">All students who wish to participate in Stage 3 must complete the payment of ₹330. Kindly pay at your school.</p>
+              <p style="margin:8px 0;color:#374151;">In Stage 3, every student must prepare a Science Innovation Project based on any ONE topic from the syllabus (your subject index) already given to you.</p>
+              <p style="margin:8px 0;color:#374151;">Your project can be experimental, creative, technology-based, or research-based.</p>
+              <div style="background:#fff7ed;padding:16px;border-radius:8px;margin:16px 0;border-left:4px solid #f59e0b;">
+                <h4 style="color:#0b2d6e;margin:0 0 8px 0;font-size:16px;">🔹 Project Options (Choose ANY ONE)</h4>
+                <ol style="margin:0;padding-left:18px;color:#374151;">
+                  <li style="margin-bottom:6px;">Live Working Model</li>
+                  <li style="margin-bottom:6px;">Science Experiment Demonstration</li>
+                  <li style="margin-bottom:6px;">Technology/Innovation Prototype</li>
+                  <li style="margin-bottom:6px;">Research & Survey-Based Study</li>
+                  <li style="margin-bottom:6px;">Environmental Improvement Project</li>
+                  <li style="margin-bottom:0;">Creative Model or Simulation</li>
+                </ol>
+              </div>
+              <div style="background:#eef2ff;padding:16px;border-radius:8px;margin:16px 0;border-left:4px solid #6366f1;">
+                <h4 style="color:#0b2d6e;margin:0 0 8px 0;font-size:16px;">📄 Stage 3 Report (1 Page) — Submission before 15 January 2026</h4>
+                <ul style="margin:0;padding-left:18px;color:#374151;">
+                  <li style="margin-bottom:6px;">Project Title</li>
+                  <li style="margin-bottom:6px;">Aim of the Project</li>
+                  <li style="margin-bottom:6px;">Objective Behind Choosing This Topic</li>
+                  <li style="margin-bottom:6px;">Short Explanation of What You Will Present</li>
+                  <li style="margin-bottom:6px;">Materials Used (if applicable)</li>
+                  <li style="margin-bottom:0;">Expected Outcome</li>
+                </ul>
+              </div>
+              <div style="background:#e0f2fe;padding:16px;border-radius:8px;margin:16px 0;border-left:4px solid #3ba9f4;">
+                <h4 style="color:#0b2d6e;margin:0 0 8px 0;font-size:16px;">🎥 Stage 3 – Live Online Jury Round (18 January 2026)</h4>
+                <p style="margin:8px 0;color:#374151;">The final round will be conducted as a live online presentation in front of an international jury.</p>
+                <ul style="margin:0;padding-left:18px;color:#374151;">
+                  <li style="margin-bottom:6px;">Show your project live on camera</li>
+                  <li style="margin-bottom:6px;">Explain your concept</li>
+                  <li style="margin-bottom:0;">Answer questions from the jury</li>
+                </ul>
+              </div>
+              <div style="background:#f9fafb;padding:16px;border-radius:8px;margin:16px 0;border-left:4px solid #10b981;">
+                <h4 style="color:#0b2d6e;margin:0 0 8px 0;font-size:16px;">Special Note for Grades 1 & 2</h4>
+                <p style="margin:8px 0;color:#374151;">Parents are allowed to accompany the child during the live round to help maintain discipline, behaviour, and proper presentation conduct.</p>
+                <p style="margin:8px 0;color:#374151;">However, the explanation of the project must be done by the student only.</p>
+              </div>
+              <h3 style="color:#0b2d6e;margin:18px 0 10px 0;font-size:18px;">We Believe in You!</h3>
+              <p style="margin:8px 0;color:#374151;">Reaching Stage 3 is already a great achievement. Prepare confidently and give your best performance in the final round.</p>
+              <p style="margin:8px 0;color:#374151;">If you have any questions, feel free to contact us.</p>
+              <p style="margin:8px 0;color:#374151;">Wishing you all the best for Stage 3!</p>
+              <p style="margin:8px 0;color:#374151;">Twilight Finland – Global Science Quest Team</p>
+              <p style="margin:12px 0 0 0;color:#374151;">For support, write to <a href="mailto:${SUPPORT_EMAIL}" style="color:#3ba9f4;text-decoration:none;">${SUPPORT_EMAIL}</a>.</p>
+            </div>
+            <div style="background:#f9fafb;padding:22px;border-top:3px solid #f59e0b;">
+              <div style="text-align:left;">
+                <p style="margin:0 0 5px 0;color:#0b2d6e;font-size:12px;">Warm regards,</p>
+                <p style="margin:0 0 18px 0;color:#0b2d6e;font-size:12px;font-weight:bold;">Twilight Finland Team</p>
+                <div style="color:#374151;font-size:14px;line-height:1.6;">
+                  <p style="margin:2px 0;">📧 <a href="mailto:${SUPPORT_EMAIL}" style="color:#3ba9f4;text-decoration:none;">${SUPPORT_EMAIL}</a></p>
+                  <p style="margin:2px 0;">📞 <a href="tel:${COMPANY_PHONE}" style="color:#3ba9f4;text-decoration:none;">${COMPANY_PHONE}</a></p>
+                  <p style="margin:2px 0;">🌐 <a href="${COMPANY_WEBSITE}" style="color:#3ba9f4;text-decoration:none;">${COMPANY_WEBSITE}</a></p>
+                </div>
+                <div style="margin-top:15px;">
+                  <img src="cid:companylogo" alt="Twilight Finland Logo" style="max-width:150px;height:auto;border-radius:5px;" />
+                </div>
+              </div>
+            </div>
+            <div style="background:#0b2d6e;color:#fff;padding:14px;text-align:center;font-size:12px;">
+              <p style="margin:0;">&copy; ${new Date().getFullYear()} ${COMPANY_NAME}. All rights reserved.</p>
+            </div>
+          </div>
+          `,
+        });
+
+        await trackEmailSent(user.id, student.email, 'stage3_instructions', emailSubject, {
+          score: Math.round(r2.score),
+          percentage: Number(r2.percentage.toFixed(2)),
+          totalMarks: r2.totalMarks
+        });
+
+        results.successful++;
+        return { success: true, email: student.email, userId: user.id };
+      } catch (error) {
+        if (user) {
+          await trackEmailFailed(user.id, student.email, 'stage3_instructions', emailSubject, error.message);
+        }
+        results.failed++;
+        results.errors.push({ email: student.email, name: student.studentName || student.name || 'Unknown', error: error.message });
+        return { success: false, email: student.email, error: error.message };
+      }
+    });
+
+    await Promise.allSettled(batchPromises);
+    const responseMessage = `Bulk Stage 3 instructions email operation completed. ${results.successful} emails sent successfully, ${results.failed} failed, ${results.skipped} skipped.`;
+    if (results.failed > 0 || results.skipped > 0) {
+      res.status(207).json({ message: responseMessage, results });
+    } else {
+      res.status(200).json({ message: responseMessage, results });
+    }
+  } catch (error) {
+    console.error('Error in bulk Stage 3 instructions email operation:', error);
+    res.status(500).json({ message: 'Failed to process bulk Stage 3 instructions email operation.', results });
   }
 });
 

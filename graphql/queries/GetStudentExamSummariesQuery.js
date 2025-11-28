@@ -65,7 +65,8 @@ const getStudentExamSummaries = {
         const totalMarks = r.exam.totalMarks || 0;
         const score = Number(r.score || 0);
         const percentage = totalMarks > 0 ? (score / totalMarks) * 100 : 0;
-        const isPassed = percentage >= 60;
+        const passThreshold = r.exam.examCategory === 'round-2' ? 80 : 60;
+        const isPassed = percentage >= passThreshold;
 
         return {
           studentId: r.studentId,
