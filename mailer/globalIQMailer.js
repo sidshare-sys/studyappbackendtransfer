@@ -1088,33 +1088,33 @@ router.post('/stage3-instructions', async (req, res) => {
         <div style="padding:28px 22px;background:#fff;">
           <h2 style="color:#0b2d6e;margin:0 0 10px 0;font-size:22px;">🌟 Congratulations! You Are Selected for Stage 3 – Global Science Quest</h2>
           <p style="margin:8px 0;color:#374151;">Dear ${studentName || user.fullname || 'Student'},</p>
-          <p style="margin:8px 0;color:#374151;">Congratulations on successfully clearing Stage 2 of the Global Science Quest!</p>
+          <p style="margin:8px 0;color:#374151;">Congratulations on successfully clearing <strong>Stage 2 of the Global Science Quest!</strong></p>
           <p style="margin:8px 0;color:#374151;">Your hard work, scientific curiosity, and dedication have brought you to the Final Round – Stage 3, and we are extremely proud of you.</p>
           <div style="background:#ecfdf5;padding:16px;border-radius:8px;margin:16px 0;border-left:4px solid #10b981;">
             <p style="margin:0;color:#065f46;font-size:15px;">Round 2 Score: <strong style="color:#0b2d6e;">${Math.round(r2.score)}</strong> / ${r2.totalMarks} (<strong style="color:#0b2d6e;">${r2.percentage.toFixed(2)}%</strong>)</p>
           </div>
           <h3 style="color:#0b2d6e;margin:18px 0 10px 0;font-size:18px;">Stage 3 – Innovation Project (Final Round)</h3>
           <ul style="margin:0 0 10px 18px;color:#374151;">
-            <li style="margin-bottom:6px;">🗓 Final Round Date: 18 January 2026 (date may vary by region. Please confirm with your school)</li>
+            <li style="margin-bottom:6px;">🗓 Final Round Date: 18 January 2026 (Date may vary by region. Please confirm with your school.)</li>
             <li style="margin-bottom:6px;">🗓 Project Report Submission Deadline: 15 January 2026</li>
             <li style="margin-bottom:6px;">💰 Stage 3 Participation Fee: ₹330</li>
           </ul>
-          <p style="margin:8px 0;color:#374151;">All students who wish to participate in Stage 3 must complete the payment of ₹330. Kindly pay at your school.</p>
-          <p style="margin:8px 0;color:#374151;">In Stage 3, every student must prepare a Science Innovation Project based on any ONE topic from the syllabus (your subject index) already given to you.</p>
-          <p style="margin:8px 0;color:#374151;">Your project can be experimental, creative, technology-based, or research-based.</p>
+          <p style="margin:8px 0;color:#374151;">All students who wish to participate in Stage 3 must complete the payment of ₹330. Kindly pay the fee at your school.</p>
+          <p style="margin:8px 0;color:#374151;">In Stage 3, each student must prepare a Science Innovation Project based on any ONE topic from the syllabus (subject index) already provided to you.</p>
+          <p style="margin:8px 0;color:#374151;">Your project may be experimental, creative, technology-based, or research-based.</p>
           <div style="background:#fff7ed;padding:16px;border-radius:8px;margin:16px 0;border-left:4px solid #f59e0b;">
             <h4 style="color:#0b2d6e;margin:0 0 8px 0;font-size:16px;">🔹 Project Options (Choose ANY ONE)</h4>
             <ol style="margin:0;padding-left:18px;color:#374151;">
               <li style="margin-bottom:6px;">Live Working Model</li>
               <li style="margin-bottom:6px;">Science Experiment Demonstration</li>
-              <li style="margin-bottom:6px;">Technology/Innovation Prototype</li>
+              <li style="margin-bottom:6px;">Technology / Innovation Prototype</li>
               <li style="margin-bottom:6px;">Research & Survey-Based Study</li>
               <li style="margin-bottom:6px;">Environmental Improvement Project</li>
               <li style="margin-bottom:0;">Creative Model or Simulation</li>
             </ol>
           </div>
           <div style="background:#eef2ff;padding:16px;border-radius:8px;margin:16px 0;border-left:4px solid #6366f1;">
-            <h4 style="color:#0b2d6e;margin:0 0 8px 0;font-size:16px;">📄 Stage 3 Report (1 Page) — Submission before 15 January 2026</h4>
+            <h4 style="color:#0b2d6e;margin:0 0 8px 0;font-size:16px;">📄 Stage 3 Report (1 Page) — Submit before 15 January 2026</h4>
             <ul style="margin:0;padding-left:18px;color:#374151;">
               <li style="margin-bottom:6px;">Project Title</li>
               <li style="margin-bottom:6px;">Aim of the Project</li>
@@ -1126,11 +1126,11 @@ router.post('/stage3-instructions', async (req, res) => {
           </div>
           <div style="background:#e0f2fe;padding:16px;border-radius:8px;margin:16px 0;border-left:4px solid #3ba9f4;">
             <h4 style="color:#0b2d6e;margin:0 0 8px 0;font-size:16px;">🎥 Stage 3 – Live Online Jury Round (18 January 2026)</h4>
-            <p style="margin:8px 0;color:#374151;">The final round will be conducted as a live online presentation in front of an international jury.</p>
+            <p style="margin:8px 0;color:#374151;">The final round will be conducted online in front of an international jury.</p>
             <ul style="margin:0;padding-left:18px;color:#374151;">
               <li style="margin-bottom:6px;">Show your project live on camera</li>
               <li style="margin-bottom:6px;">Explain your concept</li>
-              <li style="margin-bottom:0;">Answer questions from the jury</li>
+              <li style="margin-bottom:0;">Answer questions asked by the jury</li>
             </ul>
           </div>
           <div style="background:#f9fafb;padding:16px;border-radius:8px;margin:16px 0;border-left:4px solid #10b981;">
@@ -1139,7 +1139,7 @@ router.post('/stage3-instructions', async (req, res) => {
             <p style="margin:8px 0;color:#374151;">However, the explanation of the project must be done by the student only.</p>
           </div>
           <h3 style="color:#0b2d6e;margin:18px 0 10px 0;font-size:18px;">We Believe in You!</h3>
-          <p style="margin:8px 0;color:#374151;">Reaching Stage 3 is already a great achievement. Prepare confidently and give your best performance in the final round.</p>
+          <p style="margin:8px 0;color:#374151;">Reaching Stage 3 is already a wonderful achievement. Prepare confidently and give your best performance in the final round.</p>
           <p style="margin:8px 0;color:#374151;">If you have any questions, feel free to contact us.</p>
           <p style="margin:8px 0;color:#374151;">Wishing you all the best for Stage 3!</p>
           <p style="margin:8px 0;color:#374151;">Twilight Finland – Global Science Quest Team</p>
@@ -1232,33 +1232,33 @@ router.post('/bulk-stage3-instructions', async (req, res) => {
             <div style="padding:28px 22px;background:#fff;">
               <h2 style="color:#0b2d6e;margin:0 0 10px 0;font-size:22px;">🌟 Congratulations! You Are Selected for Stage 3 – Global Science Quest</h2>
               <p style="margin:8px 0;color:#374151;">Dear ${student.studentName || student.name || user.fullname},</p>
-              <p style="margin:8px 0;color:#374151;">Congratulations on successfully clearing Stage 2 of the Global Science Quest!</p>
+              <p style="margin:8px 0;color:#374151;">Congratulations on successfully clearing <strong>Stage 2 of the Global Science Quest!</strong></p>
               <p style="margin:8px 0;color:#374151;">Your hard work, scientific curiosity, and dedication have brought you to the Final Round – Stage 3, and we are extremely proud of you.</p>
               <div style="background:#ecfdf5;padding:16px;border-radius:8px;margin:16px 0;border-left:4px solid #10b981;">
                 <p style="margin:0;color:#065f46;font-size:15px;">Round 2 Score: <strong style="color:#0b2d6e;">${Math.round(r2.score)}</strong> / ${r2.totalMarks} (<strong style="color:#0b2d6e;">${r2.percentage.toFixed(2)}%</strong>)</p>
               </div>
               <h3 style="color:#0b2d6e;margin:18px 0 10px 0;font-size:18px;">Stage 3 – Innovation Project (Final Round)</h3>
               <ul style="margin:0 0 10px 18px;color:#374151;">
-                <li style="margin-bottom:6px;">🗓 Final Round Date: 18 January 2026 (date may vary by region. Please confirm with your school)</li>
+                <li style="margin-bottom:6px;">🗓 Final Round Date: 18 January 2026 (Date may vary by region. Please confirm with your school.)</li>
                 <li style="margin-bottom:6px;">🗓 Project Report Submission Deadline: 15 January 2026</li>
                 <li style="margin-bottom:6px;">💰 Stage 3 Participation Fee: ₹330</li>
               </ul>
-              <p style="margin:8px 0;color:#374151;">All students who wish to participate in Stage 3 must complete the payment of ₹330. Kindly pay at your school.</p>
-              <p style="margin:8px 0;color:#374151;">In Stage 3, every student must prepare a Science Innovation Project based on any ONE topic from the syllabus (your subject index) already given to you.</p>
-              <p style="margin:8px 0;color:#374151;">Your project can be experimental, creative, technology-based, or research-based.</p>
+              <p style="margin:8px 0;color:#374151;">All students who wish to participate in Stage 3 must complete the payment of ₹330. Kindly pay the fee at your school.</p>
+              <p style="margin:8px 0;color:#374151;">In Stage 3, each student must prepare a Science Innovation Project based on any ONE topic from the syllabus (subject index) already provided to you.</p>
+              <p style="margin:8px 0;color:#374151;">Your project may be experimental, creative, technology-based, or research-based.</p>
               <div style="background:#fff7ed;padding:16px;border-radius:8px;margin:16px 0;border-left:4px solid #f59e0b;">
                 <h4 style="color:#0b2d6e;margin:0 0 8px 0;font-size:16px;">🔹 Project Options (Choose ANY ONE)</h4>
                 <ol style="margin:0;padding-left:18px;color:#374151;">
                   <li style="margin-bottom:6px;">Live Working Model</li>
                   <li style="margin-bottom:6px;">Science Experiment Demonstration</li>
-                  <li style="margin-bottom:6px;">Technology/Innovation Prototype</li>
+                  <li style="margin-bottom:6px;">Technology / Innovation Prototype</li>
                   <li style="margin-bottom:6px;">Research & Survey-Based Study</li>
                   <li style="margin-bottom:6px;">Environmental Improvement Project</li>
                   <li style="margin-bottom:0;">Creative Model or Simulation</li>
                 </ol>
               </div>
               <div style="background:#eef2ff;padding:16px;border-radius:8px;margin:16px 0;border-left:4px solid #6366f1;">
-                <h4 style="color:#0b2d6e;margin:0 0 8px 0;font-size:16px;">📄 Stage 3 Report (1 Page) — Submission before 15 January 2026</h4>
+                <h4 style="color:#0b2d6e;margin:0 0 8px 0;font-size:16px;">📄 Stage 3 Report (1 Page) — Submit before 15 January 2026</h4>
                 <ul style="margin:0;padding-left:18px;color:#374151;">
                   <li style="margin-bottom:6px;">Project Title</li>
                   <li style="margin-bottom:6px;">Aim of the Project</li>
@@ -1270,11 +1270,11 @@ router.post('/bulk-stage3-instructions', async (req, res) => {
               </div>
               <div style="background:#e0f2fe;padding:16px;border-radius:8px;margin:16px 0;border-left:4px solid #3ba9f4;">
                 <h4 style="color:#0b2d6e;margin:0 0 8px 0;font-size:16px;">🎥 Stage 3 – Live Online Jury Round (18 January 2026)</h4>
-                <p style="margin:8px 0;color:#374151;">The final round will be conducted as a live online presentation in front of an international jury.</p>
+                <p style="margin:8px 0;color:#374151;">The final round will be conducted online in front of an international jury.</p>
                 <ul style="margin:0;padding-left:18px;color:#374151;">
                   <li style="margin-bottom:6px;">Show your project live on camera</li>
                   <li style="margin-bottom:6px;">Explain your concept</li>
-                  <li style="margin-bottom:0;">Answer questions from the jury</li>
+                  <li style="margin-bottom:0;">Answer questions asked by the jury</li>
                 </ul>
               </div>
               <div style="background:#f9fafb;padding:16px;border-radius:8px;margin:16px 0;border-left:4px solid #10b981;">
@@ -1283,7 +1283,7 @@ router.post('/bulk-stage3-instructions', async (req, res) => {
                 <p style="margin:8px 0;color:#374151;">However, the explanation of the project must be done by the student only.</p>
               </div>
               <h3 style="color:#0b2d6e;margin:18px 0 10px 0;font-size:18px;">We Believe in You!</h3>
-              <p style="margin:8px 0;color:#374151;">Reaching Stage 3 is already a great achievement. Prepare confidently and give your best performance in the final round.</p>
+              <p style="margin:8px 0;color:#374151;">Reaching Stage 3 is already a wonderful achievement. Prepare confidently and give your best performance in the final round.</p>
               <p style="margin:8px 0;color:#374151;">If you have any questions, feel free to contact us.</p>
               <p style="margin:8px 0;color:#374151;">Wishing you all the best for Stage 3!</p>
               <p style="margin:8px 0;color:#374151;">Twilight Finland – Global Science Quest Team</p>
