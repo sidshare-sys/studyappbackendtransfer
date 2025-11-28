@@ -24,59 +24,12 @@ const ExamPackageListResponse = new GraphQLObjectType({
   },
 });
 
-const CountryType = require("../types/CountryType");
-
-const MarkingSchemeR_PackageNoZone = new GraphQLObjectType({
-  name: "MarkingSchemeR_PackageNoZone",
-  fields: () => ({
-    perQuestion: { type: GraphQLInt },
-    negative: { type: GraphQLBoolean },
-  }),
-});
-
-const ExamPackageCountryNoZoneType = new GraphQLObjectType({
-  name: "ExamPackageCountryNoZone",
-  fields: () => ({
-    id: { type: GraphQLInt },
-    examPackageId: { type: GraphQLInt },
-    countryId: { type: GraphQLInt },
-    price: { type: GraphQLFloat },
-    startDateTime: { type: GraphQLString },
-    endDateTime: { type: GraphQLString },
-    validity: { type: GraphQLInt },
-    isActive: { type: GraphQLBoolean },
-    country: { type: CountryType },
-  }),
-});
-
-const ExamPackageResponseNoZoneType = new GraphQLObjectType({
-  name: "ExamPackageRNoZone",
-  fields: () => ({
-    id: { type: GraphQLInt },
-    name: { type: GraphQLString },
-    description: { type: GraphQLString },
-    applicableGrades: { type: GraphQLInt },
-    subjects: { type: GraphQLString },
-    examType: { type: GraphQLString },
-    questionTypes: { type: new GraphQLList(GraphQLString) },
-    totalQuestions: { type: GraphQLInt },
-    duration: { type: GraphQLInt },
-    markingScheme: { type: MarkingSchemeR_PackageNoZone },
-    languageOptions: { type: new GraphQLList(GraphQLString) },
-    countries: { type: new GraphQLList(ExamPackageCountryNoZoneType) },
-    examStatus: { type: GraphQLString },
-    examid: { type: GraphQLInt },
-    createdAt: { type: GraphQLString },
-    updatedAt: { type: GraphQLString },
-  }),
-});
-
 const ExamPackageResponse = new GraphQLObjectType({
   name: "ExamPackageResponseSingle",
   fields: {
     success: { type: GraphQLBoolean },
     message: { type: GraphQLString },
-    data: { type: new GraphQLList(ExamPackageResponseNoZoneType) },
+    data: { type: new GraphQLList(ExamPackageResponseType) },
   },
 });
 const ExamPackageByIdResponse = new GraphQLObjectType({
