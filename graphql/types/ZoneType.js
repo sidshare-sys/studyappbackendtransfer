@@ -7,6 +7,7 @@ const ZoneType = new GraphQLObjectType({
     countryId: { type: GraphQLInt },
     zoneNumber: { type: GraphQLInt },
     name: { type: GraphQLString },
+    description: { type: GraphQLString },
     isActive: { type: GraphQLBoolean },
     createdAt: { type: GraphQLString },
     updatedAt: { type: GraphQLString },

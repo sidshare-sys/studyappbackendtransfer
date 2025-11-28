@@ -16,6 +16,7 @@ module.exports = (sequelize, DataTypes) => {
       countryId: { type: DataTypes.INTEGER, allowNull: false },
       zoneNumber: { type: DataTypes.INTEGER, allowNull: false },
       name: { type: DataTypes.STRING, allowNull: false },
+      description: { type: DataTypes.TEXT, allowNull: true },
       isActive: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
     },
     {

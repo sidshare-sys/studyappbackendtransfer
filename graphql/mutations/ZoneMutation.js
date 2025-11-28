@@ -9,9 +9,10 @@ const AddZone = {
     countryName: { type: GraphQLString },
     zoneNumber: { type: GraphQLInt },
     name: { type: GraphQLString },
+    description: { type: GraphQLString },
     isActive: { type: GraphQLBoolean },
   },
-  async resolve(_, { countryId, countryName, zoneNumber, name, isActive }) {
+  async resolve(_, { countryId, countryName, zoneNumber, name, description, isActive }) {
     const resolvedCountryId = countryId || (await (async () => {
       if (!countryName) return null;
       const c = await Country.findOne({ where: { name: countryName } });
@@ -29,6 +30,7 @@ const AddZone = {
       countryId: resolvedCountryId,
       zoneNumber,
       name,
+      description,
       isActive: typeof isActive === "boolean" ? isActive : true,
     });
     return zone;
@@ -41,9 +43,10 @@ const UpdateZone = {
     id: { type: GraphQLInt },
     zoneNumber: { type: GraphQLInt },
     name: { type: GraphQLString },
+    description: { type: GraphQLString },
     isActive: { type: GraphQLBoolean },
   },
-  async resolve(_, { id, zoneNumber, name, isActive }) {
+  async resolve(_, { id, zoneNumber, name, description, isActive }) {
     const zone = await Zone.findByPk(id);
     if (!zone) throw new Error("Zone not found");
 
@@ -53,6 +56,7 @@ const UpdateZone = {
       zone.zoneNumber = zoneNumber;
     }
     if (name !== undefined) zone.name = name;
+    if (description !== undefined) zone.description = description;
     if (isActive !== undefined) zone.isActive = isActive;
     await zone.save();
     return zone;
