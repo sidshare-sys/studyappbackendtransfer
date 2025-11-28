@@ -23,6 +23,7 @@ const ExamType = new GraphQLObjectType({
     class: { type: GraphQLString },
     examDate: { type: GraphQLString }, // Date field
     examTime: { type: GraphQLString }, // Time field
+    zoneId: { type: GraphQLInt },
     questions: { type: new GraphQLList(QuestionType) }, // relation
   }),
 });

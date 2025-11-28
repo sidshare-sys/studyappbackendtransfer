@@ -8,7 +8,7 @@ const {
 const UserType = require("../types/UserType");
 const MessageType = require("../types/MessageType");
 const RegisterResponseType = require("../types/RegisterResponseType");
-const { User } = require("../models");
+const { User, Zone, Country } = require("../models");
 const moment = require("moment");
 
 const {
@@ -47,7 +47,8 @@ const Register = {
       type: GraphQLString,
       description: "Country name (default: India)",
     },
-isOnlineExam: { type: new GraphQLNonNull(GraphQLBoolean) } 
+    zoneId: { type: GraphQLInt, description: "Zone id within the selected country" },
+    isOnlineExam: { type: new GraphQLNonNull(GraphQLBoolean) } 
   },
   async resolve(
     _,
@@ -60,6 +61,7 @@ isOnlineExam: { type: new GraphQLNonNull(GraphQLBoolean) }
       gender,
       class: userClass,
       country,
+      zoneId,
       isOnlineExam,
     }
   ) {
@@ -91,6 +93,21 @@ isOnlineExam: { type: new GraphQLNonNull(GraphQLBoolean) }
       const formattedDob = dob ? moment(dob, "DD-MM-YYYY").format("YYYY-MM-DD") : null;
       const otp = Math.floor(100000 + Math.random() * 900000).toString();
 
+      let finalZoneId = null;
+      if (zoneId != null) {
+        const zone = await Zone.findByPk(zoneId);
+        if (!zone) {
+          return { success: false, message: "Invalid zone", user: null };
+        }
+        if (country) {
+          const c = await Country.findOne({ where: { name: country } });
+          if (c && zone.countryId !== c.id) {
+            return { success: false, message: "Zone does not belong to selected country", user: null };
+          }
+        }
+        finalZoneId = zone.id;
+      }
+
       const newUser = await User.create({
         fullname,
         email,
@@ -101,6 +118,7 @@ isOnlineExam: { type: new GraphQLNonNull(GraphQLBoolean) }
         class: userClass,
         country,
         otp,
+        zoneId: finalZoneId,
         isOnlineExam,
         isVerified: false,
         isPaid: false,
@@ -406,10 +424,11 @@ const AddUser = {
     class: { type: new GraphQLNonNull(GraphQLString) },
     isOnlineExam: { type: GraphQLBoolean },
     country: { type: GraphQLString },
+    zoneId: { type: GraphQLInt },
   },
   async resolve(
     _,
-    { fullname, email, mobile, password, dob, gender, class: userClass, isOnlineExam, country }
+    { fullname, email, mobile, password, dob, gender, class: userClass, isOnlineExam, country, zoneId }
   ) {
     try {
       const existing = await User.findOne({ where: { email } });
@@ -425,6 +444,21 @@ const AddUser = {
       const plainPassword = password; // Store original password for email
       const hashedPassword = await hashPassword(password);
 
+      let finalZoneId = null;
+      if (zoneId != null) {
+        const zone = await Zone.findByPk(zoneId);
+        if (!zone) {
+          return { success: false, message: "Invalid zone", user: null };
+        }
+        if (country) {
+          const c = await Country.findOne({ where: { name: country } });
+          if (c && zone.countryId !== c.id) {
+            return { success: false, message: "Zone does not belong to selected country", user: null };
+          }
+        }
+        finalZoneId = zone.id;
+      }
+
       const user = await User.create({
         fullname,
         email,
@@ -435,6 +469,7 @@ const AddUser = {
         class: userClass,
         isOnlineExam: isOnlineExam || false,
         country: country || "India",
+        zoneId: finalZoneId,
         isVerified: true,
       });
 
@@ -479,6 +514,7 @@ const UpdateUser = {
     country: { type: GraphQLString },
     isVerified: { type: GraphQLBoolean },
     isPaid: { type: GraphQLBoolean },
+    zoneId: { type: GraphQLInt },
   },
   async resolve(_, args) {
     try {
@@ -499,6 +535,20 @@ const UpdateUser = {
 
       if (args.dob) {
         args.dob = moment(args.dob, "DD-MM-YYYY").format("YYYY-MM-DD");
+      }
+
+      if (args.zoneId != null) {
+        const zone = await Zone.findByPk(args.zoneId);
+        if (!zone) {
+          return { success: false, message: "Invalid zone", user: null };
+        }
+        if (args.country || user.country) {
+          const name = args.country || user.country;
+          const c = await Country.findOne({ where: { name } });
+          if (c && zone.countryId !== c.id) {
+            return { success: false, message: "Zone does not belong to selected country", user: null };
+          }
+        }
       }
 
       await user.update(args);

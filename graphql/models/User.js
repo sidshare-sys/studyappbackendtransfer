@@ -13,6 +13,10 @@ module.exports = (sequelize, DataTypes) => {
         as: "referrals",
         onDelete: "CASCADE",
       });
+      User.belongsTo(models.Zone, {
+        foreignKey: "zoneId",
+        as: "zone",
+      });
     }
   }
 
@@ -55,6 +59,7 @@ module.exports = (sequelize, DataTypes) => {
         allowNull: true,
       
       },
+      zoneId: { type: DataTypes.INTEGER, allowNull: true },
     },
     {
       sequelize,

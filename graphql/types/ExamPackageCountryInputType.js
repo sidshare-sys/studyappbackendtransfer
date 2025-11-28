@@ -11,6 +11,7 @@ const ExamPackageCountryInputType = new GraphQLInputObjectType({
   fields: () => ({
     examPackageId: { type: GraphQLInt },
     countryId: { type: GraphQLInt },
+    zoneId: { type: GraphQLInt },
     price: { type: GraphQLFloat },
     startDateTime: { type: GraphQLString },
     endDateTime: { type: GraphQLString },

@@ -19,6 +19,7 @@ const ExamType = new GraphQLObjectType({
     showAnswerkey: { type: GraphQLBoolean },
     examDate: { type: GraphQLString },
     examTime: { type: GraphQLString },
+    zoneId: { type: GraphQLInt },
     createdAt: { type: GraphQLString },
     updatedAt: { type: GraphQLString },
     questions: {
@@ -50,6 +51,7 @@ const createExam = {
     class: { type: GraphQLString },
     examDate: { type: GraphQLString },
     examTime: { type: GraphQLString },
+    zoneId: { type: GraphQLInt },
   },
   resolve: async (_, args) => {
     try {
@@ -102,6 +104,7 @@ const updateExam = {
     class: { type: GraphQLString },
     examDate: { type: GraphQLString },
     examTime: { type: GraphQLString },
+    zoneId: { type: GraphQLInt },
   },
   resolve: async (_, { id, ...updates }) => {
     try {

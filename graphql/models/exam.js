@@ -8,6 +8,11 @@ module.exports = (sequelize, DataTypes) => {
         as: "package",
       });
 
+      Exam.belongsTo(models.Zone, {
+        foreignKey: "zoneId",
+        as: "zone",
+      });
+
       // One exam has many questions
       Exam.hasMany(models.Question, {
         foreignKey: "examId",
@@ -64,6 +69,11 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.STRING(20),
         allowNull: true,
         comment: 'Time when the exam is scheduled (12-hour format with AM/PM)'
+      },
+      zoneId: { type: DataTypes.INTEGER, allowNull: true },
+      zones: {
+        type: DataTypes.JSON,
+        allowNull: true
       }
     },
     {

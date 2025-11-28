@@ -79,6 +79,8 @@ const { serverTime } = require("./queries/ServerTimeQuery");
 const { serverTimeWithZone } = require("./queries/ServerTimeWithZoneQuery");
 const { getTimezones } = require("./queries/TimezoneQuery");
 const { getCaseStudyParagraphs } = require('./queries/CaseStudyParagraphQuery');
+const { AddZone, UpdateZone, DeleteZone } = require('./mutations/ZoneMutation');
+const { getZonesByCountry } = require('./queries/ZoneQuery');
 const { createCaseStudyParagraph, updateCaseStudyParagraph, deleteCaseStudyParagraph } = require('./mutations/CaseStudyParagraphMutation');
 
 // Import chat mutations and queries
@@ -187,7 +189,10 @@ const Mutation = new GraphQLObjectType({
   submitAdminExam,
   disqualifyStudent: DisqualifyStudentDirect,
   submitOfflineExamByAdmin: submitOfflineExamByAdminMutation,
-  deleteOfflineExamSubmission: deleteOfflineExamSubmissionMutation,
+    deleteOfflineExamSubmission: deleteOfflineExamSubmissionMutation,
+    addZone: AddZone,
+    updateZone: UpdateZone,
+    deleteZone: DeleteZone,
   },
 });
 
@@ -241,12 +246,14 @@ const RootQuery = new GraphQLObjectType({
     getStudentExamsForOffline: getStudentExamsForOfflineQuery,
     getStudentAnswersComparison,
     getStudentExamRunDetail,
-  
+
     // Utility
     serverTime,
     serverTimeWithZone
     ,
     getTimezones
+    ,
+    getZonesByCountry
   },
 });
 

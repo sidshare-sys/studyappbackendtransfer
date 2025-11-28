@@ -307,7 +307,11 @@ const getUserPackageByClassAndCountry = {
             model: ExamPackageCountry,
             as: "countries",
             required: true,
-            where: { countryId: country.id, isActive: true },
+            where: {
+              countryId: country.id,
+              isActive: true,
+              ...(user.zoneId ? { zoneId: user.zoneId } : {})
+            },
             attributes: { exclude: ["price"] },
             include: [
               {
