@@ -19,6 +19,8 @@ const ExamType = new GraphQLObjectType({
     totalMarks: { type: GraphQLInt },
     published: { type: GraphQLBoolean },
     showAnswerkey: { type: GraphQLBoolean },
+    showCertificate: { type: GraphQLBoolean },
+    certificateDeclareDate: { type: GraphQLString },
     country: { type: GraphQLString },
     class: { type: GraphQLString },
     examDate: { type: GraphQLString }, // Date field

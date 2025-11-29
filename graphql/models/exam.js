@@ -49,6 +49,12 @@ module.exports = (sequelize, DataTypes) => {
       totalQuestions: { type: DataTypes.INTEGER, defaultValue: 0 },
       published: { type: DataTypes.BOOLEAN, defaultValue: false },
       showAnswerkey: { type: DataTypes.BOOLEAN, defaultValue: false },
+      showCertificate: { type: DataTypes.BOOLEAN, defaultValue: false },
+      certificateDeclareDate: {
+        type: DataTypes.STRING,
+        allowNull: true,
+        comment: 'Admin-declared certificate date stored as raw string'
+      },
       country: { 
         type: DataTypes.STRING, 
         allowNull: true,

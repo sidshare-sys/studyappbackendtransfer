@@ -128,6 +128,7 @@ const { getStudentExamSummaries } = require('./queries/GetStudentExamSummariesQu
 const { getStudentAnswersComparison } = require('./queries/GetStudentAnswersComparisonQuery');
 const { getOfflineStudentsQuery, getStudentExamsForOfflineQuery } = require('./queries/OfflineExamQueries');
 const { submitOfflineExamByAdminMutation, deleteOfflineExamSubmissionMutation } = require('./mutations/OfflineExamMutations');
+const { getStudentCertificateDetails, generateStudentCertificate } = require('./queries/CertificateQuery');
 const Mutation = new GraphQLObjectType({
   name: "Mutation",
   fields: {
@@ -251,6 +252,8 @@ const RootQuery = new GraphQLObjectType({
     getStudentExamsForOffline: getStudentExamsForOfflineQuery,
     getStudentAnswersComparison,
     getStudentExamRunDetail,
+    getStudentCertificateDetails,
+    generateStudentCertificate,
 
     // Utility
     serverTime,
