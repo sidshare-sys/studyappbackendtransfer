@@ -592,7 +592,69 @@ const UpdateUser = {
         }
       }
 
+      const wasPaid = !!user.isPaid;
+
       await user.update(args);
+
+      if (args.isPaid === true && !wasPaid) {
+        const { FeeReceipt, Country, CountryAdminData, sequelize } = require('../models');
+        const { generateFeeReceiptPDF } = require('../../utils/receiptGenerator');
+
+        const t = await sequelize.transaction();
+        try {
+          let receipt = await FeeReceipt.findOne({ where: { userId: user.id }, transaction: t });
+          let receiptNumber = receipt?.receiptNumber;
+          if (!receiptNumber) {
+            const last = await FeeReceipt.findOne({ order: [["id", "DESC"]], transaction: t });
+            if (!last || !last.receiptNumber) receiptNumber = 'TF000001';
+            else {
+              const m = String(last.receiptNumber).match(/^TF(\d{6,})$/);
+              const next = m ? String(parseInt(m[1], 10) + 1).padStart(6, '0') : '000001';
+              receiptNumber = `TF${next}`;
+            }
+          }
+
+          const c = await Country.findOne({ where: { name: user.country }, transaction: t });
+          const adminRow = c ? await CountryAdminData.findOne({ where: { countryId: c.id }, transaction: t }) : null;
+          const adminData = {
+            countryName: user.country,
+            blLabel: adminRow?.blLabel || 'B.L. No:',
+            blValue: adminRow?.blValue || (user.country === 'Tanzania' ? '20000102841' : ''),
+            tinLabel: adminRow?.tinLabel || (user.country ? `TIN Number (${user.country})` : 'TIN Number'),
+            tinValue: adminRow?.tinValue || (user.country === 'Tanzania' ? '190321045' : ''),
+            businessIdLabel: adminRow?.businessIdLabel || '(Finland)',
+            businessIdValue: adminRow?.businessIdValue || '3531516-8'
+          };
+
+          const amount = typeof c?.price === 'number' ? c.price : 0;
+          const cur = c?.currency;
+          const currency = typeof cur === 'string' ? cur : (cur && (cur.code || cur.name)) || 'INR';
+
+          const { filePath } = await generateFeeReceiptPDF({
+            user,
+            details: {
+              receiptNumber,
+              amount,
+              currency,
+              paymentMode: 'offline',
+              transactionDetails: '',
+              examPackageName: 'Twilight Finland Global Science Quest'
+            },
+            adminData
+          });
+
+          if (receipt) {
+            await receipt.update({ amount, currency, paymentMode: 'offline', transactionDetails: '', receiptPdfPath: filePath }, { transaction: t });
+          } else {
+            receipt = await FeeReceipt.create({ userId: user.id, receiptNumber, amount, currency, paymentMode: 'offline', transactionDetails: '', receiptPdfPath: filePath }, { transaction: t });
+          }
+          if (!user.receiptNumber) await user.update({ receiptNumber }, { transaction: t });
+          await t.commit();
+        } catch (genErr) {
+          await t.rollback();
+          console.error('Failed to generate offline receipt:', genErr.message);
+        }
+      }
 
       // Send updated credentials email only if password was changed
       if (plainPassword) {

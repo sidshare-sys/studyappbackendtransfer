@@ -7,8 +7,9 @@ const {
 const MessageType = require("../types/MessageType");
 const razorpay = require("../../utils/razorpay");
 const crypto = require("crypto");
-const { Payment,User } = require("../models");
-const { sendReceiptEmail } = require("../../mailer/receiptMailer");
+const { Payment, User, FeeReceipt, Country, CountryAdminData, sequelize } = require("../models");
+const { sendFeeReceiptEmail } = require("../../mailer/receiptMailer");
+const { generateFeeReceiptPDF } = require("../../utils/receiptGenerator");
 
 const CreateOrder = {
   type: new GraphQLObjectType({
@@ -133,12 +134,69 @@ const VerifyPayment = {
         try {
           const user = await User.findByPk(payment.userId);
           if (user) {
-            await sendReceiptEmail(user, payment);
-            console.log(`✅ Receipt email sent to: ${user.email}`);
+            const t = await sequelize.transaction();
+            try {
+              let receipt = await FeeReceipt.findOne({ where: { userId: user.id }, transaction: t });
+              let receiptNumber = receipt?.receiptNumber;
+              if (!receiptNumber) {
+                const last = await FeeReceipt.findOne({ order: [["id", "DESC"]], transaction: t });
+                if (!last || !last.receiptNumber) receiptNumber = 'TF000001';
+                else {
+                  const m = String(last.receiptNumber).match(/^TF(\d{6,})$/);
+                  const next = m ? String(parseInt(m[1], 10) + 1).padStart(6, '0') : '000001';
+                  receiptNumber = `TF${next}`;
+                }
+              }
+
+              const c = await Country.findOne({ where: { name: user.country }, transaction: t });
+              const adminRow = c ? await CountryAdminData.findOne({ where: { countryId: c.id }, transaction: t }) : null;
+              const adminData = {
+                countryName: user.country,
+                blLabel: adminRow?.blLabel || 'B.L. No:',
+                blValue: adminRow?.blValue || (user.country === 'Tanzania' ? '20000102841' : ''),
+                tinLabel: adminRow?.tinLabel || (user.country ? `TIN Number (${user.country})` : 'TIN Number'),
+                tinValue: adminRow?.tinValue || (user.country === 'Tanzania' ? '190321045' : ''),
+                businessIdLabel: adminRow?.businessIdLabel || '(Finland)',
+                businessIdValue: adminRow?.businessIdValue || '3531516-8'
+              };
+
+              const amount = (payment.amount || 0) / 100;
+              const currency = payment.currency || 'INR';
+
+              const { filePath } = await generateFeeReceiptPDF({
+                user,
+                details: {
+                  receiptNumber,
+                  amount,
+                  currency,
+                  paymentMode: 'online',
+                  transactionDetails: payment.paymentId || payment.orderId,
+                  examPackageName: 'Twilight Finland Global Science Quest'
+                },
+                adminData
+              });
+
+              if (receipt) {
+                await receipt.update({ amount, currency, paymentMode: 'online', transactionDetails: payment.paymentId || payment.orderId, receiptPdfPath: filePath }, { transaction: t });
+              } else {
+                receipt = await FeeReceipt.create({ userId: user.id, receiptNumber, amount, currency, paymentMode: 'online', transactionDetails: payment.paymentId || payment.orderId, receiptPdfPath: filePath }, { transaction: t });
+              }
+              if (!user.receiptNumber) await user.update({ receiptNumber }, { transaction: t });
+              await t.commit();
+
+              try {
+                await sendFeeReceiptEmail(user, receipt.toJSON());
+                console.log(`✅ Receipt email sent to: ${user.email}`);
+              } catch (mailErr) {
+                console.error('❌ Receipt email failed:', mailErr.message);
+              }
+            } catch (genErr) {
+              await t.rollback();
+              console.error('❌ Receipt generation failed:', genErr.message);
+            }
           }
         } catch (emailError) {
-          console.error("❌ Receipt email failed:", emailError.message);
-          // Don't fail the payment verification if email fails
+          console.error("❌ Receipt handling failed:", emailError.message);
         }
 
         return {

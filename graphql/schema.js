@@ -84,6 +84,7 @@ const { getZonesByCountry } = require('./queries/ZoneQuery');
 const { AddSchool, UpdateSchool, DeleteSchool } = require('./mutations/SchoolMutation');
 const { getSchoolsByZone, getSchoolsByZoneAdmin } = require('./queries/SchoolQuery');
 const { createCaseStudyParagraph, updateCaseStudyParagraph, deleteCaseStudyParagraph } = require('./mutations/CaseStudyParagraphMutation');
+const { GetFeeReceiptByStudent } = require('./queries/FeeReceiptQuery');
 
 // Import chat mutations and queries
 const {
@@ -129,6 +130,8 @@ const { getStudentAnswersComparison } = require('./queries/GetStudentAnswersComp
 const { getOfflineStudentsQuery, getStudentExamsForOfflineQuery } = require('./queries/OfflineExamQueries');
 const { submitOfflineExamByAdminMutation, deleteOfflineExamSubmissionMutation } = require('./mutations/OfflineExamMutations');
 const { getStudentCertificateDetails, generateStudentCertificate } = require('./queries/CertificateQuery');
+const { getCountryAdminDataList, getCountryAdminDataByCountry } = require('./queries/CountryAdminDataQuery');
+const { UpsertCountryAdminData } = require('./mutations/CountryAdminDataMutation');
 const Mutation = new GraphQLObjectType({
   name: "Mutation",
   fields: {
@@ -199,6 +202,7 @@ const Mutation = new GraphQLObjectType({
     addSchool: AddSchool,
     updateSchool: UpdateSchool,
     deleteSchool: DeleteSchool,
+    UpsertCountryAdminData,
   },
 });
 
@@ -254,6 +258,9 @@ const RootQuery = new GraphQLObjectType({
     getStudentExamRunDetail,
     getStudentCertificateDetails,
     generateStudentCertificate,
+    GetFeeReceiptByStudent,
+    getCountryAdminDataList,
+    getCountryAdminDataByCountry,
 
     // Utility
     serverTime,

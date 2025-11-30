@@ -2,7 +2,13 @@ const { Model } = require("sequelize");
 
 module.exports = (sequelize, DataTypes) => {
   class Country extends Model {
-    static associate(models) {}
+    static associate(models) {
+      Country.hasOne(models.CountryAdminData, {
+        foreignKey: 'countryId',
+        as: 'adminData',
+        onDelete: 'CASCADE',
+      });
+    }
   }
 
   Country.init(

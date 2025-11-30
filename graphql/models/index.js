@@ -24,6 +24,8 @@ const Timezone=require('./Timezone')(sequelize, Sequelize.DataTypes);
 const CaseStudyParagraph=require('./CaseStudyParagraph')(sequelize, Sequelize.DataTypes);
 const Zone=require('./Zone')(sequelize, Sequelize.DataTypes);
 const School=require('./School')(sequelize, Sequelize.DataTypes);
+const CountryAdminData=require('./CountryAdminData')(sequelize, Sequelize.DataTypes);
+const FeeReceipt=require('./FeeReceipt')(sequelize, Sequelize.DataTypes);
 
 // Chat models
 const PresetQuestion = require('./PresetQuestion')(sequelize, Sequelize.DataTypes);
@@ -56,6 +58,8 @@ const db = {
   CaseStudyParagraph,
   Zone,
   School,
+  CountryAdminData,
+  FeeReceipt,
   
   // Chat models
   PresetQuestion,

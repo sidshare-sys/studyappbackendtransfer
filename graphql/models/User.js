@@ -21,6 +21,7 @@ module.exports = (sequelize, DataTypes) => {
         foreignKey: "schoolId",
         as: "school",
       });
+      User.hasOne(models.FeeReceipt, { foreignKey: "userId", as: "feeReceipt" });
     }
   }
 
@@ -61,8 +62,9 @@ module.exports = (sequelize, DataTypes) => {
       referralCode: {
         type: DataTypes.STRING(50),
         allowNull: true,
-      
+        
       },
+      receiptNumber: { type: DataTypes.STRING, allowNull: true },
       zoneId: { type: DataTypes.INTEGER, allowNull: true },
       schoolId: { type: DataTypes.INTEGER, allowNull: true },
     },
