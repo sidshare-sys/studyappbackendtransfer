@@ -638,7 +638,8 @@ const UpdateUser = {
               currency,
               paymentMode: 'offline',
               transactionDetails: '',
-              examPackageName: 'Twilight Finland Global Science Quest'
+              examPackageName: 'Twilight Finland Global Science Quest',
+              date: new Date()
             },
             adminData
           });

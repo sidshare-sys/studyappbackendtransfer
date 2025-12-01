@@ -171,7 +171,8 @@ const VerifyPayment = {
                   currency,
                   paymentMode: 'online',
                   transactionDetails: payment.paymentId || payment.orderId,
-                  examPackageName: 'Twilight Finland Global Science Quest'
+                  examPackageName: 'Twilight Finland Global Science Quest',
+                  date: payment.createdAt
                 },
                 adminData
               });

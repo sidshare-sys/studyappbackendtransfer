@@ -135,7 +135,8 @@ async function generateFeeReceiptPDF({ user, details, adminData }) {
 
       doc.fontSize(12).fillColor('#000').font('Helvetica-Bold');
       doc.text(`Receipt No: ${details.receiptNumber}`, 50, 100);
-      doc.text(`Date: ${new Date().toLocaleDateString('en-GB')}`, 50, 118);
+      const metaDate = details && details.date ? new Date(details.date).toLocaleDateString('en-GB') : new Date().toLocaleDateString('en-GB');
+      doc.text(`Date: ${metaDate}`, 50, 118);
       doc.font('Helvetica');
 
       // Purchased By

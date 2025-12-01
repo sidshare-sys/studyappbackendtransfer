@@ -149,7 +149,7 @@ const GetFeeReceiptByStudent = {
 
       const gen = await generateFeeReceiptPDF({
         user,
-        details: { receiptNumber, amount, currency, paymentMode, transactionDetails, examPackageName: description },
+        details: { receiptNumber, amount, currency, paymentMode, transactionDetails, examPackageName: description, date: paid ? paid.createdAt : (receipt ? receipt.createdAt : new Date()) },
         adminData: adminDataObj
       });
       filePath = gen.filePath;
@@ -179,7 +179,7 @@ const GetFeeReceiptByStudent = {
         message: 'Receipt ready',
         receiptNumber: receipt.receiptNumber,
         url,
-        date: new Date().toLocaleDateString('en-GB'),
+        date: (paid ? new Date(paid.createdAt) : new Date(receipt.createdAt)).toLocaleDateString('en-GB'),
         studentName: properCase(user.fullname),
         grade: String(user.class || ''),
         schoolName: user.school?.name || '',
