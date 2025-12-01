@@ -22,6 +22,10 @@ const StudentEmailStatus=require('./StudentEmailStatus')(sequelize, Sequelize.Da
 const DisqualifiedStudent=require('./DisqualifiedStudent')(sequelize, Sequelize.DataTypes);
 const Timezone=require('./Timezone')(sequelize, Sequelize.DataTypes);
 const CaseStudyParagraph=require('./CaseStudyParagraph')(sequelize, Sequelize.DataTypes);
+const Zone=require('./Zone')(sequelize, Sequelize.DataTypes);
+const School=require('./School')(sequelize, Sequelize.DataTypes);
+const CountryAdminData=require('./CountryAdminData')(sequelize, Sequelize.DataTypes);
+const FeeReceipt=require('./FeeReceipt')(sequelize, Sequelize.DataTypes);
 
 // Chat models
 const PresetQuestion = require('./PresetQuestion')(sequelize, Sequelize.DataTypes);
@@ -52,6 +56,10 @@ const db = {
   DisqualifiedStudent,
   Timezone,
   CaseStudyParagraph,
+  Zone,
+  School,
+  CountryAdminData,
+  FeeReceipt,
   
   // Chat models
   PresetQuestion,

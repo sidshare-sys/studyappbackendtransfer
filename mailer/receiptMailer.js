@@ -1,5 +1,7 @@
 const nodemailer = require("nodemailer");
-const { generateReceiptPDF } = require("../utils/receiptGenerator");
+const fs = require('fs');
+const path = require('path');
+const { generateReceiptPDF, generateFeeReceiptPDF } = require("../utils/receiptGenerator");
 
 // ✅ Nodemailer transporter using the specified credentials
 const transporter = nodemailer.createTransport({
@@ -18,9 +20,8 @@ const transporter = nodemailer.createTransport({
  */
 async function sendReceiptEmail(userData, paymentData) {
   try {
-    // Generate PDF receipt
+    // Legacy email using orderId-derived number
     const pdfBuffer = await generateReceiptPDF(userData, paymentData);
-    
     const receiptNo = `TF-${paymentData.orderId.slice(-8)}`;
     const amount = (paymentData.amount / 100).toFixed(2);
     
@@ -95,4 +96,44 @@ async function sendReceiptEmail(userData, paymentData) {
   }
 }
 
-module.exports = { sendReceiptEmail };
+async function sendFeeReceiptEmail(user, receipt) {
+  const amount = Number(receipt.amount).toFixed(2);
+  const emailHTML = `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; border: 1px solid #eee; border-radius: 8px; padding: 20px; background: #ffffff;">
+        <div style="text-align: center; margin-bottom: 20px;">
+          <img src="cid:companylogo" alt="Twilight Finland Logo" style="max-width: 150px; margin-bottom: 10px;" />
+        </div>
+        <div style="padding: 15px; background: #f9f9fa; border-radius: 6px; margin-bottom: 20px;">
+          <h2 style="color: #0c2340; margin-bottom: 15px;">Payment Successful</h2>
+          <p style="font-size: 16px; color: #333; margin-bottom: 10px;">Dear <strong>${user.fullname}</strong>,</p>
+        </div>
+        <div style="background: #f8f9fa; border-left: 4px solid #007bff; padding: 20px; margin: 20px 0; border-radius: 4px;">
+          <h3 style="color: #007bff; margin-top: 0; margin-bottom: 15px;">Payment Details</h3>
+          <p style="margin: 8px 0; font-size: 14px;"><strong>Receipt No:</strong> ${receipt.receiptNumber}</p>
+          <p style="margin: 8px 0; font-size: 14px;"><strong>Amount Paid:</strong> ${receipt.currency} ${amount}</p>
+          <p style="margin: 8px 0; font-size: 14px;"><strong>Transaction:</strong> ${receipt.transactionDetails || ''}</p>
+        </div>
+      </div>`;
+
+  const attachments = [
+    {
+      filename: "logo.jpg",
+      path: "assets/logo/logo.jpg",
+      cid: "companylogo",
+    }
+  ];
+
+  if (receipt.receiptPdfPath && fs.existsSync(receipt.receiptPdfPath)) {
+    attachments.push({ filename: path.basename(receipt.receiptPdfPath), path: receipt.receiptPdfPath });
+  }
+
+  await transporter.sendMail({
+    from: `"Twilight Finland" <customstudy001@gmail.com>`,
+    to: user.email,
+    subject: `Payment Receipt - Twilight Finland (${receipt.receiptNumber})`,
+    html: emailHTML,
+    attachments
+  });
+}
+
+module.exports = { sendReceiptEmail, sendFeeReceiptEmail };

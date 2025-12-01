@@ -13,6 +13,7 @@ const ExamPackageCountryType = new GraphQLObjectType({
     id: { type: GraphQLInt },
     examPackageId: { type: GraphQLInt },
     countryId: { type: GraphQLInt },
+    zoneId: { type: GraphQLInt },
     price: { type: GraphQLFloat },
     startDateTime: { type: GraphQLString },
     endDateTime: { type: GraphQLString },

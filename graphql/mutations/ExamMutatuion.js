@@ -17,8 +17,10 @@ const ExamType = new GraphQLObjectType({
     totalQuestions: { type: GraphQLInt },
     published: { type: GraphQLBoolean },
     showAnswerkey: { type: GraphQLBoolean },
+    showCertificate: { type: GraphQLBoolean },
     examDate: { type: GraphQLString },
     examTime: { type: GraphQLString },
+    zoneId: { type: GraphQLInt },
     createdAt: { type: GraphQLString },
     updatedAt: { type: GraphQLString },
     questions: {
@@ -46,10 +48,13 @@ const createExam = {
     totalQuestions: { type: GraphQLInt },
     published: { type: GraphQLBoolean },
     showAnswerkey: { type: GraphQLBoolean },
+    showCertificate: { type: GraphQLBoolean },
+    certificateDeclareDate: { type: GraphQLString },
     country: { type: GraphQLString },
     class: { type: GraphQLString },
     examDate: { type: GraphQLString },
     examTime: { type: GraphQLString },
+    zoneId: { type: GraphQLInt },
   },
   resolve: async (_, args) => {
     try {
@@ -98,10 +103,13 @@ const updateExam = {
     totalQuestions: { type: GraphQLInt },
     published: { type: GraphQLBoolean },
     showAnswerkey: { type: GraphQLBoolean },
+    showCertificate: { type: GraphQLBoolean },
+    certificateDeclareDate: { type: GraphQLString },
     country: { type: GraphQLString },
     class: { type: GraphQLString },
     examDate: { type: GraphQLString },
     examTime: { type: GraphQLString },
+    zoneId: { type: GraphQLInt },
   },
   resolve: async (_, { id, ...updates }) => {
     try {

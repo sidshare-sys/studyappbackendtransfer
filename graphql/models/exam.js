@@ -8,6 +8,11 @@ module.exports = (sequelize, DataTypes) => {
         as: "package",
       });
 
+      Exam.belongsTo(models.Zone, {
+        foreignKey: "zoneId",
+        as: "zone",
+      });
+
       // One exam has many questions
       Exam.hasMany(models.Question, {
         foreignKey: "examId",
@@ -44,6 +49,12 @@ module.exports = (sequelize, DataTypes) => {
       totalQuestions: { type: DataTypes.INTEGER, defaultValue: 0 },
       published: { type: DataTypes.BOOLEAN, defaultValue: false },
       showAnswerkey: { type: DataTypes.BOOLEAN, defaultValue: false },
+      showCertificate: { type: DataTypes.BOOLEAN, defaultValue: false },
+      certificateDeclareDate: {
+        type: DataTypes.STRING,
+        allowNull: true,
+        comment: 'Admin-declared certificate date stored as raw string'
+      },
       country: { 
         type: DataTypes.STRING, 
         allowNull: true,
@@ -64,6 +75,11 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.STRING(20),
         allowNull: true,
         comment: 'Time when the exam is scheduled (12-hour format with AM/PM)'
+      },
+      zoneId: { type: DataTypes.INTEGER, allowNull: true },
+      zones: {
+        type: DataTypes.JSON,
+        allowNull: true
       }
     },
     {

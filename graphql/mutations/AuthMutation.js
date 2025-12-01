@@ -8,7 +8,7 @@ const {
 const UserType = require("../types/UserType");
 const MessageType = require("../types/MessageType");
 const RegisterResponseType = require("../types/RegisterResponseType");
-const { User } = require("../models");
+const { User, Zone, Country, School } = require("../models");
 const moment = require("moment");
 
 const {
@@ -47,7 +47,9 @@ const Register = {
       type: GraphQLString,
       description: "Country name (default: India)",
     },
-isOnlineExam: { type: new GraphQLNonNull(GraphQLBoolean) } 
+    zoneId: { type: GraphQLInt, description: "Zone id within the selected country" },
+    schoolId: { type: GraphQLInt, description: "School id within the selected zone" },
+    isOnlineExam: { type: new GraphQLNonNull(GraphQLBoolean) } 
   },
   async resolve(
     _,
@@ -60,6 +62,8 @@ isOnlineExam: { type: new GraphQLNonNull(GraphQLBoolean) }
       gender,
       class: userClass,
       country,
+      zoneId,
+      schoolId,
       isOnlineExam,
     }
   ) {
@@ -91,6 +95,33 @@ isOnlineExam: { type: new GraphQLNonNull(GraphQLBoolean) }
       const formattedDob = dob ? moment(dob, "DD-MM-YYYY").format("YYYY-MM-DD") : null;
       const otp = Math.floor(100000 + Math.random() * 900000).toString();
 
+      let finalZoneId = null;
+      let finalSchoolId = null;
+      if (zoneId != null) {
+        const zone = await Zone.findByPk(zoneId);
+        if (!zone) {
+          return { success: false, message: "Invalid zone", user: null };
+        }
+        if (country) {
+          const c = await Country.findOne({ where: { name: country } });
+          if (c && zone.countryId !== c.id) {
+            return { success: false, message: "Zone does not belong to selected country", user: null };
+          }
+        }
+        finalZoneId = zone.id;
+      }
+
+      if (schoolId != null) {
+        const school = await School.findByPk(schoolId);
+        if (!school) {
+          return { success: false, message: "Invalid school", user: null };
+        }
+        if (finalZoneId != null && school.zoneId !== finalZoneId) {
+          return { success: false, message: "School does not belong to selected zone", user: null };
+        }
+        finalSchoolId = school.id;
+      }
+
       const newUser = await User.create({
         fullname,
         email,
@@ -101,6 +132,8 @@ isOnlineExam: { type: new GraphQLNonNull(GraphQLBoolean) }
         class: userClass,
         country,
         otp,
+        zoneId: finalZoneId,
+        schoolId: finalSchoolId,
         isOnlineExam,
         isVerified: false,
         isPaid: false,
@@ -406,10 +439,12 @@ const AddUser = {
     class: { type: new GraphQLNonNull(GraphQLString) },
     isOnlineExam: { type: GraphQLBoolean },
     country: { type: GraphQLString },
+    zoneId: { type: GraphQLInt },
+    schoolId: { type: GraphQLInt },
   },
   async resolve(
     _,
-    { fullname, email, mobile, password, dob, gender, class: userClass, isOnlineExam, country }
+    { fullname, email, mobile, password, dob, gender, class: userClass, isOnlineExam, country, zoneId, schoolId }
   ) {
     try {
       const existing = await User.findOne({ where: { email } });
@@ -425,6 +460,33 @@ const AddUser = {
       const plainPassword = password; // Store original password for email
       const hashedPassword = await hashPassword(password);
 
+      let finalZoneId = null;
+      let finalSchoolId = null;
+      if (zoneId != null) {
+        const zone = await Zone.findByPk(zoneId);
+        if (!zone) {
+          return { success: false, message: "Invalid zone", user: null };
+        }
+        if (country) {
+          const c = await Country.findOne({ where: { name: country } });
+          if (c && zone.countryId !== c.id) {
+            return { success: false, message: "Zone does not belong to selected country", user: null };
+          }
+        }
+        finalZoneId = zone.id;
+      }
+
+      if (schoolId != null) {
+        const school = await School.findByPk(schoolId);
+        if (!school) {
+          return { success: false, message: "Invalid school", user: null };
+        }
+        if (finalZoneId != null && school.zoneId !== finalZoneId) {
+          return { success: false, message: "School does not belong to selected zone", user: null };
+        }
+        finalSchoolId = school.id;
+      }
+
       const user = await User.create({
         fullname,
         email,
@@ -435,6 +497,8 @@ const AddUser = {
         class: userClass,
         isOnlineExam: isOnlineExam || false,
         country: country || "India",
+        zoneId: finalZoneId,
+        schoolId: finalSchoolId,
         isVerified: true,
       });
 
@@ -479,6 +543,8 @@ const UpdateUser = {
     country: { type: GraphQLString },
     isVerified: { type: GraphQLBoolean },
     isPaid: { type: GraphQLBoolean },
+    zoneId: { type: GraphQLInt },
+    schoolId: { type: GraphQLInt },
   },
   async resolve(_, args) {
     try {
@@ -501,7 +567,94 @@ const UpdateUser = {
         args.dob = moment(args.dob, "DD-MM-YYYY").format("YYYY-MM-DD");
       }
 
+      if (args.zoneId != null) {
+        const zone = await Zone.findByPk(args.zoneId);
+        if (!zone) {
+          return { success: false, message: "Invalid zone", user: null };
+        }
+        if (args.country || user.country) {
+          const name = args.country || user.country;
+          const c = await Country.findOne({ where: { name } });
+          if (c && zone.countryId !== c.id) {
+            return { success: false, message: "Zone does not belong to selected country", user: null };
+          }
+        }
+      }
+
+      if (args.schoolId != null) {
+        const school = await School.findByPk(args.schoolId);
+        if (!school) {
+          return { success: false, message: "Invalid school", user: null };
+        }
+        const targetZoneId = args.zoneId != null ? args.zoneId : user.zoneId;
+        if (targetZoneId != null && school.zoneId !== targetZoneId) {
+          return { success: false, message: "School does not belong to selected zone", user: null };
+        }
+      }
+
+      const wasPaid = !!user.isPaid;
+
       await user.update(args);
+
+      if (args.isPaid === true && !wasPaid) {
+        const { FeeReceipt, Country, CountryAdminData, sequelize } = require('../models');
+        const { generateFeeReceiptPDF } = require('../../utils/receiptGenerator');
+
+        const t = await sequelize.transaction();
+        try {
+          let receipt = await FeeReceipt.findOne({ where: { userId: user.id }, transaction: t });
+          let receiptNumber = receipt?.receiptNumber;
+          if (!receiptNumber) {
+            const last = await FeeReceipt.findOne({ order: [["id", "DESC"]], transaction: t });
+            if (!last || !last.receiptNumber) receiptNumber = 'TF000001';
+            else {
+              const m = String(last.receiptNumber).match(/^TF(\d{6,})$/);
+              const next = m ? String(parseInt(m[1], 10) + 1).padStart(6, '0') : '000001';
+              receiptNumber = `TF${next}`;
+            }
+          }
+
+          const c = await Country.findOne({ where: { name: user.country }, transaction: t });
+          const adminRow = c ? await CountryAdminData.findOne({ where: { countryId: c.id }, transaction: t }) : null;
+          const adminData = {
+            countryName: user.country,
+            blLabel: adminRow?.blLabel || 'B.L. No:',
+            blValue: adminRow?.blValue || (user.country === 'Tanzania' ? '20000102841' : ''),
+            tinLabel: adminRow?.tinLabel || (user.country ? `TIN Number (${user.country})` : 'TIN Number'),
+            tinValue: adminRow?.tinValue || (user.country === 'Tanzania' ? '190321045' : ''),
+            businessIdLabel: adminRow?.businessIdLabel || '(Finland)',
+            businessIdValue: adminRow?.businessIdValue || '3531516-8'
+          };
+
+          const amount = typeof c?.price === 'number' ? c.price : 0;
+          const cur = c?.currency;
+          const currency = typeof cur === 'string' ? cur : (cur && (cur.code || cur.name)) || 'INR';
+
+          const { filePath } = await generateFeeReceiptPDF({
+            user,
+            details: {
+              receiptNumber,
+              amount,
+              currency,
+              paymentMode: 'offline',
+              transactionDetails: '',
+              examPackageName: 'Twilight Finland Global Science Quest'
+            },
+            adminData
+          });
+
+          if (receipt) {
+            await receipt.update({ amount, currency, paymentMode: 'offline', transactionDetails: '', receiptPdfPath: filePath }, { transaction: t });
+          } else {
+            receipt = await FeeReceipt.create({ userId: user.id, receiptNumber, amount, currency, paymentMode: 'offline', transactionDetails: '', receiptPdfPath: filePath }, { transaction: t });
+          }
+          if (!user.receiptNumber) await user.update({ receiptNumber }, { transaction: t });
+          await t.commit();
+        } catch (genErr) {
+          await t.rollback();
+          console.error('Failed to generate offline receipt:', genErr.message);
+        }
+      }
 
       // Send updated credentials email only if password was changed
       if (plainPassword) {

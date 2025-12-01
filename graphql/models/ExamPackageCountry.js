@@ -18,6 +18,7 @@ module.exports = (sequelize, DataTypes) => {
     {
       examPackageId: { type: DataTypes.INTEGER, allowNull: false },
       countryId: { type: DataTypes.INTEGER, allowNull: false },
+      zoneId: { type: DataTypes.INTEGER, allowNull: true },
       price: { type: DataTypes.FLOAT, allowNull: true }, // override country price
       startDateTime: { type: DataTypes.DATE, allowNull: true },
       endDateTime: { type: DataTypes.DATE, allowNull: true },

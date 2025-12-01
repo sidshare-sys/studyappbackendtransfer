@@ -5,6 +5,7 @@ const {
   GraphQLObjectType,
   GraphQLBoolean,
   GraphQLString,
+  GraphQLFloat,
 } = require("graphql");
 const { ExamPackage, ExamPackageCountry, User, Country,Exam } = require("../models");
 const ExamPackageType = require("../types/ExamPackageType");
@@ -28,7 +29,6 @@ const ExamPackageResponse = new GraphQLObjectType({
   fields: {
     success: { type: GraphQLBoolean },
     message: { type: GraphQLString },
-    // data: { type: ExamPackageType },
     data: { type: new GraphQLList(ExamPackageResponseType) },
   },
 });
@@ -307,8 +307,11 @@ const getUserPackageByClassAndCountry = {
             model: ExamPackageCountry,
             as: "countries",
             required: true,
-            where: { countryId: country.id, isActive: true },
-            attributes: { exclude: ["price"] },
+            where: {
+              countryId: country.id,
+              isActive: true
+            },
+            
             include: [
               {
                 model: Country,

@@ -13,6 +13,15 @@ module.exports = (sequelize, DataTypes) => {
         as: "referrals",
         onDelete: "CASCADE",
       });
+      User.belongsTo(models.Zone, {
+        foreignKey: "zoneId",
+        as: "zone",
+      });
+      User.belongsTo(models.School, {
+        foreignKey: "schoolId",
+        as: "school",
+      });
+      User.hasOne(models.FeeReceipt, { foreignKey: "userId", as: "feeReceipt" });
     }
   }
 
@@ -53,8 +62,11 @@ module.exports = (sequelize, DataTypes) => {
       referralCode: {
         type: DataTypes.STRING(50),
         allowNull: true,
-      
+        
       },
+      receiptNumber: { type: DataTypes.STRING, allowNull: true },
+      zoneId: { type: DataTypes.INTEGER, allowNull: true },
+      schoolId: { type: DataTypes.INTEGER, allowNull: true },
     },
     {
       sequelize,

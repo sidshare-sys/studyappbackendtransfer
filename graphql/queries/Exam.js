@@ -151,10 +151,13 @@ const ExamType = new GraphQLObjectType({
     totalQuestions: { type: GraphQLInt },
     published: { type: GraphQLBoolean },
     showAnswerkey: { type: GraphQLBoolean },
+    showCertificate: { type: GraphQLBoolean },
+    certificateDeclareDate: { type: GraphQLString },
     country: { type: GraphQLString },
     class: { type: GraphQLString },
     examDate: { type: GraphQLString },
     examTime: { type: GraphQLString },
+    zoneId: { type: GraphQLInt },
     createdAt: { type: GraphQLString },
     updatedAt: { type: GraphQLString },
     questions: {
@@ -219,16 +222,18 @@ const getAllExams = {
     examCategory: { type: GraphQLString },
     country: { type: GraphQLString },
     class: { type: GraphQLString },
+    zoneId: { type: GraphQLInt },
     limit: { type: GraphQLInt },
     offset: { type: GraphQLInt },
   },
-  resolve: async (_, { search, classId, examCategory, country, class: classFilter, limit = 10, offset = 0 }) => {
+  resolve: async (_, { search, classId, examCategory, country, class: classFilter, zoneId, limit = 10, offset = 0 }) => {
     const where = {};
     if (search) where.title = { [Op.like]: `%${search}%` };
     if (classId) where.classId = classId;
     if (examCategory) where.examCategory = examCategory;
     if (country) where.country = country;
     if (classFilter) where.class = classFilter;
+    if (zoneId) where.zoneId = zoneId;
 
     const { rows, count } = await Exam.findAndCountAll({
       where,

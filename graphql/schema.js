@@ -79,7 +79,12 @@ const { serverTime } = require("./queries/ServerTimeQuery");
 const { serverTimeWithZone } = require("./queries/ServerTimeWithZoneQuery");
 const { getTimezones } = require("./queries/TimezoneQuery");
 const { getCaseStudyParagraphs } = require('./queries/CaseStudyParagraphQuery');
+const { AddZone, UpdateZone, DeleteZone } = require('./mutations/ZoneMutation');
+const { getZonesByCountry } = require('./queries/ZoneQuery');
+const { AddSchool, UpdateSchool, DeleteSchool } = require('./mutations/SchoolMutation');
+const { getSchoolsByZone, getSchoolsByZoneAdmin } = require('./queries/SchoolQuery');
 const { createCaseStudyParagraph, updateCaseStudyParagraph, deleteCaseStudyParagraph } = require('./mutations/CaseStudyParagraphMutation');
+const { GetFeeReceiptByStudent } = require('./queries/FeeReceiptQuery');
 
 // Import chat mutations and queries
 const {
@@ -124,6 +129,9 @@ const { getStudentExamSummaries } = require('./queries/GetStudentExamSummariesQu
 const { getStudentAnswersComparison } = require('./queries/GetStudentAnswersComparisonQuery');
 const { getOfflineStudentsQuery, getStudentExamsForOfflineQuery } = require('./queries/OfflineExamQueries');
 const { submitOfflineExamByAdminMutation, deleteOfflineExamSubmissionMutation } = require('./mutations/OfflineExamMutations');
+const { getStudentCertificateDetails, generateStudentCertificate } = require('./queries/CertificateQuery');
+const { getCountryAdminDataList, getCountryAdminDataByCountry } = require('./queries/CountryAdminDataQuery');
+const { UpsertCountryAdminData } = require('./mutations/CountryAdminDataMutation');
 const Mutation = new GraphQLObjectType({
   name: "Mutation",
   fields: {
@@ -187,7 +195,14 @@ const Mutation = new GraphQLObjectType({
   submitAdminExam,
   disqualifyStudent: DisqualifyStudentDirect,
   submitOfflineExamByAdmin: submitOfflineExamByAdminMutation,
-  deleteOfflineExamSubmission: deleteOfflineExamSubmissionMutation,
+    deleteOfflineExamSubmission: deleteOfflineExamSubmissionMutation,
+    addZone: AddZone,
+    updateZone: UpdateZone,
+    deleteZone: DeleteZone,
+    addSchool: AddSchool,
+    updateSchool: UpdateSchool,
+    deleteSchool: DeleteSchool,
+    UpsertCountryAdminData,
   },
 });
 
@@ -241,12 +256,22 @@ const RootQuery = new GraphQLObjectType({
     getStudentExamsForOffline: getStudentExamsForOfflineQuery,
     getStudentAnswersComparison,
     getStudentExamRunDetail,
-  
+    getStudentCertificateDetails,
+    generateStudentCertificate,
+    GetFeeReceiptByStudent,
+    getCountryAdminDataList,
+    getCountryAdminDataByCountry,
+
     // Utility
     serverTime,
     serverTimeWithZone
     ,
     getTimezones
+    ,
+    getZonesByCountry
+    ,
+    getSchoolsByZone,
+    getSchoolsByZoneAdmin
   },
 });
 

@@ -425,6 +425,7 @@ const getUserExamData = {
       const studentClassStr = studentClassId != null ? String(studentClassId) : (typeof student.class === 'string' ? student.class : null);
       const studentCountry = student.country || null;
       const studentIsOnlineExam = Boolean(student.isOnlineExam);
+      const studentZoneId = student.zoneId != null ? Number(student.zoneId) : null;
 
       // Check if User model has packageId field
       if (student.packageId) {
@@ -459,7 +460,7 @@ const getUserExamData = {
             as: 'exam',
             attributes: [
               'id', 'title', 'examCategory', 'examDate', 
-              'examTime', 'totalQuestions', 'totalMarks','duration','country','class','classId','published','packageId','showAnswerkey'
+              'examTime', 'totalQuestions', 'totalMarks','duration','country','class','classId','zoneId','published','packageId','showAnswerkey'
             ]
           }],
           order: [['createdAt', 'DESC']]
@@ -471,7 +472,8 @@ const getUserExamData = {
           if (!ex) return false; // guard against null exam
           const matchesCountry = studentCountry ? ex.country === studentCountry : true;
           const matchesClass = (studentClassStr ? ex.class === studentClassStr : true) || (studentClassId != null ? ex.classId === studentClassId : true);
-          return ex.published === true && matchesCountry && matchesClass;
+          const matchesZone = (studentZoneId != null) ? ex.zoneId === studentZoneId : (ex.zoneId == null);
+          return ex.published === true && matchesCountry && matchesClass && matchesZone;
         });
 
         // Get IDs of attempted exams (filtered)
@@ -486,12 +488,17 @@ const getUserExamData = {
           if (studentClassStr) where[Op.or].push({ class: studentClassStr });
           if (studentClassId != null) where[Op.or].push({ classId: studentClassId });
         }
+        if (studentZoneId != null) {
+          where.zoneId = studentZoneId;
+        } else {
+          where.zoneId = { [Op.is]: null };
+        }
 
         allPackageExams = await Exam.findAll({
           where,
           attributes: [
             'id', 'title', 'examCategory', 'examDate', 
-            'examTime', 'totalQuestions', 'totalMarks','duration','country','class','classId','published','packageId','showAnswerkey'
+            'examTime', 'totalQuestions', 'totalMarks','duration','country','class','classId','zoneId','published','packageId','showAnswerkey'
           ],
           order: [['examDate', 'DESC'], ['createdAt', 'DESC']]
         });
