@@ -26,6 +26,7 @@ const Zone=require('./Zone')(sequelize, Sequelize.DataTypes);
 const School=require('./School')(sequelize, Sequelize.DataTypes);
 const CountryAdminData=require('./CountryAdminData')(sequelize, Sequelize.DataTypes);
 const FeeReceipt=require('./FeeReceipt')(sequelize, Sequelize.DataTypes);
+const CountryClassLevel=require('./CountryClassLevel')(sequelize, Sequelize.DataTypes);
 
 // Chat models
 const PresetQuestion = require('./PresetQuestion')(sequelize, Sequelize.DataTypes);
@@ -60,6 +61,7 @@ const db = {
   School,
   CountryAdminData,
   FeeReceipt,
+  CountryClassLevel,
   
   // Chat models
   PresetQuestion,
