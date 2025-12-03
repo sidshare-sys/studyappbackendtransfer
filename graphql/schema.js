@@ -83,7 +83,7 @@ const { AddZone, UpdateZone, DeleteZone } = require('./mutations/ZoneMutation');
 const { getZonesByCountry } = require('./queries/ZoneQuery');
 const { AddSchool, UpdateSchool, DeleteSchool } = require('./mutations/SchoolMutation');
 const { getSchoolsByZone, getSchoolsByZoneAdmin } = require('./queries/SchoolQuery');
-const { getCountryClassLevels, getClassDropdownByCountry } = require('./queries/ClassLevelQuery');
+const { getCountryClassLevels, getClassDropdownByCountry, getClassTitleByStudentId } = require('./queries/ClassLevelQuery');
 const { BulkUpsertCountryClassLevels } = require('./mutations/ClassLevelMutation');
 const { createCaseStudyParagraph, updateCaseStudyParagraph, deleteCaseStudyParagraph } = require('./mutations/CaseStudyParagraphMutation');
 const { GetFeeReceiptByStudent } = require('./queries/FeeReceiptQuery');
@@ -277,7 +277,8 @@ const RootQuery = new GraphQLObjectType({
     getSchoolsByZoneAdmin
     ,
     getCountryClassLevels,
-    getClassDropdownByCountry
+    getClassDropdownByCountry,
+    getClassTitleByStudentId
   },
 });
 

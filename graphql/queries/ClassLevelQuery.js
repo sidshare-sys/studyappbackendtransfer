@@ -1,5 +1,5 @@
 const { GraphQLList, GraphQLInt, GraphQLString, GraphQLBoolean } = require("graphql");
-const { CountryClassLevel, Country } = require("../models");
+const { CountryClassLevel, Country, User } = require("../models");
 const CountryClassLevelType = require("../types/CountryClassLevelType");
 
 const getCountryClassLevels = {
@@ -44,3 +44,24 @@ const getClassDropdownByCountry = {
 
 module.exports = { getCountryClassLevels, getClassDropdownByCountry };
 
+const getClassTitleByStudentId = {
+  type: CountryClassLevelType,
+  args: {
+    studentId: { type: GraphQLInt },
+  },
+  async resolve(_, { studentId }) {
+    const user = await User.findByPk(studentId);
+    if (!user) throw new Error("User not found");
+    const m = String(user.class || "").match(/\d+/);
+    const v = m ? Number(m[0]) : null;
+    if (!Number.isInteger(v) || v < 1 || v > 12) throw new Error("Invalid user class");
+    const c = await Country.findOne({ where: { name: user.country } });
+    const cid = c ? c.id : null;
+    if (!cid) return { value: v, title: `Class ${v}`, isActive: true };
+    const row = await CountryClassLevel.findOne({ where: { countryId: cid, value: v } });
+    if (row) return row;
+    return { countryId: cid, value: v, title: `Class ${v}`, isActive: true };
+  },
+};
+
+module.exports.getClassTitleByStudentId = getClassTitleByStudentId;
