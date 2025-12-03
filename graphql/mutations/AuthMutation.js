@@ -8,7 +8,8 @@ const {
 const UserType = require("../types/UserType");
 const MessageType = require("../types/MessageType");
 const RegisterResponseType = require("../types/RegisterResponseType");
-const { User, Zone, Country, School } = require("../models");
+const { User, Zone, Country, School, CountryClassLevel } = require("../models");
+const CountryClassLevelType = require("../types/CountryClassLevelType");
 const moment = require("moment");
 
 const {
@@ -311,6 +312,7 @@ const Login = {
       isVerified: { type: GraphQLBoolean },
       isExist: { type: GraphQLBoolean },
       user: { type: UserType },
+      classLevel: { type: CountryClassLevelType },
     },
   }),
   args: {
@@ -365,14 +367,32 @@ const Login = {
 
     
       const token = generateToken(user);
+
+      const rawClass = typeof user.class === 'number' ? user.class : (() => {
+        const m = String(user.class || "").match(/\d+/);
+        return m ? Number(m[0]) : null;
+      })();
+
+      let classLevel = null;
+      if (Number.isInteger(rawClass) && rawClass >= 1 && rawClass <= 12) {
+        const c = await Country.findOne({ where: { name: user.country } });
+        const cid = c ? c.id : null;
+        if (cid) {
+          const row = await CountryClassLevel.findOne({ where: { countryId: cid, value: rawClass } });
+          classLevel = row || { countryId: cid, value: rawClass, title: `Class ${rawClass}`, isActive: true };
+        } else {
+          classLevel = { value: rawClass, title: `Class ${rawClass}`, isActive: true };
+        }
+      }
+
       return {
         success: true,
         message: "Login successful.",
         token,
         isVerified: true,
         isExist: true,
-       
         user,
+        classLevel,
       };
     } catch (error) {
       console.error("Login error:", error);
