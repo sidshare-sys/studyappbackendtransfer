@@ -10,6 +10,7 @@ const schema = require("./graphql/schema");
 const cors = require("cors");
 const { initializeSocket } = require("./utils/socket");
 require("./graphql/models");
+const { User } = require("./graphql/models");
 
 const supportMailer = require("./mailer/supportMailer");
 const contactMailer = require("./mailer/contactMailer");
@@ -167,6 +168,120 @@ async function startServer() {
       res.json({ class: classNumber, indexFiles });
     } catch (error) {
       console.error("Error reading index materials:", error);
+      res.status(500).json({ error: "Failed to read index materials" });
+    }
+  });
+
+  app.get("/api/materials/by-student/:studentId", async (req, res) => {
+    const studentId = Number(req.params.studentId);
+    if (!Number.isInteger(studentId) || studentId <= 0) {
+      return res.status(400).json({ error: "Invalid student id" });
+    }
+
+    try {
+      const user = await User.findByPk(studentId);
+      if (!user) {
+        return res.status(404).json({ error: "Student not found" });
+      }
+
+      const cval = typeof user.class === "number" ? user.class : (() => {
+        const m = String(user.class || "").match(/\d+/);
+        return m ? Number(m[0]) : null;
+      })();
+
+      if (!Number.isInteger(cval) || cval < 1 || cval > 12) {
+        return res.status(400).json({ error: "Invalid student class" });
+      }
+
+      const materialsPath = path.join(__dirname, "assets/materials");
+      const classPath = path.join(materialsPath, `Class - ${cval}`);
+      if (!fs.existsSync(classPath)) {
+        return res.status(404).json({ error: "Class materials not found" });
+      }
+
+      const materials = [];
+      const items = fs.readdirSync(classPath);
+
+      items.forEach((item) => {
+        const itemPath = path.join(classPath, item);
+        const stat = fs.statSync(itemPath);
+
+        if (stat.isDirectory()) {
+          const topicFiles = fs
+            .readdirSync(itemPath)
+            .filter((file) => file.toLowerCase().endsWith(".pdf"))
+            .map((file) => ({
+              name: file.replace(".pdf", ""),
+              filename: file,
+              url: `/materials/Class - ${cval}/${item}/${file}`,
+            }));
+
+          if (topicFiles.length > 0) {
+            materials.push({
+              topic: item,
+              files: topicFiles,
+            });
+          }
+        } else if (item.toLowerCase().endsWith(".pdf")) {
+          materials.push({
+            topic: "General",
+            files: [
+              {
+                name: item.replace(".pdf", ""),
+                filename: item,
+                url: `/materials/Class - ${cval}/${item}`,
+              },
+            ],
+          });
+        }
+      });
+
+      res.json({ class: cval, materials });
+    } catch (error) {
+      console.error("Error reading materials by student:", error);
+      res.status(500).json({ error: "Failed to read materials" });
+    }
+  });
+
+  app.get("/api/index/by-student/:studentId", async (req, res) => {
+    const studentId = Number(req.params.studentId);
+    if (!Number.isInteger(studentId) || studentId <= 0) {
+      return res.status(400).json({ error: "Invalid student id" });
+    }
+
+    try {
+      const user = await User.findByPk(studentId);
+      if (!user) {
+        return res.status(404).json({ error: "Student not found" });
+      }
+
+      const cval = typeof user.class === "number" ? user.class : (() => {
+        const m = String(user.class || "").match(/\d+/);
+        return m ? Number(m[0]) : null;
+      })();
+
+      if (!Number.isInteger(cval) || cval < 1 || cval > 12) {
+        return res.status(400).json({ error: "Invalid student class" });
+      }
+
+      const indexPath = path.join(__dirname, "assets/materials/Index");
+      try {
+        const indexFiles = fs
+          .readdirSync(indexPath)
+          .filter((file) => file.toLowerCase().includes(`grade - ${cval}.pdf`))
+          .map((file) => ({
+            name: file.replace(".pdf", ""),
+            filename: file,
+            url: `/materials/Index/${file}`,
+          }));
+
+        res.json({ class: cval, indexFiles });
+      } catch (err) {
+        console.error("Error reading index materials by student:", err);
+        res.status(500).json({ error: "Failed to read index materials" });
+      }
+    } catch (error) {
+      console.error("Error reading student for index:", error);
       res.status(500).json({ error: "Failed to read index materials" });
     }
   });
