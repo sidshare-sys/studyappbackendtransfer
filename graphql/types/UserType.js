@@ -17,6 +17,7 @@ const UserType = new GraphQLObjectType({
     receiptNumber: { type: GraphQLString },
     zoneId: { type: GraphQLInt },
     schoolId: { type: GraphQLInt },
+    lastLoginAt: { type: GraphQLString },
     createdAt: { type: GraphQLString },
     updatedAt: { type: GraphQLString },
   }),

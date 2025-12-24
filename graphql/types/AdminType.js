@@ -7,6 +7,9 @@ const AdminType = new GraphQLObjectType({
     username: { type: GraphQLString },
     role: { type: GraphQLString },
     privileges: { type: new GraphQLList(GraphQLString) },
+    lastLoginAt: { type: GraphQLString },
+    createdAt: { type: GraphQLString },
+    updatedAt: { type: GraphQLString },
   }),
 });
 

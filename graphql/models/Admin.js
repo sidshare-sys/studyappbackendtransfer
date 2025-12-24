@@ -26,6 +26,7 @@ module.exports = (sequelize, DataTypes) => {
         allowNull: true, 
         defaultValue: [] 
       },
+      lastLoginAt: { type: DataTypes.DATE, allowNull: true },
     },
     {
       sequelize,

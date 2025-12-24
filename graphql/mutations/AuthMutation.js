@@ -363,7 +363,9 @@ const Login = {
         };
       }
 
-      
+      // Update last login timestamp
+      user.lastLoginAt = new Date();
+      await user.save();
 
     
       const token = generateToken(user);

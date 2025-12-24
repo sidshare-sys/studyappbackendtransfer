@@ -41,6 +41,10 @@ const AdminLogin = {
     const isValid = await comparePassword(password, admin.password);
     if (!isValid) throw new Error("Invalid credentials");
 
+    // Update last login timestamp
+    admin.lastLoginAt = new Date();
+    await admin.save();
+
     const token = generateAdminToken(admin);
 
     return {

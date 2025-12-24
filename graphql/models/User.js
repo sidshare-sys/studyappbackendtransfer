@@ -67,6 +67,7 @@ module.exports = (sequelize, DataTypes) => {
       receiptNumber: { type: DataTypes.STRING, allowNull: true },
       zoneId: { type: DataTypes.INTEGER, allowNull: true },
       schoolId: { type: DataTypes.INTEGER, allowNull: true },
+      lastLoginAt: { type: DataTypes.DATE, allowNull: true },
     },
     {
       sequelize,
