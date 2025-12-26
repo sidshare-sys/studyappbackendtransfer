@@ -314,6 +314,7 @@ const generateStudentCertificate = {
     const templateDir = path.join(assetsDir, 'certificate');
     const achievementTemplate = path.join(templateDir, 'stage1and2cleared.png');
     const participationTemplate = path.join(templateDir, 'participating.png');
+    const participation2Template = path.join(templateDir, 'participating_2.png');
 
     const outDir = path.join(assetsDir, 'certificate', 'generated');
     const timestamp = Date.now();
@@ -348,6 +349,21 @@ const generateStudentCertificate = {
         );
         generated.push({ filePath: `/assets/certificate/generated/${outName2}`, certificateType: 'ACHIEVEMENT_STAGE_2', stage: 2 });
         certificateType = 'ACHIEVEMENT_STAGE_2';
+        stage = 2;
+      }
+
+      // If passed round 1 but didn't pass round 2 (attempted round 2)
+      if (r1.isPassed && r2.attempted && !r2.isPassed) {
+        const outNameP2 = `${studentId}-${timestamp}-PARTICIPATION_ROUND_2.pdf`;
+        const outAbsP2 = path.join(outDir, outNameP2);
+        await generatePdfCertificate(
+          participation2Template,
+          outAbsP2,
+          { name: studentName, grade, school: schoolName, stage: null, dateStr: r2.certificateDeclareDate || r1.certificateDeclareDate },
+          { overlayStageOnly: false, dateXY: { xPct: 0.22, yPct: 0.84 } }
+        );
+        generated.push({ filePath: `/assets/certificate/generated/${outNameP2}`, certificateType: 'PARTICIPATION_ROUND_2', stage: 2 });
+        certificateType = 'PARTICIPATION_ROUND_2';
         stage = 2;
       }
 
