@@ -330,7 +330,7 @@ const generateStudentCertificate = {
           achievementTemplate,
           outAbs1,
           { name: studentName, grade, school: schoolName, stage: 1, dateStr: r1.certificateDeclareDate },
-          { overlayStageOnly: false, stageXY: { xPct: 0.383, yPct: 0.520 }, stageColor: STAGE_BLUE, dateXY: { xPct: 0.19, yPct: 0.80 } }
+          { overlayStageOnly: false, stageXY: { xPct: 0.383, yPct: 0.523 }, stageColor: STAGE_BLUE, dateXY: { xPct: 0.22, yPct: 0.84 } }
         );
         generated.push({ filePath: `/assets/certificate/generated/${outName1}`, certificateType: 'ACHIEVEMENT_STAGE_1', stage: 1 });
         certificateType = 'ACHIEVEMENT_STAGE_1';
@@ -344,7 +344,7 @@ const generateStudentCertificate = {
           achievementTemplate,
           outAbs2,
           { name: studentName, grade, school: schoolName, stage: 2, dateStr: r2.certificateDeclareDate || r1.certificateDeclareDate },
-          { overlayStageOnly: false, stageXY: { xPct: 0.383, yPct: 0.520 }, stageColor: STAGE_BLUE, dateXY: { xPct: 0.19, yPct: 0.80 } }
+          { overlayStageOnly: false, stageXY: { xPct: 0.383, yPct: 0.523 }, stageColor: STAGE_BLUE, dateXY: { xPct: 0.22, yPct: 0.84 } }
         );
         generated.push({ filePath: `/assets/certificate/generated/${outName2}`, certificateType: 'ACHIEVEMENT_STAGE_2', stage: 2 });
         certificateType = 'ACHIEVEMENT_STAGE_2';
@@ -358,7 +358,7 @@ const generateStudentCertificate = {
           participationTemplate,
           outAbsP,
           { name: studentName, grade, school: schoolName, stage: null, dateStr: r1.certificateDeclareDate },
-          { overlayStageOnly: false, dateXY: { xPct: 0.19, yPct: 0.80 } }
+          { overlayStageOnly: false, dateXY: { xPct: 0.22, yPct: 0.84 } }
         );
         generated.push({ filePath: `/assets/certificate/generated/${outNameP}`, certificateType: 'PARTICIPATION', stage: 1 });
         certificateType = 'PARTICIPATION';
