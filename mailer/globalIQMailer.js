@@ -17,8 +17,8 @@ const COMPANY_WEBSITE = "https://twilightfinland.eu/";
 const transporter = nodemailer.createTransport({
   service: "gmail",
   auth: {
-    user: SUPPORT_EMAIL_SENDER,
-    pass: "zmii lkzt fher afjn", // Use environment variable for security
+    user: process.env.EMAIL_USER || SUPPORT_EMAIL_SENDER,
+    pass: process.env.EMAIL_PASS, // Use environment variable for security
   },
 });
 
@@ -106,6 +106,14 @@ router.options("/bulk-round2-selected", (req, res) => {
 
 // CORS for Stage 3 Instructions bulk endpoint
 router.options("/bulk-stage3-instructions", (req, res) => {
+  res.header("Access-Control-Allow-Origin", "*");
+  res.header("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.header("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  res.sendStatus(200);
+});
+
+// CORS for Happy New Year bulk endpoint
+router.options("/bulk-happy-new-year", (req, res) => {
   res.header("Access-Control-Allow-Origin", "*");
   res.header("Access-Control-Allow-Methods", "POST, OPTIONS");
   res.header("Access-Control-Allow-Headers", "Content-Type, Authorization");
@@ -3114,6 +3122,295 @@ router.get("/email-stats", async (req, res) => {
       message: "Failed to fetch email statistics",
       error: error.message
     });
+  }
+});
+
+// ✅ Send "Happy New Year" email (single)
+router.post('/happy-new-year', async (req, res) => {
+  const { email, studentName, allowDuplicate = false } = req.body;
+
+  if (!email) {
+    return res.status(400).json({ message: 'Email is required.' });
+  }
+
+  let user = null;
+  const emailSubject = '🎉 Happy New Year 2026! A Year of Endless Possibilities Awaits! ✨';
+
+  try {
+    // Find user
+    user = await findUserByEmail(email);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found with this email address.' });
+    }
+
+    // Prevent duplicates
+    if (!allowDuplicate) {
+      const alreadyReceived = await hasUserReceivedEmail(user.id, 'happy_new_year');
+      if (alreadyReceived) {
+        return res.status(409).json({ 
+          message: 'Happy New Year email has already been sent to this user.',
+          suggestion: 'Set allowDuplicate=true in request body to send anyway.'
+        });
+      }
+    }
+
+    // Compose email
+    await transporter.sendMail({
+      from: `"${COMPANY_NAME}" <${SUPPORT_EMAIL_SENDER}>`,
+      to: email,
+      subject: emailSubject,
+      attachments: [
+        { filename: 'logo.jpg', path: 'assets/logo/logo.jpg', cid: 'companylogo' },
+        { filename: 'HappyNewYear.jpeg', path: 'assets/logo/HappyNewYear.jpeg', cid: 'happynewyearlogo' }
+      ],
+      html: `
+      <div style="max-width:650px;margin:0 auto;font-family:Arial,sans-serif;line-height:1.65;color:#374151;background:#f9fafb;">
+        <!-- Header with Company Logo -->
+        <div style="background:linear-gradient(135deg, #0b2d6e, #3ba9f4);padding:25px;text-align:center;">
+          <div style="margin-bottom:15px;">
+            <img src="cid:companylogo" alt="Twilight Finland Logo" style="max-width:180px;height:auto;border-radius:8px;" />
+          </div>
+          <div style="color:#fff;font-size:26px;font-weight:bold;">TWILIGHT FINLAND</div>
+          <div style="color:#f59e0b;font-size:16px;margin-top:8px;">Global Learning Excellence 🌟</div>
+        </div>
+        
+        <!-- Main Content -->
+        <div style="padding:35px 25px;background:#fff;">
+          <div style="text-align:center;margin-bottom:25px;">
+            <h1 style="color:#0b2d6e;margin:0;font-size:28px;font-weight:bold;">🎉 Happy New Year, Dear Students and Parents! 🎉</h1>
+          </div>
+          
+          <div style="text-align:center;margin-bottom:25px;">
+            <p style="margin:0;font-size:18px;color:#0b2d6e;font-weight:600;">Welcome to 2026! A brand new chapter filled with exciting possibilities is here.</p>
+          </div>
+          
+          <!-- Students Section -->
+          <div style="background:#e0f2fe;padding:25px;border-radius:12px;margin:25px 0;border-left:5px solid #3ba9f4;">
+            <h2 style="color:#0b2d6e;margin:0 0 15px 0;font-size:20px;font-weight:bold;">🚀 To our amazing students:</h2>
+            <p style="margin:0 0 12px 0;color:#374151;font-size:16px;">This year is a fresh start for you to learn, explore, and grow. We believe in your potential!</p>
+            <p style="margin:0 0 12px 0;color:#374151;font-size:16px;">Get ready to challenge your brilliant minds with <strong style="color:#0b2d6e;">Olympiads</strong>, open your world with <strong style="color:#0b2d6e;">international opportunities</strong>, and build the <strong style="color:#0b2d6e;">confidence</strong> to reach for the stars.</p>
+            <p style="margin:0 0 12px 0;color:#374151;font-size:16px;">Stay curious, dream big, and never be afraid to try something new. We are here to cheer you on every step of the way! 🚀🌍🏆</p>
+          </div>
+          
+          <!-- Parents Section -->
+          <div style="background:#f0f9ff;padding:25px;border-radius:12px;margin:25px 0;border-left:5px solid #10b981;">
+            <h2 style="color:#0b2d6e;margin:0 0 15px 0;font-size:20px;font-weight:bold;">🤝 To our wonderful parents:</h2>
+            <p style="margin:0 0 12px 0;color:#374151;font-size:16px;">Thank you for trusting us with your child's future. As we begin this new year, we are committed to providing them with true <strong style="color:#0b2d6e;">global exposure</strong> and the best learning experiences.</p>
+            <p style="margin:0 0 12px 0;color:#374151;font-size:16px;">Let's continue working together to nurture their talents and help them grow into confident, world-ready citizens. Your partnership is invaluable. 🤝🌱</p>
+          </div>
+          
+          <!-- Closing Message -->
+          <div style="background:linear-gradient(135deg, #f59e0b, #f97316);padding:25px;border-radius:12px;margin:25px 0;text-align:center;">
+            <p style="margin:0 0 10px 0;font-size:18px;color:#fff;font-weight:600;">May this year bring joy, discovery, and incredible success to every one of you.</p>
+            <p style="margin:0;font-size:18px;color:#fff;font-weight:600;">Let's make 2026 a fantastic year of learning together!</p>
+          </div>
+          
+          <div style="text-align:center;margin-top:30px;">
+            <p style="margin:0;color:#374151;font-size:16px;">Warmest wishes,</p>
+            <p style="margin:5px 0 0 0;color:#0b2d6e;font-size:18px;font-weight:bold;">The Twilight Finland Team ✨</p>
+          </div>
+        </div>
+        
+        <!-- Happy New Year Image Section -->
+        <div style="background:#fff;padding:30px 20px;text-align:center;border-top:2px solid #f59e0b;">
+          <div style="background:linear-gradient(135deg, #f8fafc, #e2e8f0);padding:25px;border-radius:15px;border:3px solid #3ba9f4;box-shadow:0 8px 25px rgba(0,0,0,0.1);">
+            <h3 style="color:#0b2d6e;margin:0 0 20px 0;font-size:22px;font-weight:bold;">🎊 Celebrating 2026 Together! 🎊</h3>
+            <div style="margin:20px 0;">
+              <img src="cid:happynewyearlogo" alt="Happy New Year 2026 Celebration" style="max-width:100%;height:auto;border-radius:12px;box-shadow:0 4px 15px rgba(0,0,0,0.2);" />
+            </div>
+            <p style="margin:15px 0 0 0;color:#374151;font-size:16px;font-style:italic;">Here's to a year filled with learning, growth, and endless possibilities!</p>
+          </div>
+        </div>
+        
+        <!-- Signature Section -->
+        <div style="background:#f9fafb;padding:25px 20px;border-top:3px solid #f59e0b;">
+          <div style="text-align:left;">
+            <p style="margin:0 0 5px 0;color:#0b2d6e;font-size:12px;">Warm regards,</p>
+            <p style="margin:0 0 20px 0;color:#0b2d6e;font-size:12px;font-weight:bold;">Twilight Finland Team</p>
+            
+            <div style="color:#374151;font-size:14px;line-height:1.6;">
+              <p style="margin:2px 0;">📧 <a href="mailto:${SUPPORT_EMAIL}" style="color:#3ba9f4;text-decoration:none;">${SUPPORT_EMAIL}</a></p>
+              <p style="margin:2px 0;">📞 <a href="tel:${COMPANY_PHONE}" style="color:#3ba9f4;text-decoration:none;">${COMPANY_PHONE}</a></p>
+              <p style="margin:2px 0;">🌐 <a href="${COMPANY_WEBSITE}" style="color:#3ba9f4;text-decoration:none;">${COMPANY_WEBSITE}</a></p>
+            </div>
+            
+            <div style="margin-top:15px;">
+              <img src="cid:companylogo" alt="Twilight Finland Logo" style="max-width:150px;height:auto;border-radius:5px;" />
+            </div>
+          </div>
+        </div>
+        
+        <!-- Footer -->
+        <div style="background:#0b2d6e;color:#fff;padding:15px;text-align:center;font-size:12px;">
+          <p style="margin:0;">&copy; ${new Date().getFullYear()} ${COMPANY_NAME}. All rights reserved.</p>
+        </div>
+      </div>
+      `,
+    });
+
+    await trackEmailSent(user.id, email, 'happy_new_year', emailSubject, {
+      studentName: studentName || user.fullname,
+      allowDuplicate
+    });
+
+    return res.json({ message: 'Happy New Year email sent successfully!' });
+  } catch (error) {
+    if (user) {
+      await trackEmailFailed(user.id, email, 'happy_new_year', emailSubject, error.message);
+    }
+    console.error('Error sending Happy New Year email:', error);
+    return res.status(500).json({ message: 'Failed to send Happy New Year email', error: error.message });
+  }
+});
+
+// ✅ Bulk "Happy New Year" email
+router.post('/bulk-happy-new-year', async (req, res) => {
+  const { students } = req.body;
+  if (!students || !Array.isArray(students) || students.length === 0) {
+    return res.status(400).json({ message: 'Students array is required and must contain at least one student.' });
+  }
+
+  const results = {
+    total: students.length,
+    successful: 0,
+    failed: 0,
+    skipped: 0,
+    errors: [],
+    skippedEmails: []
+  };
+
+  const emailSubject = '🎉 Happy New Year 2026! A Year of Endless Possibilities Awaits! ✨';
+
+  try {
+    const batchPromises = students.map(async (student, index) => {
+      let user = null;
+      try {
+        user = await findUserByEmail(student.email);
+        if (!user) {
+          results.failed++;
+          results.errors.push({ email: student.email, name: student.studentName || student.name || 'Unknown', error: 'User not found with this email address' });
+          return { success: false, email: student.email, error: 'User not found' };
+        }
+
+        await transporter.sendMail({
+          from: `"${COMPANY_NAME}" <${SUPPORT_EMAIL_SENDER}>`,
+          to: student.email,
+          subject: emailSubject,
+          attachments: [
+            { filename: 'logo.jpg', path: 'assets/logo/logo.jpg', cid: 'companylogo' },
+            { filename: 'HappyNewYear.jpeg', path: 'assets/logo/HappyNewYear.jpeg', cid: 'happynewyearlogo' }
+          ],
+          html: `
+          <div style="max-width:650px;margin:0 auto;font-family:Arial,sans-serif;line-height:1.65;color:#374151;background:#f9fafb;">
+            <!-- Header with Company Logo -->
+            <div style="background:linear-gradient(135deg, #0b2d6e, #3ba9f4);padding:25px;text-align:center;">
+              <div style="margin-bottom:15px;">
+                <img src="cid:companylogo" alt="Twilight Finland Logo" style="max-width:180px;height:auto;border-radius:8px;" />
+              </div>
+              <div style="color:#fff;font-size:26px;font-weight:bold;">TWILIGHT FINLAND</div>
+              <div style="color:#f59e0b;font-size:16px;margin-top:8px;">Global Learning Excellence 🌟</div>
+            </div>
+            
+            <!-- Main Content -->
+            <div style="padding:35px 25px;background:#fff;">
+              <div style="text-align:center;margin-bottom:25px;">
+                <h1 style="color:#0b2d6e;margin:0;font-size:28px;font-weight:bold;">🎉 Happy New Year, Dear Students and Parents! 🎉</h1>
+              </div>
+              
+              <div style="text-align:center;margin-bottom:25px;">
+                <p style="margin:0;font-size:18px;color:#0b2d6e;font-weight:600;">Welcome to 2026! A brand new chapter filled with exciting possibilities is here.</p>
+              </div>
+              
+              <!-- Students Section -->
+              <div style="background:#e0f2fe;padding:25px;border-radius:12px;margin:25px 0;border-left:5px solid #3ba9f4;">
+                <h2 style="color:#0b2d6e;margin:0 0 15px 0;font-size:20px;font-weight:bold;">🚀 To our amazing students:</h2>
+                <p style="margin:0 0 12px 0;color:#374151;font-size:16px;">This year is a fresh start for you to learn, explore, and grow. We believe in your potential!</p>
+                <p style="margin:0 0 12px 0;color:#374151;font-size:16px;">Get ready to challenge your brilliant minds with <strong style="color:#0b2d6e;">Olympiads</strong>, open your world with <strong style="color:#0b2d6e;">international opportunities</strong>, and build the <strong style="color:#0b2d6e;">confidence</strong> to reach for the stars.</p>
+                <p style="margin:0 0 12px 0;color:#374151;font-size:16px;">Stay curious, dream big, and never be afraid to try something new. We are here to cheer you on every step of the way! 🚀🌍🏆</p>
+              </div>
+              
+              <!-- Parents Section -->
+              <div style="background:#f0f9ff;padding:25px;border-radius:12px;margin:25px 0;border-left:5px solid #10b981;">
+                <h2 style="color:#0b2d6e;margin:0 0 15px 0;font-size:20px;font-weight:bold;">🤝 To our wonderful parents:</h2>
+                <p style="margin:0 0 12px 0;color:#374151;font-size:16px;">Thank you for trusting us with your child's future. As we begin this new year, we are committed to providing them with true <strong style="color:#0b2d6e;">global exposure</strong> and the best learning experiences.</p>
+                <p style="margin:0 0 12px 0;color:#374151;font-size:16px;">Let's continue working together to nurture their talents and help them grow into confident, world-ready citizens. Your partnership is invaluable. 🤝🌱</p>
+              </div>
+              
+              <!-- Closing Message -->
+              <div style="background:linear-gradient(135deg, #f59e0b, #f97316);padding:25px;border-radius:12px;margin:25px 0;text-align:center;">
+                <p style="margin:0 0 10px 0;font-size:18px;color:#fff;font-weight:600;">May this year bring joy, discovery, and incredible success to every one of you.</p>
+                <p style="margin:0;font-size:18px;color:#fff;font-weight:600;">Let's make 2026 a fantastic year of learning together!</p>
+              </div>
+              
+              <div style="text-align:center;margin-top:30px;">
+                <p style="margin:0;color:#374151;font-size:16px;">Warmest wishes,</p>
+                <p style="margin:5px 0 0 0;color:#0b2d6e;font-size:18px;font-weight:bold;">The Twilight Finland Team ✨</p>
+              </div>
+            </div>
+            
+            <!-- Happy New Year Image Section -->
+            <div style="background:#fff;padding:30px 20px;text-align:center;border-top:2px solid #f59e0b;">
+              <div style="background:linear-gradient(135deg, #f8fafc, #e2e8f0);padding:25px;border-radius:15px;border:3px solid #3ba9f4;box-shadow:0 8px 25px rgba(0,0,0,0.1);">
+                <h3 style="color:#0b2d6e;margin:0 0 20px 0;font-size:22px;font-weight:bold;">🎊 Celebrating 2026 Together! 🎊</h3>
+                <div style="margin:20px 0;">
+                  <img src="cid:happynewyearlogo" alt="Happy New Year 2026 Celebration" style="max-width:100%;height:auto;border-radius:12px;box-shadow:0 4px 15px rgba(0,0,0,0.2);" />
+                </div>
+                <p style="margin:15px 0 0 0;color:#374151;font-size:16px;font-style:italic;">Here's to a year filled with learning, growth, and endless possibilities!</p>
+              </div>
+            </div>
+            
+            <!-- Signature Section -->
+            <div style="background:#f9fafb;padding:25px 20px;border-top:3px solid #f59e0b;">
+              <div style="text-align:left;">
+                <p style="margin:0 0 5px 0;color:#0b2d6e;font-size:12px;">Warm regards,</p>
+                <p style="margin:0 0 20px 0;color:#0b2d6e;font-size:12px;font-weight:bold;">Twilight Finland Team</p>
+                
+                <div style="color:#374151;font-size:14px;line-height:1.6;">
+                  <p style="margin:2px 0;">📧 <a href="mailto:${SUPPORT_EMAIL}" style="color:#3ba9f4;text-decoration:none;">${SUPPORT_EMAIL}</a></p>
+                  <p style="margin:2px 0;">📞 <a href="tel:${COMPANY_PHONE}" style="color:#3ba9f4;text-decoration:none;">${COMPANY_PHONE}</a></p>
+                  <p style="margin:2px 0;">🌐 <a href="${COMPANY_WEBSITE}" style="color:#3ba9f4;text-decoration:none;">${COMPANY_WEBSITE}</a></p>
+                </div>
+                
+                <div style="margin-top:15px;">
+                  <img src="cid:companylogo" alt="Twilight Finland Logo" style="max-width:150px;height:auto;border-radius:5px;" />
+                </div>
+              </div>
+            </div>
+            
+            <!-- Footer -->
+            <div style="background:#0b2d6e;color:#fff;padding:15px;text-align:center;font-size:12px;">
+              <p style="margin:0;">&copy; ${new Date().getFullYear()} ${COMPANY_NAME}. All rights reserved.</p>
+            </div>
+          </div>
+          `,
+        });
+
+        await trackEmailSent(user.id, student.email, 'happy_new_year', emailSubject, {
+          studentName: student.studentName || student.name || user.fullname
+        });
+
+        results.successful++;
+        return { success: true, email: student.email, userId: user.id };
+      } catch (error) {
+        if (user) {
+          await trackEmailFailed(user.id, student.email, 'happy_new_year', emailSubject, error.message);
+        }
+        results.failed++;
+        results.errors.push({ email: student.email, name: student.studentName || student.name || 'Unknown', error: error.message });
+        return { success: false, email: student.email, error: error.message };
+      }
+    });
+
+    await Promise.allSettled(batchPromises);
+    const responseMessage = `Bulk Happy New Year email operation completed. ${results.successful} emails sent successfully, ${results.failed} failed, ${results.skipped} skipped.`;
+    if (results.failed > 0 || results.skipped > 0) {
+      res.status(207).json({ message: responseMessage, results });
+    } else {
+      res.status(200).json({ message: responseMessage, results });
+    }
+  } catch (error) {
+    console.error('Error in bulk Happy New Year email operation:', error);
+    res.status(500).json({ message: 'Failed to process bulk Happy New Year email operation.', results });
   }
 });
 
