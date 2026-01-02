@@ -27,6 +27,11 @@ module.exports = (sequelize, DataTypes) => {
         as: "fcmTokens",
         onDelete: "CASCADE",
       });
+      User.hasMany(models.InboxMessageRecipient, {
+        foreignKey: "user_id",
+        as: "inboxMessages",
+        onDelete: "CASCADE",
+      });
     }
   }
 

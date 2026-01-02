@@ -25,7 +25,7 @@ async function sendNotificationToTokens(tokens, messageData) {
   };
 
   try {
-    const response = await admin.messaging().sendMulticast(message);
+    const response = await admin.messaging().sendEachForMulticast(message);
     console.log(`✅ FCM sent successfully: ${response.successCount} success, ${response.failureCount} failures`);
     
     // Handle failed tokens (remove invalid ones)

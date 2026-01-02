@@ -29,6 +29,10 @@ const FeeReceipt=require('./FeeReceipt')(sequelize, Sequelize.DataTypes);
 const CountryClassLevel=require('./CountryClassLevel')(sequelize, Sequelize.DataTypes);
 const UserFCMToken=require('./UserFCMToken')(sequelize, Sequelize.DataTypes);
 
+// Inbox models
+const InboxMessage=require('./InboxMessage')(sequelize, Sequelize.DataTypes);
+const InboxMessageRecipient=require('./InboxMessageRecipient')(sequelize, Sequelize.DataTypes);
+
 // Chat models
 const PresetQuestion = require('./PresetQuestion')(sequelize, Sequelize.DataTypes);
 const Conversation = require('./Conversation')(sequelize, Sequelize.DataTypes);
@@ -64,6 +68,10 @@ const db = {
   FeeReceipt,
   CountryClassLevel,
   UserFCMToken,
+  
+  // Inbox models
+  InboxMessage,
+  InboxMessageRecipient,
   
   // Chat models
   PresetQuestion,

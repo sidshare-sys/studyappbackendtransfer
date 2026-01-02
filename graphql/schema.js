@@ -134,6 +134,10 @@ const { submitOfflineExamByAdminMutation, deleteOfflineExamSubmissionMutation } 
 const { getStudentCertificateDetails, generateStudentCertificate } = require('./queries/CertificateQuery');
 const { getCountryAdminDataList, getCountryAdminDataByCountry } = require('./queries/CountryAdminDataQuery');
 const { UpsertCountryAdminData } = require('./mutations/CountryAdminDataMutation');
+
+// Inbox mutations and queries
+const { sendInboxMessage, deleteInboxMessage, markInboxMessageAsRead } = require('./mutations/InboxMutation');
+const { getUserInboxMessages, getAdminInboxMessages, getInboxMessageStats, getUnreadMessageCount, getInboxFilterOptions } = require('./queries/InboxQuery');
 const Mutation = new GraphQLObjectType({
   name: "Mutation",
   fields: {
@@ -206,6 +210,11 @@ const Mutation = new GraphQLObjectType({
     deleteSchool: DeleteSchool,
     UpsertCountryAdminData,
     BulkUpsertCountryClassLevels,
+    
+    // Inbox mutations
+    sendInboxMessage,
+    deleteInboxMessage,
+    markInboxMessageAsRead,
   },
 });
 
@@ -278,7 +287,14 @@ const RootQuery = new GraphQLObjectType({
     ,
     getCountryClassLevels,
     getClassDropdownByCountry,
-    getClassTitleByStudentId
+    getClassTitleByStudentId,
+    
+    // Inbox queries
+    getUserInboxMessages,
+    getAdminInboxMessages,
+    getInboxMessageStats,
+    getUnreadMessageCount,
+    getInboxFilterOptions,
   },
 });
 
