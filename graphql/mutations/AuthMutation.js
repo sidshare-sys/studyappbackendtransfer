@@ -18,6 +18,11 @@ const {
   generateToken,
 } = require("../../utils/auth");
 const { sendEmailOtp, sendLoginCredentials } = require("../../utils/otp");
+const { 
+  isValidFCMTokenFormat, 
+  checkFCMTokenExists, 
+  addFCMTokenToUser 
+} = require("../../utils/fcmHelper");
 
 const Register = {
   type: RegisterResponseType,
@@ -318,8 +323,11 @@ const Login = {
   args: {
     email: { type: new GraphQLNonNull(GraphQLString) },
     password: { type: new GraphQLNonNull(GraphQLString) },
+    fcmToken: { type: GraphQLString },
+    platform: { type: GraphQLString },
+    deviceInfo: { type: GraphQLString },
   },
-  async resolve(_, { email, password }) {
+  async resolve(_, { email, password, fcmToken, platform, deviceInfo }) {
     try {
       const user = await User.findOne({ where: { email } });
       if (!user)
@@ -366,6 +374,34 @@ const Login = {
       // Update last login timestamp
       user.lastLoginAt = new Date();
       await user.save();
+
+      // Handle FCM token for mobile platforms only
+      if (fcmToken && platform && (platform === 'android' || platform === 'ios')) {
+        console.log(`📱 Processing FCM token for ${platform} platform`);
+        
+        // Validate FCM token format
+        if (isValidFCMTokenFormat(fcmToken)) {
+          try {
+            // Check if token already exists for this user
+            const tokenExists = await checkFCMTokenExists(user.id, fcmToken);
+            
+            if (!tokenExists) {
+              // Add new FCM token
+              await addFCMTokenToUser(user.id, fcmToken, platform, deviceInfo);
+              console.log(`✅ FCM token registered for user ${user.id}`);
+            } else {
+              console.log(`⚠️ FCM token already exists for user ${user.id}`);
+            }
+          } catch (fcmError) {
+            console.error('❌ FCM token processing error:', fcmError);
+            // Don't fail login if FCM token processing fails
+          }
+        } else {
+          console.log(`❌ Invalid FCM token format for user ${user.id}`);
+        }
+      } else if (fcmToken && (!platform || (platform !== 'android' && platform !== 'ios'))) {
+        console.log(`🚫 FCM token ignored for platform: ${platform || 'unknown'}`);
+      }
 
     
       const token = generateToken(user);

@@ -22,6 +22,11 @@ module.exports = (sequelize, DataTypes) => {
         as: "school",
       });
       User.hasOne(models.FeeReceipt, { foreignKey: "userId", as: "feeReceipt" });
+      User.hasMany(models.UserFCMToken, {
+        foreignKey: "user_id",
+        as: "fcmTokens",
+        onDelete: "CASCADE",
+      });
     }
   }
 
