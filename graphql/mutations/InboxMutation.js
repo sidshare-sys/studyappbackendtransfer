@@ -28,7 +28,7 @@ const sendInboxMessage = {
     auto_expire: { type: GraphQLBoolean },
     expire_days: { type: GraphQLInt },
   },
-  resolve: async (parent, args, { user, models }) => {
+  resolve: async (parent, args, { user }) => {
     try {
       // Check if user is admin
       if (!user || !user.isAdmin) {
@@ -147,7 +147,7 @@ const deleteInboxMessage = {
   args: {
     message_id: { type: new GraphQLNonNull(GraphQLInt) },
   },
-  resolve: async (parent, args, { user, models }) => {
+  resolve: async (parent, args, { user }) => {
     try {
       // Check if user is admin
       if (!user || !user.isAdmin) {
@@ -193,7 +193,7 @@ const markInboxMessageAsRead = {
   args: {
     message_id: { type: new GraphQLNonNull(GraphQLInt) },
   },
-  resolve: async (parent, args, { user, models }) => {
+  resolve: async (parent, args, { user }) => {
     try {
       // Check if user is authenticated
       if (!user) {

@@ -43,10 +43,21 @@ const verifyAdminToken = (token) => {
   }
 };
 
+// Verify user token and extract user info
+const verifyToken = (token) => {
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    return decoded;
+  } catch (error) {
+    throw new Error('Invalid or expired token');
+  }
+};
+
 module.exports = { 
   hashPassword, 
   comparePassword, 
   generateToken, 
   generateAdminToken, 
-  verifyAdminToken 
+  verifyAdminToken,
+  verifyToken
 };

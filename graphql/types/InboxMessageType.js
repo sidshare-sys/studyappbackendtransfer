@@ -7,6 +7,7 @@ const {
   GraphQLNonNull,
 } = require("graphql");
 const AdminType = require("./AdminType");
+const { Admin, InboxMessageRecipient } = require("../models");
 
 const InboxMessageRecipientType = new GraphQLObjectType({
   name: "InboxMessageRecipient",
@@ -15,12 +16,32 @@ const InboxMessageRecipientType = new GraphQLObjectType({
     message_id: { type: GraphQLInt },
     user_id: { type: GraphQLInt },
     is_delivered: { type: GraphQLBoolean },
-    delivered_at: { type: GraphQLString },
+    delivered_at: { 
+      type: GraphQLString,
+      resolve: (parent) => {
+        return parent.delivered_at ? parent.delivered_at.toISOString() : null;
+      }
+    },
     is_read: { type: GraphQLBoolean },
-    read_at: { type: GraphQLString },
+    read_at: { 
+      type: GraphQLString,
+      resolve: (parent) => {
+        return parent.read_at ? parent.read_at.toISOString() : null;
+      }
+    },
     is_deleted_by_admin: { type: GraphQLBoolean },
-    created_at: { type: GraphQLString },
-    updated_at: { type: GraphQLString },
+    created_at: { 
+      type: GraphQLString,
+      resolve: (parent) => {
+        return parent.created_at ? parent.created_at.toISOString() : null;
+      }
+    },
+    updated_at: { 
+      type: GraphQLString,
+      resolve: (parent) => {
+        return parent.updated_at ? parent.updated_at.toISOString() : null;
+      }
+    },
   }),
 });
 
@@ -35,22 +56,37 @@ const InboxMessageType = new GraphQLObjectType({
     target_criteria: { type: GraphQLString }, // JSON as string
     auto_expire: { type: GraphQLBoolean },
     expire_days: { type: GraphQLInt },
-    expires_at: { type: GraphQLString },
+    expires_at: { 
+      type: GraphQLString,
+      resolve: (parent) => {
+        return parent.expires_at ? parent.expires_at.toISOString() : null;
+      }
+    },
     is_deleted: { type: GraphQLBoolean },
-    created_at: { type: GraphQLString },
-    updated_at: { type: GraphQLString },
+    created_at: { 
+      type: GraphQLString,
+      resolve: (parent) => {
+        return parent.created_at ? parent.created_at.toISOString() : null;
+      }
+    },
+    updated_at: { 
+      type: GraphQLString,
+      resolve: (parent) => {
+        return parent.updated_at ? parent.updated_at.toISOString() : null;
+      }
+    },
     
     // Relations
     createdByAdmin: {
       type: AdminType,
-      resolve: (parent, args, { models }) => {
-        return models.Admin.findByPk(parent.created_by_admin_id);
+      resolve: (parent) => {
+        return Admin.findByPk(parent.created_by_admin_id);
       },
     },
     recipients: {
       type: new GraphQLList(InboxMessageRecipientType),
-      resolve: (parent, args, { models }) => {
-        return models.InboxMessageRecipient.findAll({
+      resolve: (parent) => {
+        return InboxMessageRecipient.findAll({
           where: { message_id: parent.id }
         });
       },
@@ -59,8 +95,8 @@ const InboxMessageType = new GraphQLObjectType({
     // Statistics
     total_recipients: {
       type: GraphQLInt,
-      resolve: async (parent, args, { models }) => {
-        return await models.InboxMessageRecipient.count({
+      resolve: async (parent) => {
+        return await InboxMessageRecipient.count({
           where: { 
             message_id: parent.id,
             is_deleted_by_admin: false
@@ -70,8 +106,8 @@ const InboxMessageType = new GraphQLObjectType({
     },
     delivered_count: {
       type: GraphQLInt,
-      resolve: async (parent, args, { models }) => {
-        return await models.InboxMessageRecipient.count({
+      resolve: async (parent) => {
+        return await InboxMessageRecipient.count({
           where: { 
             message_id: parent.id,
             is_delivered: true,
@@ -82,8 +118,8 @@ const InboxMessageType = new GraphQLObjectType({
     },
     read_count: {
       type: GraphQLInt,
-      resolve: async (parent, args, { models }) => {
-        return await models.InboxMessageRecipient.count({
+      resolve: async (parent) => {
+        return await InboxMessageRecipient.count({
           where: { 
             message_id: parent.id,
             is_read: true,
@@ -101,10 +137,25 @@ const UserInboxMessageType = new GraphQLObjectType({
     id: { type: GraphQLInt },
     title: { type: GraphQLString },
     content: { type: GraphQLString },
-    created_at: { type: GraphQLString },
-    expires_at: { type: GraphQLString },
+    created_at: { 
+      type: GraphQLString,
+      resolve: (parent) => {
+        return parent.created_at ? parent.created_at.toISOString() : null;
+      }
+    },
+    expires_at: { 
+      type: GraphQLString,
+      resolve: (parent) => {
+        return parent.expires_at ? parent.expires_at.toISOString() : null;
+      }
+    },
     is_read: { type: GraphQLBoolean },
-    read_at: { type: GraphQLString },
+    read_at: { 
+      type: GraphQLString,
+      resolve: (parent) => {
+        return parent.read_at ? parent.read_at.toISOString() : null;
+      }
+    },
     
     // Check if message is expired
     is_expired: {

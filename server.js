@@ -687,9 +687,16 @@ async function startServer() {
       
       if (token) {
         try {
-          const { verifyAdminToken } = require("./utils/auth");
-          const user = verifyAdminToken(token);
-          return { user };
+          const jwt = require('jsonwebtoken');
+          const decoded = jwt.verify(token, process.env.JWT_SECRET);
+          
+          // Check if it's an admin token
+          if (decoded.type === 'admin') {
+            return { user: { ...decoded, isAdmin: true } };
+          } else {
+            // It's a user token
+            return { user: { ...decoded, isAdmin: false } };
+          }
         } catch (error) {
           // Token is invalid, but don't throw error here
           // Let individual resolvers handle authentication

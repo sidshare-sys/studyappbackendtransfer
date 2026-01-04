@@ -21,7 +21,7 @@ const getUserInboxMessages = {
     offset: { type: GraphQLInt, defaultValue: 0 },
     search: { type: GraphQLString },
   },
-  resolve: async (parent, args, { user, models }) => {
+  resolve: async (parent, args, { user }) => {
     try {
       // Check if user is authenticated
       if (!user) {
@@ -91,29 +91,34 @@ const getUserInboxMessages = {
 const getAdminInboxMessages = {
   type: new GraphQLList(InboxMessageType),
   args: {
-    limit: { type: GraphQLInt, defaultValue: 20 },
+    limit: { type: GraphQLInt, defaultValue: 10 },
     offset: { type: GraphQLInt, defaultValue: 0 },
     search: { type: GraphQLString },
+    page: { type: GraphQLInt, defaultValue: 1 },
   },
-  resolve: async (parent, args, { user, models }) => {
+  resolve: async (parent, args, { user }) => {
     try {
       // Check if user is admin
       if (!user || !user.isAdmin) {
         throw new Error("Unauthorized: Admin access required");
       }
 
-      const { limit, offset, search } = args;
+      const { limit, offset, search, page } = args;
+      
+      // Calculate offset from page if provided
+      const calculatedOffset = page ? (page - 1) * limit : offset;
 
       // Build where conditions
       let where = {
         is_deleted: false,
       };
 
-      // Add search filter
-      if (search) {
+      // Add search filter with better search capabilities
+      if (search && search.trim()) {
+        const searchTerm = `%${search.trim()}%`;
         where[Op.or] = [
-          { title: { [Op.like]: `%${search}%` } },
-          { content: { [Op.like]: `%${search}%` } }
+          { title: { [Op.like]: searchTerm } },
+          { content: { [Op.like]: searchTerm } }
         ];
       }
 
@@ -129,7 +134,7 @@ const getAdminInboxMessages = {
         ],
         order: [['created_at', 'DESC']],
         limit,
-        offset,
+        offset: calculatedOffset,
       });
 
       return messages;
@@ -148,7 +153,7 @@ const getInboxMessageStats = {
   args: {
     message_id: { type: new GraphQLNonNull(GraphQLInt) },
   },
-  resolve: async (parent, args, { user, models }) => {
+  resolve: async (parent, args, { user }) => {
     try {
       // Check if user is admin
       if (!user || !user.isAdmin) {
@@ -184,7 +189,7 @@ const getInboxMessageStats = {
  */
 const getUnreadMessageCount = {
   type: GraphQLInt,
-  resolve: async (parent, args, { user, models }) => {
+  resolve: async (parent, args, { user }) => {
     try {
       // Check if user is authenticated
       if (!user) {
@@ -249,7 +254,7 @@ const FilterOptionsType = new GraphQLObjectType({
 
 const getInboxFilterOptions = {
   type: FilterOptionsType,
-  resolve: async (parent, args, { user, models }) => {
+  resolve: async (parent, args, { user }) => {
     try {
       // Check if user is admin
       if (!user || !user.isAdmin) {
@@ -264,9 +269,50 @@ const getInboxFilterOptions = {
   },
 };
 
+/**
+ * Get total count of admin messages for pagination
+ */
+const getAdminInboxMessagesCount = {
+  type: GraphQLInt,
+  args: {
+    search: { type: GraphQLString },
+  },
+  resolve: async (parent, args, { user }) => {
+    try {
+      // Check if user is admin
+      if (!user || !user.isAdmin) {
+        throw new Error("Unauthorized: Admin access required");
+      }
+
+      const { search } = args;
+
+      // Build where conditions
+      let where = {
+        is_deleted: false,
+      };
+
+      // Add search filter
+      if (search && search.trim()) {
+        const searchTerm = `%${search.trim()}%`;
+        where[Op.or] = [
+          { title: { [Op.like]: searchTerm } },
+          { content: { [Op.like]: searchTerm } }
+        ];
+      }
+
+      const count = await InboxMessage.count({ where });
+      return count;
+    } catch (error) {
+      console.error('Get admin inbox messages count error:', error);
+      throw error;
+    }
+  },
+};
+
 module.exports = {
   getUserInboxMessages,
   getAdminInboxMessages,
+  getAdminInboxMessagesCount,
   getInboxMessageStats,
   getUnreadMessageCount,
   getInboxFilterOptions,
