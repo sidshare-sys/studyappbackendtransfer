@@ -190,10 +190,16 @@ const deleteInboxMessage = {
           { where: { id: message_id } }
         );
       } else {
-        // For specific users, mark recipients as deleted by admin
+        // For specific users, mark both recipients as deleted by admin AND the message as deleted
         await InboxMessageRecipient.update(
           { is_deleted_by_admin: true },
           { where: { message_id } }
+        );
+        
+        // Also mark the message itself as deleted for admin view
+        await InboxMessage.update(
+          { is_deleted: true },
+          { where: { id: message_id } }
         );
       }
 
