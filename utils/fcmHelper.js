@@ -11,8 +11,9 @@ function isValidFCMTokenFormat(token) {
   // Basic validation - FCM tokens are typically 50-200 characters
   if (token.length < 50 || token.length > 200) return false;
   
-  // FCM tokens contain alphanumeric characters, underscores, and hyphens
-  const fcmPattern = /^[a-zA-Z0-9_-]+$/;
+  // FCM tokens contain alphanumeric characters, underscores, hyphens, and colons
+  // Format is typically: [instanceId]:[registrationToken]
+  const fcmPattern = /^[a-zA-Z0-9_:-]+$/;
   return fcmPattern.test(token);
 }
 
