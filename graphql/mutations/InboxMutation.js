@@ -106,28 +106,48 @@ const sendInboxMessage = {
 
       await InboxMessageRecipient.bulkCreate(recipientData);
 
-      // Send FCM notifications
+      // Send FCM notifications to target users only
       try {
-        const allFCMTokens = await getAllActiveFCMTokens();
-        if (allFCMTokens.length > 0) {
-          await sendNotificationToTokens(allFCMTokens, {
-            messageId: message.id,
-            title: title,
-          });
+        if (targetUsers.length > 0) {
+          // Get FCM tokens for target users only
+          const targetUserIds = targetUsers.map(user => user.id);
+          const fcmTokens = [];
           
-          // Mark as delivered
-          await InboxMessageRecipient.update(
-            { 
-              is_delivered: true, 
-              delivered_at: new Date() 
-            },
-            { 
-              where: { message_id: message.id } 
-            }
-          );
+          // Collect FCM tokens for all target users
+          for (const userId of targetUserIds) {
+            const userTokens = await getUserFCMTokens(userId);
+            fcmTokens.push(...userTokens);
+          }
+          
+          console.log(`📱 Sending FCM notifications to ${fcmTokens.length} tokens for ${targetUsers.length} users`);
+          
+          if (fcmTokens.length > 0) {
+            await sendNotificationToTokens(fcmTokens, {
+              messageId: message.id,
+              title: title,
+            });
+            
+            console.log(`✅ FCM notifications sent for message: "${title}"`);
+            
+            // Mark as delivered for users who have FCM tokens
+            await InboxMessageRecipient.update(
+              { 
+                is_delivered: true, 
+                delivered_at: new Date() 
+              },
+              { 
+                where: { 
+                  message_id: message.id,
+                  user_id: { [Op.in]: targetUserIds }
+                } 
+              }
+            );
+          } else {
+            console.log(`⚠️ No FCM tokens found for target users`);
+          }
         }
       } catch (fcmError) {
-        console.error('FCM notification failed:', fcmError);
+        console.error('❌ FCM notification failed:', fcmError);
         // Don't fail the entire operation if FCM fails
       }
 
