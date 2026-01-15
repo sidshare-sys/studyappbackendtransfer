@@ -15,10 +15,23 @@ const initializeSocket = (server) => {
         "https://adminpanel.twilightfinland.eu",
         "https://exam.twilightfinland.eu",
         "https://api.twilightfinland.eu",
+        // Add mobile app origins
+        "capacitor://localhost",
+        "ionic://localhost",
+        "http://localhost",
+        "https://localhost",
+        // Add any mobile app domains
+        "*" // For development - restrict in production
       ],
       methods: ["GET", "POST"],
       credentials: true,
+      allowEIO3: true // Support older Socket.IO clients
     },
+    // Add transport options for mobile compatibility
+    transports: ['websocket', 'polling'],
+    allowEIO3: true,
+    pingTimeout: 60000,
+    pingInterval: 25000
   });
 
   // Authentication middleware for socket connections
@@ -47,8 +60,7 @@ const initializeSocket = (server) => {
       socket.user = {
         id: user.id,
         role: decoded.role,
-        firstName: user.firstName,
-        lastName: user.lastName,
+        fullname: user.fullname || user.username,
         email: user.email
       };
 
@@ -115,7 +127,7 @@ const initializeSocket = (server) => {
     socket.on('typing_start', (data) => {
       socket.to(`conversation_${data.conversationId}`).emit('user_typing', {
         userId: socket.user.id,
-        userName: `${socket.user.firstName} ${socket.user.lastName}`,
+        userName: socket.user.fullname,
         userRole: socket.user.role
       });
     });

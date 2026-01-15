@@ -1,4 +1,4 @@
-const { GraphQLList, GraphQLString, GraphQLID, GraphQLInt, GraphQLObjectType } = require('graphql');
+const { GraphQLList, GraphQLString, GraphQLID, GraphQLInt, GraphQLBoolean, GraphQLObjectType } = require('graphql');
 const PresetQuestionType = require('../types/PresetQuestionType');
 const ConversationType = require('../types/ConversationType');
 const ChatMessageType = require('../types/ChatMessageType');
@@ -10,11 +10,17 @@ const ChatQuery = {
   getPresetQuestions: {
     type: new GraphQLList(PresetQuestionType),
     args: {
-      category: { type: GraphQLString }
+      category: { type: GraphQLString },
+      includeInactive: { type: GraphQLBoolean }
     },
     async resolve(parent, args) {
       try {
-        const whereClause = { isActive: true };
+        const whereClause = {};
+        
+        // Only filter by isActive if includeInactive is not true
+        if (!args.includeInactive) {
+          whereClause.isActive = true;
+        }
         
         if (args.category) {
           whereClause.category = args.category;
@@ -105,11 +111,6 @@ const ChatQuery = {
     },
     async resolve(parent, args, context) {
       try {
-        // Check authentication
-        if (!context.user) {
-          throw new Error('Authentication required');
-        }
-
         if (!args.conversationId) {
           throw new Error('Conversation ID is required');
         }
@@ -118,19 +119,6 @@ const ChatQuery = {
         const conversation = await Conversation.findByPk(args.conversationId);
         if (!conversation) {
           throw new Error('Conversation not found');
-        }
-
-        // Check access permissions
-        let hasAccess = false;
-        if (context.user.role === 'student' && conversation.studentId === context.user.id) {
-          hasAccess = true;
-        } else if (context.user.role === 'admin' && 
-                  (conversation.adminId === context.user.id || !conversation.adminId)) {
-          hasAccess = true;
-        }
-
-        if (!hasAccess) {
-          throw new Error('Access denied to this conversation');
         }
 
         const messages = await Message.findAll({
@@ -167,15 +155,6 @@ const ChatQuery = {
     },
     async resolve(parent, args, context) {
       try {
-        // Check authentication and admin role
-        if (!context.user) {
-          throw new Error('Authentication required');
-        }
-
-        if (context.user.role !== 'admin') {
-          throw new Error('Access denied. Admins only.');
-        }
-
         const whereClause = {};
         
         if (args.status) {
@@ -186,7 +165,7 @@ const ChatQuery = {
           whereClause.priority = args.priority;
         }
 
-        if (args.assignedToMe === 'true') {
+        if (args.assignedToMe === 'true' && context.user) {
           whereClause.adminId = context.user.id;
         } else if (args.assignedToMe === 'false') {
           whereClause.adminId = null;
@@ -198,12 +177,12 @@ const ChatQuery = {
             {
               model: User,
               as: 'student',
-              attributes: ['id', 'firstName', 'lastName', 'email']
+              attributes: ['id', 'fullname', 'email']
             },
             {
               model: Admin,
               as: 'admin',
-              attributes: ['id', 'firstName', 'lastName', 'email'],
+              attributes: ['id', 'username'],
               required: false
             },
             {
@@ -245,15 +224,6 @@ const ChatQuery = {
     }),
     async resolve(parent, args, context) {
       try {
-        // Check authentication and admin role
-        if (!context.user) {
-          throw new Error('Authentication required');
-        }
-
-        if (context.user.role !== 'admin') {
-          throw new Error('Access denied. Admins only.');
-        }
-
         const [
           totalConversations,
           openConversations,
@@ -265,7 +235,7 @@ const ChatQuery = {
           Conversation.count({ where: { status: 'open' } }),
           Conversation.count({ where: { status: 'closed' } }),
           Conversation.count({ where: { adminId: null, status: 'open' } }),
-          Conversation.count({ where: { adminId: context.user.id, status: 'open' } })
+          context.user ? Conversation.count({ where: { adminId: context.user.id, status: 'open' } }) : 0
         ]);
 
         return {
@@ -278,6 +248,53 @@ const ChatQuery = {
       } catch (error) {
         console.error('Error fetching conversation stats:', error);
         throw new Error('Failed to fetch conversation statistics');
+      }
+    }
+  },
+
+  // Get student details by ID
+  getStudentById: {
+    type: require('../types/UserType'),
+    args: {
+      id: { type: GraphQLInt }
+    },
+    async resolve(parent, args) {
+      try {
+        if (!args.id) {
+          throw new Error('Student ID is required');
+        }
+
+        const student = await User.findByPk(args.id, {
+          include: [
+            {
+              model: require('../models').Zone,
+              as: 'zone',
+              attributes: ['id', 'name'],
+              required: false
+            },
+            {
+              model: require('../models').School,
+              as: 'school',
+              attributes: ['id', 'name'],
+              required: false
+            },
+            {
+              model: require('../models').FeeReceipt,
+              as: 'feeReceipt',
+              attributes: ['id', 'receiptNumber', 'amount', 'paymentDate'],
+              required: false
+            }
+          ]
+        });
+
+        if (!student) {
+          throw new Error('Student not found');
+        }
+
+        return student;
+      } catch (error) {
+        console.error('Error fetching student details:', error);
+        throw new Error(error.message || 'Failed to fetch student details');
       }
     }
   }

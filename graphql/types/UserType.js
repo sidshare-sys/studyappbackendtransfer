@@ -20,6 +20,44 @@ const UserType = new GraphQLObjectType({
     lastLoginAt: { type: GraphQLString },
     createdAt: { type: GraphQLString },
     updatedAt: { type: GraphQLString },
+    zone: {
+      type: new GraphQLObjectType({
+        name: 'UserZone',
+        fields: {
+          id: { type: GraphQLID },
+          name: { type: GraphQLString }
+        }
+      }),
+      resolve(parent) {
+        return parent.zone;
+      }
+    },
+    school: {
+      type: new GraphQLObjectType({
+        name: 'UserSchool',
+        fields: {
+          id: { type: GraphQLID },
+          name: { type: GraphQLString }
+        }
+      }),
+      resolve(parent) {
+        return parent.school;
+      }
+    },
+    feeReceipt: {
+      type: new GraphQLObjectType({
+        name: 'UserFeeReceipt',
+        fields: {
+          id: { type: GraphQLID },
+          receiptNumber: { type: GraphQLString },
+          amount: { type: GraphQLString },
+          paymentDate: { type: GraphQLString }
+        }
+      }),
+      resolve(parent) {
+        return parent.feeReceipt;
+      }
+    }
   }),
 });
 

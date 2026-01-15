@@ -718,8 +718,15 @@ async function startServer() {
   });
 
    const PORT = process.env.PORT || 4001;
-  const server_instance = app.listen(PORT, () => {
+  const httpServer = http.createServer(app);
+  
+  // Initialize Socket.IO
+  const io = initializeSocket(httpServer);
+  console.log('Socket.IO initialized for real-time chat');
+  
+  const server_instance = httpServer.listen(PORT, () => {
     console.log(`Server ready at http://localhost:${PORT}/graphql`);
+    console.log(`Socket.IO ready at http://localhost:${PORT}`);
   });
   
   // Set timeout for long-running requests (5 minutes for bulk operations)
