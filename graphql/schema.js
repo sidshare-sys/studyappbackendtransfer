@@ -93,12 +93,15 @@ const {
   startNewConversation,
   sendMessage,
   closeConversation,
+  reopenConversation,
   claimConversation,
   markMessagesAsRead,
   createPresetQuestion,
   updatePresetQuestion,
   deletePresetQuestion,
 } = require("./mutations/ChatMutation");
+const { getConversationCleanupStats } = require("./queries/ConversationCleanupQuery");
+const { triggerConversationCleanup } = require("./mutations/ConversationCleanupMutation");
 const ChatQuery = require("./queries/ChatQuery");
 const{
  GetAllReferrals,
@@ -180,8 +183,10 @@ const Mutation = new GraphQLObjectType({
     startNewConversation,
     sendMessage,
     closeConversation,
+    reopenConversation,
     claimConversation,
     markMessagesAsRead,
+    triggerConversationCleanup,
     createPresetQuestion,
     updatePresetQuestion,
     deletePresetQuestion,
@@ -244,6 +249,7 @@ const RootQuery = new GraphQLObjectType({
     getConversationMessages: ChatQuery.getConversationMessages,
     getAllConversationsAdmin: ChatQuery.getAllConversationsAdmin,
     getConversationStats: ChatQuery.getConversationStats,
+    getConversationCleanupStats,
     getStudentById: ChatQuery.getStudentById,
     
     

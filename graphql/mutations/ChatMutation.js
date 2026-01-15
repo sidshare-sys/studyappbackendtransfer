@@ -76,15 +76,33 @@ const sendMessage = {
     try {
       const { Conversation, Message } = require('../models');
 
-      // Verify conversation exists
+      // Verify conversation exists and is not closed
       const conversation = await Conversation.findByPk(args.conversationId);
       if (!conversation) {
         throw new Error('Conversation not found');
       }
 
-      // Default to ADMIN sender type if no user context
-      const senderType = context.user ? 'STUDENT' : 'ADMIN';
-      const senderId = context.user ? context.user.id : (context.admin ? context.admin.id : 1);
+      // Prevent sending messages to closed conversations
+      if (conversation.status === 'CLOSED') {
+        throw new Error('Cannot send message to a closed conversation');
+      }
+
+      // Determine sender type and ID based on context
+      let senderType, senderId;
+      
+      if (context.user) {
+        if (context.user.isAdmin) {
+          senderType = 'ADMIN';
+          senderId = context.user.id;
+        } else {
+          senderType = 'STUDENT';
+          senderId = context.user.id;
+        }
+      } else {
+        // No authentication - default to admin (for backward compatibility)
+        senderType = 'ADMIN';
+        senderId = 1; // Default admin ID
+      }
 
       // Create message
       const message = await Message.create({
@@ -131,6 +149,7 @@ const closeConversation = {
 
       await conversation.update({
         status: 'CLOSED',
+        closedAt: new Date(),
       });
 
       // Emit real-time event
@@ -139,6 +158,36 @@ const closeConversation = {
       return conversation;
     } catch (error) {
       throw new Error(`Failed to close conversation: ${error.message}`);
+    }
+  },
+};
+
+// Reopen Conversation
+const reopenConversation = {
+  type: ConversationType,
+  args: {
+    conversationId: { type: new GraphQLNonNull(GraphQLInt) },
+  },
+  async resolve(parent, args, context) {
+    try {
+      const { Conversation } = require('../models');
+
+      const conversation = await Conversation.findByPk(args.conversationId);
+      if (!conversation) {
+        throw new Error('Conversation not found');
+      }
+
+      await conversation.update({
+        status: 'OPEN',
+        closedAt: null,
+      });
+
+      // Emit real-time event for conversation update
+      emitConversationUpdate(args.conversationId, conversation);
+
+      return conversation;
+    } catch (error) {
+      throw new Error(`Failed to reopen conversation: ${error.message}`);
     }
   },
 };
@@ -158,8 +207,13 @@ const claimConversation = {
         throw new Error('Conversation not found');
       }
 
-      // Use admin ID from context if available, otherwise use default admin ID
-      const adminId = context.admin ? context.admin.id : (context.user ? context.user.id : 1);
+      // Get admin ID from context
+      let adminId;
+      if (context.user && context.user.isAdmin) {
+        adminId = context.user.id;
+      } else {
+        adminId = 1; // Default admin ID
+      }
 
       await conversation.update({
         adminId: adminId,
@@ -296,6 +350,7 @@ module.exports = {
   startNewConversation,
   sendMessage,
   closeConversation,
+  reopenConversation,
   claimConversation,
   markMessagesAsRead,
   createPresetQuestion,

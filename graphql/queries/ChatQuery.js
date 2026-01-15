@@ -2,7 +2,7 @@ const { GraphQLList, GraphQLString, GraphQLID, GraphQLInt, GraphQLBoolean, Graph
 const PresetQuestionType = require('../types/PresetQuestionType');
 const ConversationType = require('../types/ConversationType');
 const ChatMessageType = require('../types/ChatMessageType');
-const { PresetQuestion, Conversation, Message, User, Admin } = require('../models');
+const { PresetQuestion, Conversation, Message, User, Admin, Zone, School, FeeReceipt } = require('../models');
 const { Op } = require('sequelize');
 
 const ChatQuery = {
@@ -267,21 +267,21 @@ const ChatQuery = {
         const student = await User.findByPk(args.id, {
           include: [
             {
-              model: require('../models').Zone,
+              model: Zone,
               as: 'zone',
               attributes: ['id', 'name'],
               required: false
             },
             {
-              model: require('../models').School,
+              model: School,
               as: 'school',
               attributes: ['id', 'name'],
               required: false
             },
             {
-              model: require('../models').FeeReceipt,
+              model: FeeReceipt,
               as: 'feeReceipt',
-              attributes: ['id', 'receiptNumber', 'amount', 'paymentDate'],
+              attributes: ['id', 'receiptNumber', 'amount', 'currency', 'paymentMode', 'generatedAt', 'createdAt'],
               required: false
             }
           ]

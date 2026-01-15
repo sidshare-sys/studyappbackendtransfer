@@ -41,23 +41,38 @@ const ChatMessageType = new GraphQLObjectType({
           type: { type: GraphQLString },
         },
       }),
-      resolve(parent, args) {
-        if (parent.senderType === 'STUDENT') {
-          return parent.getStudentSender().then(user => ({
-            id: user.id,
-            name: user.name,
-            email: user.email,
-            type: 'STUDENT',
-          }));
-        } else if (parent.senderType === 'ADMIN') {
-          return parent.getAdminSender().then(admin => ({
-            id: admin.id,
-            name: admin.name,
-            email: admin.email,
-            type: 'ADMIN',
-          }));
+      async resolve(parent, args) {
+        try {
+          const { User, Admin } = require('../models');
+          
+          if (parent.senderType === 'STUDENT') {
+            const user = await User.findByPk(parent.senderId);
+            if (user) {
+              return {
+                id: user.id,
+                name: user.fullname || user.firstName || 'Student',
+                email: user.email,
+                type: 'STUDENT',
+              };
+            }
+          } else if (parent.senderType === 'ADMIN') {
+            const admin = await Admin.findByPk(parent.senderId);
+            if (admin) {
+              return {
+                id: admin.id,
+                name: admin.username || 'Admin',
+                email: admin.email || 'admin@system.com',
+                type: 'ADMIN',
+              };
+            }
+          }
+          
+          // Return null if sender not found (will be handled gracefully by GraphQL)
+          return null;
+        } catch (error) {
+          console.error('Error resolving message sender:', error);
+          return null;
         }
-        return null;
       },
     },
   }),

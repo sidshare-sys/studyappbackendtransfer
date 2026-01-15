@@ -1,4 +1,4 @@
-const { GraphQLObjectType, GraphQLID, GraphQLString, GraphQLBoolean, GraphQLInt } = require("graphql");
+const { GraphQLObjectType, GraphQLID, GraphQLString, GraphQLBoolean, GraphQLInt, GraphQLFloat } = require("graphql");
 
 const UserType = new GraphQLObjectType({
   name: "User",
@@ -50,8 +50,11 @@ const UserType = new GraphQLObjectType({
         fields: {
           id: { type: GraphQLID },
           receiptNumber: { type: GraphQLString },
-          amount: { type: GraphQLString },
-          paymentDate: { type: GraphQLString }
+          amount: { type: GraphQLFloat },
+          currency: { type: GraphQLString },
+          paymentMode: { type: GraphQLString },
+          generatedAt: { type: GraphQLString },
+          createdAt: { type: GraphQLString }
         }
       }),
       resolve(parent) {

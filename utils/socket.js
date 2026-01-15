@@ -125,16 +125,22 @@ const initializeSocket = (server) => {
 
     // Handle typing indicators
     socket.on('typing_start', (data) => {
+      const displayName = socket.user.role === 'admin' ? 'TwilightX Support' : socket.user.fullname;
+      
       socket.to(`conversation_${data.conversationId}`).emit('user_typing', {
         userId: socket.user.id,
-        userName: socket.user.fullname,
-        userRole: socket.user.role
+        userName: displayName,
+        userRole: socket.user.role,
+        isTyping: true
       });
     });
 
     socket.on('typing_stop', (data) => {
-      socket.to(`conversation_${data.conversationId}`).emit('user_stopped_typing', {
-        userId: socket.user.id
+      socket.to(`conversation_${data.conversationId}`).emit('user_typing', {
+        userId: socket.user.id,
+        userName: socket.user.role === 'admin' ? 'TwilightX Support' : socket.user.fullname,
+        userRole: socket.user.role,
+        isTyping: false
       });
     });
 
@@ -179,7 +185,13 @@ const initializeSocket = (server) => {
 // Utility functions to emit events from GraphQL mutations
 const emitNewMessage = (conversationId, message) => {
   if (io) {
-    io.to(`conversation_${conversationId}`).emit('new_message', message);
+    // Transform message to show "TwilightX Support" for admin messages
+    const transformedMessage = {
+      ...message.toJSON(),
+      senderDisplayName: message.senderType === 'ADMIN' ? 'TwilightX Support' : null
+    };
+    
+    io.to(`conversation_${conversationId}`).emit('new_message', transformedMessage);
   }
 };
 

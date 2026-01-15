@@ -39,6 +39,11 @@ module.exports = (sequelize) => {
       defaultValue: 'MEDIUM',
       comment: 'Priority level for admin triage',
     },
+    closedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      comment: 'Timestamp when the conversation was closed (for auto-deletion after 24 hours)',
+    },
   }, {
     tableName: 'conversations',
     timestamps: true,

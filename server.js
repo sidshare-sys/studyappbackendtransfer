@@ -11,6 +11,10 @@ const cors = require("cors");
 const { initializeSocket } = require("./utils/socket");
 require("./graphql/models");
 const { User } = require("./graphql/models");
+const ConversationCleanupService = require("./services/conversationCleanupService");
+
+// Initialize cleanup service
+let cleanupService = null;
 
 const supportMailer = require("./mailer/supportMailer");
 const contactMailer = require("./mailer/contactMailer");
@@ -685,6 +689,7 @@ async function startServer() {
       // Get token from Authorization header
       const token = req.headers.authorization?.replace('Bearer ', '');
       
+      let user = null;
       if (token) {
         try {
           const jwt = require('jsonwebtoken');
@@ -692,19 +697,22 @@ async function startServer() {
           
           // Check if it's an admin token
           if (decoded.type === 'admin') {
-            return { user: { ...decoded, isAdmin: true } };
+            user = { ...decoded, isAdmin: true };
           } else {
             // It's a user token
-            return { user: { ...decoded, isAdmin: false } };
+            user = { ...decoded, isAdmin: false };
           }
         } catch (error) {
           // Token is invalid, but don't throw error here
           // Let individual resolvers handle authentication
-          return { user: null };
+          user = null;
         }
       }
       
-      return { user: null };
+      return { 
+        user,
+        cleanupService // Add cleanup service to context
+      };
     },
   });
 
@@ -727,6 +735,16 @@ async function startServer() {
   const server_instance = httpServer.listen(PORT, () => {
     console.log(`Server ready at http://localhost:${PORT}/graphql`);
     console.log(`Socket.IO ready at http://localhost:${PORT}`);
+    
+    // Initialize and start the conversation cleanup service
+    try {
+      const models = require('./graphql/models');
+      cleanupService = new ConversationCleanupService(models);
+      cleanupService.start();
+      console.log('🧹 Conversation cleanup service started');
+    } catch (error) {
+      console.error('❌ Failed to start cleanup service:', error.message);
+    }
   });
   
   // Set timeout for long-running requests (5 minutes for bulk operations)
