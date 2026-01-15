@@ -99,13 +99,7 @@ const {
   updatePresetQuestion,
   deletePresetQuestion,
 } = require("./mutations/ChatMutation");
-const {
-  getPresetQuestions,
-  getMyConversations,
-  getConversationMessages,
-  getAllConversationsAdmin,
-  getConversationStats,
-} = require("./queries/ChatQuery");
+const ChatQuery = require("./queries/ChatQuery");
 const{
  GetAllReferrals,
   GetReferralById,
@@ -245,11 +239,12 @@ const RootQuery = new GraphQLObjectType({
 
     
     // Chat queries
-    getPresetQuestions,
-    getMyConversations,
-    getConversationMessages,
-    getAllConversationsAdmin,
-    getConversationStats,
+    getPresetQuestions: ChatQuery.getPresetQuestions,
+    getMyConversations: ChatQuery.getMyConversations,
+    getConversationMessages: ChatQuery.getConversationMessages,
+    getAllConversationsAdmin: ChatQuery.getAllConversationsAdmin,
+    getConversationStats: ChatQuery.getConversationStats,
+    getStudentById: ChatQuery.getStudentById,
     
     
     GetAllReferrals,

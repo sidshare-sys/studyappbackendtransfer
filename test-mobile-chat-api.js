@@ -43,7 +43,14 @@ async function testStudentLogin() {
   console.log('\n🔐 TEST 1: Student Login');
   const query = `
     mutation Login($email: String!, $password: String!) {
-      login(email: $email, password: $password)
+      login(email: $email, password: $password) {
+        token
+        user {
+          id
+          fullname
+          email
+        }
+      }
     }
   `;
   
@@ -52,13 +59,16 @@ async function testStudentLogin() {
     password: TEST_USER_PASSWORD
   });
   
-  if (result && result.login) {
-    userToken = result.login;
+  if (result && result.login && result.login.token) {
+    userToken = result.login.token;
     console.log('✅ Student login successful');
+    console.log('👤 User:', result.login.user.fullname);
+    console.log('📧 Email:', result.login.user.email);
     console.log('🎫 JWT Token received (length):', userToken.length);
     return true;
   } else {
     console.log('❌ Student login failed');
+    console.log('Response:', result);
     return false;
   }
 }

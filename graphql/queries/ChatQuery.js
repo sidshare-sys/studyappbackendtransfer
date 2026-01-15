@@ -105,7 +105,7 @@ const ChatQuery = {
   getConversationMessages: {
     type: new GraphQLList(ChatMessageType),
     args: {
-      conversationId: { type: GraphQLID },
+      conversationId: { type: GraphQLInt },
       limit: { type: GraphQLInt },
       offset: { type: GraphQLInt }
     },
