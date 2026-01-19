@@ -10,21 +10,30 @@ const comparePassword = async (password, hashed) => {
 };
 
 const generateToken = (user) => {
-  return jwt.sign({ id: user.id, email: user.email }, process.env.JWT_SECRET, {
-    expiresIn: "1d",
-  });
+  return jwt.sign(
+    {
+      id: user.id,
+      email: user.email,
+      role: 'student',
+      type: 'student'
+    },
+    process.env.JWT_SECRET,
+    {
+      expiresIn: "1d",
+    }
+  );
 };
 
 // Admin-specific token generation with role and privileges
 const generateAdminToken = (admin) => {
-  const payload = { 
-    id: admin.id, 
+  const payload = {
+    id: admin.id,
     username: admin.username,
     role: admin.role || 'admin',
     privileges: admin.privileges || [],
     type: 'admin' // To distinguish from user tokens
   };
-  
+
   return jwt.sign(payload, process.env.JWT_SECRET, {
     expiresIn: "1d",
   });
@@ -53,11 +62,11 @@ const verifyToken = (token) => {
   }
 };
 
-module.exports = { 
-  hashPassword, 
-  comparePassword, 
-  generateToken, 
-  generateAdminToken, 
+module.exports = {
+  hashPassword,
+  comparePassword,
+  generateToken,
+  generateAdminToken,
   verifyAdminToken,
   verifyToken
 };

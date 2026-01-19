@@ -5,29 +5,31 @@ const { User, Admin, Conversation, Message } = require('../graphql/models');
 let io;
 
 const initializeSocket = (server) => {
+  const corsOrigins = process.env.SOCKET_IO_CORS_ORIGIN
+    ? process.env.SOCKET_IO_CORS_ORIGIN.split(',')
+    : [
+      "http://localhost:3000",
+      "http://localhost:5173",
+      "http://localhost:5174",
+      "https://admin.twilightfinland.eu",
+      "https://adminpanel.twilightfinland.eu",
+      "https://exam.twilightfinland.eu",
+      "https://api.twilightfinland.eu"
+    ];
+
   io = new Server(server, {
     cors: {
-      origin: [
-        "http://localhost:3000",
-        "http://localhost:5173",
-        "http://localhost:5174",
-        "https://admin.twilightfinland.eu",
-        "https://adminpanel.twilightfinland.eu",
-        "https://exam.twilightfinland.eu",
-        "https://api.twilightfinland.eu",
-        // Add mobile app origins
+      origin: corsOrigins.includes('*') ? '*' : [
+        ...corsOrigins,
         "capacitor://localhost",
         "ionic://localhost",
         "http://localhost",
-        "https://localhost",
-        // Add any mobile app domains
-        "*" // For development - restrict in production
+        "https://localhost"
       ],
       methods: ["GET", "POST"],
       credentials: true,
-      allowEIO3: true // Support older Socket.IO clients
+      allowEIO3: true
     },
-    // Add transport options for mobile compatibility
     transports: ['websocket', 'polling'],
     allowEIO3: true,
     pingTimeout: 60000,
@@ -38,16 +40,19 @@ const initializeSocket = (server) => {
   io.use(async (socket, next) => {
     try {
       const token = socket.handshake.auth.token || socket.handshake.headers.authorization?.replace('Bearer ', '');
-      
+
       if (!token) {
         return next(new Error('Authentication error: No token provided'));
       }
 
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
-      
+
+      // Determine role from token (support 'role', 'type', or default to 'student')
+      const role = decoded.role || (decoded.type === 'admin' ? 'admin' : 'student');
+
       // Fetch user details based on role
       let user;
-      if (decoded.role === 'admin') {
+      if (role === 'admin') {
         user = await Admin.findByPk(decoded.id);
       } else {
         user = await User.findByPk(decoded.id);
@@ -59,7 +64,7 @@ const initializeSocket = (server) => {
 
       socket.user = {
         id: user.id,
-        role: decoded.role,
+        role: role,
         fullname: user.fullname || user.username,
         email: user.email
       };
@@ -76,7 +81,7 @@ const initializeSocket = (server) => {
 
     // Join user to their personal room
     socket.join(`user_${socket.user.id}`);
-    
+
     // If admin, join admin room for notifications
     if (socket.user.role === 'admin') {
       socket.join('admin_room');
@@ -86,7 +91,7 @@ const initializeSocket = (server) => {
     socket.on('join_conversation', async (conversationId) => {
       try {
         const conversation = await Conversation.findByPk(conversationId);
-        
+
         if (!conversation) {
           socket.emit('error', { message: 'Conversation not found' });
           return;
@@ -96,8 +101,8 @@ const initializeSocket = (server) => {
         let hasAccess = false;
         if (socket.user.role === 'student' && conversation.studentId === socket.user.id) {
           hasAccess = true;
-        } else if (socket.user.role === 'admin' && 
-                  (conversation.adminId === socket.user.id || !conversation.adminId)) {
+        } else if (socket.user.role === 'admin' &&
+          (conversation.adminId === socket.user.id || !conversation.adminId)) {
           hasAccess = true;
         }
 
@@ -108,7 +113,7 @@ const initializeSocket = (server) => {
 
         socket.join(`conversation_${conversationId}`);
         socket.emit('joined_conversation', { conversationId });
-        
+
         console.log(`User ${socket.user.email} joined conversation ${conversationId}`);
       } catch (error) {
         console.error('Error joining conversation:', error);
@@ -126,7 +131,7 @@ const initializeSocket = (server) => {
     // Handle typing indicators
     socket.on('typing_start', (data) => {
       const displayName = socket.user.role === 'admin' ? 'TwilightX Support' : socket.user.fullname;
-      
+
       socket.to(`conversation_${data.conversationId}`).emit('user_typing', {
         userId: socket.user.id,
         userName: displayName,
@@ -148,7 +153,7 @@ const initializeSocket = (server) => {
     socket.on('mark_messages_read', async (data) => {
       try {
         const { conversationId } = data;
-        
+
         // Update messages as read in database
         await Message.update(
           { isRead: true },
@@ -190,7 +195,7 @@ const emitNewMessage = (conversationId, message) => {
       ...message.toJSON(),
       senderDisplayName: message.senderType === 'ADMIN' ? 'TwilightX Support' : null
     };
-    
+
     io.to(`conversation_${conversationId}`).emit('new_message', transformedMessage);
   }
 };
@@ -198,7 +203,7 @@ const emitNewMessage = (conversationId, message) => {
 const emitConversationUpdate = (conversationId, conversation) => {
   if (io) {
     io.to(`conversation_${conversationId}`).emit('conversation_updated', conversation);
-    
+
     // Also notify admins about new conversations
     if (conversation.status === 'open' && !conversation.adminId) {
       io.to('admin_room').emit('new_conversation', conversation);
@@ -213,7 +218,7 @@ const emitConversationClaimed = (conversationId, adminId, conversation) => {
       adminId,
       conversation
     });
-    
+
     // Notify other admins that this conversation is no longer available
     io.to('admin_room').emit('conversation_claimed_by_other', {
       conversationId,
