@@ -90,18 +90,29 @@ const sendMessage = {
       // Determine sender type and ID based on context
       let senderType, senderId;
       
+      console.log('🔍 ChatMutation - Determining sender type:');
+      console.log('   Context user:', context.user ? {
+        id: context.user.id,
+        isAdmin: context.user.isAdmin,
+        type: context.user.type,
+        role: context.user.role
+      } : 'null');
+      
       if (context.user) {
         if (context.user.isAdmin) {
           senderType = 'ADMIN';
           senderId = context.user.id;
+          console.log('✅ Identified as ADMIN message');
         } else {
           senderType = 'STUDENT';
           senderId = context.user.id;
+          console.log('✅ Identified as STUDENT message');
         }
       } else {
         // No authentication - default to admin (for backward compatibility)
         senderType = 'ADMIN';
         senderId = 1; // Default admin ID
+        console.log('⚠️ No authentication context - defaulting to ADMIN');
       }
 
       // Create message
@@ -115,15 +126,27 @@ const sendMessage = {
         attachmentUrl: args.attachmentUrl,
       });
 
+      console.log('💾 Message created in database:', {
+        id: message.id,
+        conversationId: message.conversationId,
+        senderType: message.senderType,
+        senderId: message.senderId,
+        messageText: message.messageText
+      });
+
       // Update conversation's lastMessageAt
       await conversation.update({
         lastMessageAt: new Date(),
         status: conversation.status === 'OPEN' && senderType === 'ADMIN' ? 'IN_PROGRESS' : conversation.status,
       });
 
+      console.log('📡 About to emit socket events for message:', message.id);
+      
       // Emit real-time events
       emitNewMessage(args.conversationId, message);
       emitConversationUpdate(args.conversationId, conversation);
+
+      console.log('✅ Socket events emitted for message:', message.id);
 
       return message;
     } catch (error) {
