@@ -112,7 +112,7 @@ const initializeSocket = (server) => {
         }
 
         socket.join(`conversation_${conversationId}`);
-        socket.emit('joined_conversation', { conversationId });
+        socket.emit('join_conversation', { conversationId });
 
         console.log(`User ${socket.user.email} joined conversation ${conversationId}`);
       } catch (error) {
