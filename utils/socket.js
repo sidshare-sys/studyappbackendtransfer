@@ -88,8 +88,16 @@ const initializeSocket = (server) => {
     }
 
     // Join conversation rooms for active conversations
-    socket.on('join_conversation', async (conversationId) => {
+    socket.on('join_conversation', async (data) => {
       try {
+        // Handle both simple ID and object format { conversationId: id }
+        const conversationId = typeof data === 'object' ? data.conversationId : data;
+
+        if (!conversationId) {
+          socket.emit('error', { message: 'Conversation ID is required' });
+          return;
+        }
+
         const conversation = await Conversation.findByPk(conversationId);
 
         if (!conversation) {
@@ -111,10 +119,11 @@ const initializeSocket = (server) => {
           return;
         }
 
-        socket.join(`conversation_${conversationId}`);
-        socket.emit('join_conversation', { conversationId });
+        const roomName = `conversation_${conversationId}`;
+        socket.join(roomName);
+        socket.emit('joined_conversation', { conversationId });
 
-        console.log(`User ${socket.user.email} joined conversation ${conversationId}`);
+        console.log(`User ${socket.user.email} joined room: ${roomName}`);
       } catch (error) {
         console.error('Error joining conversation:', error);
         socket.emit('error', { message: 'Failed to join conversation' });
