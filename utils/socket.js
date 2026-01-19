@@ -93,6 +93,8 @@ const initializeSocket = (server) => {
         // Handle both simple ID and object format { conversationId: id }
         const conversationId = typeof data === 'object' ? data.conversationId : data;
 
+        console.log(`🔗 User ${socket.user.email} attempting to join conversation ${conversationId}`);
+
         if (!conversationId) {
           socket.emit('error', { message: 'Conversation ID is required' });
           return;
@@ -123,9 +125,14 @@ const initializeSocket = (server) => {
         socket.join(roomName);
         socket.emit('joined_conversation', { conversationId });
 
-        console.log(`User ${socket.user.email} joined room: ${roomName}`);
+        console.log(`✅ User ${socket.user.email} (${socket.user.role}) joined room: ${roomName}`);
+        
+        // Log current room size
+        const room = io.sockets.adapter.rooms.get(roomName);
+        console.log(`📊 Room ${roomName} now has ${room ? room.size : 0} connected clients`);
+        
       } catch (error) {
-        console.error('Error joining conversation:', error);
+        console.error('❌ Error joining conversation:', error);
         socket.emit('error', { message: 'Failed to join conversation' });
       }
     });
@@ -199,13 +206,27 @@ const initializeSocket = (server) => {
 // Utility functions to emit events from GraphQL mutations
 const emitNewMessage = (conversationId, message) => {
   if (io) {
+    console.log(`📡 Emitting new message to conversation_${conversationId}:`, {
+      id: message.id,
+      text: message.messageText,
+      senderType: message.senderType
+    });
+
     // Transform message to show "TwilightX Support" for admin messages
     const transformedMessage = {
       ...message.toJSON(),
       senderDisplayName: message.senderType === 'ADMIN' ? 'TwilightX Support' : null
     };
 
+    // Get the room info for debugging
+    const room = io.sockets.adapter.rooms.get(`conversation_${conversationId}`);
+    console.log(`📡 Room conversation_${conversationId} has ${room ? room.size : 0} connected clients`);
+
     io.to(`conversation_${conversationId}`).emit('new_message', transformedMessage);
+    
+    console.log(`✅ Message emitted to conversation_${conversationId}`);
+  } else {
+    console.error('❌ Socket.io instance not available for emitting message');
   }
 };
 
