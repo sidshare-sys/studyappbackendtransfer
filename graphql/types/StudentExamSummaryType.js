@@ -17,6 +17,10 @@ const StudentExamSummaryType = new GraphQLObjectType({
     studentMobile: { type: GraphQLString },
     studentCountry: { type: GraphQLString },
     studentClass: { type: GraphQLString },
+    studentZoneId: { type: GraphQLInt },
+    studentZoneName: { type: GraphQLString },
+    studentSchoolId: { type: GraphQLInt },
+    studentSchoolName: { type: GraphQLString },
 
     // Exam info
     examId: { type: GraphQLInt },
