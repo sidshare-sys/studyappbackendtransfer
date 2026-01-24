@@ -5,8 +5,9 @@ const { User, Admin, Conversation, Message } = require('../graphql/models');
 let io;
 
 const initializeSocket = (server) => {
+  // Get CORS origins from environment or use defaults
   const corsOrigins = process.env.SOCKET_IO_CORS_ORIGIN
-    ? process.env.SOCKET_IO_CORS_ORIGIN.split(',')
+    ? process.env.SOCKET_IO_CORS_ORIGIN.split(',').map(origin => origin.trim())
     : [
       "http://localhost:3000",
       "http://localhost:5173",
@@ -17,13 +18,20 @@ const initializeSocket = (server) => {
       "https://api.twilightfinland.eu"
     ];
 
+  console.log('🔧 Socket.IO CORS Origins:', corsOrigins);
+
   io = new Server(server, {
     cors: {
       origin: function(origin, callback) {
-        // Allow requests with no origin (like mobile apps or curl requests)
-        if (!origin) return callback(null, true);
+        console.log(`🌐 Socket.IO connection attempt from origin: ${origin || 'no-origin'}`);
         
-        // Check if origin is in allowed list
+        // Allow requests with no origin (like mobile apps, Postman, curl)
+        if (!origin) {
+          console.log('✅ Allowing connection with no origin');
+          return callback(null, true);
+        }
+        
+        // Build complete allowed origins list
         const allowedOrigins = [
           ...corsOrigins,
           "capacitor://localhost",
@@ -32,11 +40,14 @@ const initializeSocket = (server) => {
           "https://localhost"
         ];
         
+        // Check if origin is allowed
         if (corsOrigins.includes('*') || allowedOrigins.includes(origin)) {
+          console.log(`✅ Allowing origin: ${origin}`);
           callback(null, true);
         } else {
-          console.log(`⚠️ CORS blocked origin: ${origin}`);
-          callback(null, true); // Allow anyway for development
+          console.log(`⚠️ Origin not in whitelist but allowing anyway: ${origin}`);
+          // Allow anyway for development - change to false in production if needed
+          callback(null, true);
         }
       },
       methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
@@ -51,32 +62,89 @@ const initializeSocket = (server) => {
     allowUpgrades: true,
     perMessageDeflate: false,
     httpCompression: true,
-    cookie: false
+    cookie: false,
+    // Add path explicitly
+    path: '/socket.io/'
   });
+
+  console.log('✅ Socket.IO server created with CORS configuration');
 
   // Authentication middleware for socket connections
   io.use(async (socket, next) => {
     try {
+      console.log('\n' + '='.repeat(70));
+      console.log('🔐 NEW SOCKET AUTHENTICATION ATTEMPT');
+      console.log('='.repeat(70));
+      console.log('   - Socket ID:', socket.id);
+      console.log('   - Origin:', socket.handshake.headers.origin || 'no-origin');
+      console.log('   - User-Agent:', socket.handshake.headers['user-agent']?.substring(0, 50) || 'unknown');
+      console.log('   - Auth token present:', !!socket.handshake.auth.token);
+      console.log('   - Auth header present:', !!socket.handshake.headers.authorization);
+      
       const token = socket.handshake.auth.token || socket.handshake.headers.authorization?.replace('Bearer ', '');
 
       if (!token) {
+        console.log('❌ AUTHENTICATION FAILED: No token provided');
+        console.log('='.repeat(70) + '\n');
         return next(new Error('Authentication error: No token provided'));
       }
 
+      console.log('🔍 Verifying token...');
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
+      console.log('✅ Token verified:', { 
+        id: decoded.id, 
+        type: decoded.type,
+        role: decoded.role,
+        username: decoded.username,
+        email: decoded.email,
+        exp: decoded.exp ? new Date(decoded.exp * 1000).toISOString() : 'no expiry'
+      });
 
-      // Determine role from token (support 'role', 'type', or default to 'student')
-      const role = decoded.role || (decoded.type === 'admin' ? 'admin' : 'student');
+      // Determine role from token
+      // Priority: type field > role field (for superadmin/admin) > default to student
+      let role;
+      if (decoded.type === 'admin') {
+        role = 'admin';
+      } else if (decoded.role === 'superadmin' || decoded.role === 'admin') {
+        role = 'admin';
+      } else {
+        role = 'student';
+      }
+      console.log('👤 Determined role:', role);
 
       // Fetch user details based on role
       let user;
       if (role === 'admin') {
+        console.log('🔍 Looking up admin with ID:', decoded.id);
         user = await Admin.findByPk(decoded.id);
+        if (!user) {
+          console.log('❌ Admin not found in database with ID:', decoded.id);
+          // List all admins for debugging
+          const allAdmins = await Admin.findAll({ attributes: ['id', 'username', 'role'] });
+          console.log('📋 Available admins:', allAdmins.map(a => ({ id: a.id, username: a.username, role: a.role })));
+        }
       } else {
+        console.log('🔍 Looking up user with ID:', decoded.id);
         user = await User.findByPk(decoded.id);
+        if (!user) {
+          console.log('❌ User not found in database with ID:', decoded.id);
+          // Check if any users exist
+          const userCount = await User.count();
+          console.log('📊 Total users in database:', userCount);
+          if (userCount > 0) {
+            const sampleUsers = await User.findAll({ 
+              attributes: ['id', 'fullname', 'email'],
+              limit: 5 
+            });
+            console.log('📋 Sample users:', sampleUsers.map(u => ({ id: u.id, fullname: u.fullname, email: u.email })));
+          }
+        }
       }
 
       if (!user) {
+        console.log('❌ AUTHENTICATION FAILED: User not found in database');
+        console.log('💡 Tip: The token might be from a different environment or the user was deleted');
+        console.log('='.repeat(70) + '\n');
         return next(new Error('Authentication error: User not found'));
       }
 
@@ -84,18 +152,29 @@ const initializeSocket = (server) => {
         id: user.id,
         role: role,
         fullname: user.fullname || user.username,
-        email: user.email
+        email: user.email || `${user.username}@admin.local` // Fallback for admins without email
       };
 
+      console.log('✅ AUTHENTICATION SUCCESS');
+      console.log('   - User:', socket.user.fullname || socket.user.email);
+      console.log('   - Role:', socket.user.role);
+      console.log('   - ID:', socket.user.id);
+      console.log('='.repeat(70) + '\n');
       next();
     } catch (error) {
-      console.error('Socket authentication error:', error);
-      next(new Error('Authentication error: Invalid token'));
+      console.error('❌ AUTHENTICATION ERROR:', error.message);
+      if (error.name === 'JsonWebTokenError') {
+        console.error('   → Token is malformed or invalid');
+      } else if (error.name === 'TokenExpiredError') {
+        console.error('   → Token has expired at:', error.expiredAt);
+      }
+      console.log('='.repeat(70) + '\n');
+      next(new Error(`Authentication error: ${error.message}`));
     }
   });
 
   io.on('connection', (socket) => {
-    console.log(`User connected: ${socket.user.email} (${socket.user.role})`);
+    console.log(`✅ User connected: ${socket.user.fullname || socket.user.email} (${socket.user.role}) - Socket ID: ${socket.id}`);
 
     // Join user to their personal room
     socket.join(`user_${socket.user.id}`);
