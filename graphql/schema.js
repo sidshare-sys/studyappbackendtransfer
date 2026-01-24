@@ -135,6 +135,9 @@ const { UpsertCountryAdminData } = require('./mutations/CountryAdminDataMutation
 // Inbox mutations and queries
 const { sendInboxMessage, deleteInboxMessage, markInboxMessageAsRead } = require('./mutations/InboxMutation');
 const { getUserInboxMessages, getAdminInboxMessages, getAdminInboxMessagesCount, getInboxMessageStats, getUnreadMessageCount, getInboxFilterOptions } = require('./queries/InboxQuery');
+
+// Recipient count and push notifications
+const { getRecipientCount } = require('./queries/RecipientCountQuery');
 const Mutation = new GraphQLObjectType({
   name: "Mutation",
   fields: {
@@ -297,6 +300,9 @@ const RootQuery = new GraphQLObjectType({
     getInboxMessageStats,
     getUnreadMessageCount,
     getInboxFilterOptions,
+    
+    // Recipient count query
+    getRecipientCount,
   },
 });
 

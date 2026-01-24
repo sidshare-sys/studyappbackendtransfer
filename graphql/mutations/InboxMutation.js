@@ -30,10 +30,17 @@ const sendInboxMessage = {
   },
   resolve: async (parent, args, { user }) => {
     try {
+      console.log('\n' + '='.repeat(70));
+      console.log('📧 SEND INBOX MESSAGE - START');
+      console.log('='.repeat(70));
+      
       // Check if user is admin
       if (!user || !user.isAdmin) {
+        console.log('❌ Unauthorized: Not an admin');
         throw new Error("Unauthorized: Admin access required");
       }
+
+      console.log('✅ Admin authenticated:', user.id, user.username || user.email);
 
       const { 
         title, 
@@ -45,8 +52,18 @@ const sendInboxMessage = {
         expire_days
       } = args;
 
+      console.log('📋 Message details:');
+      console.log('   Title:', title);
+      console.log('   Content length:', content.length, 'chars');
+      console.log('   Target type:', target_type);
+      console.log('   User IDs:', user_ids);
+      console.log('   Filter criteria:', filter_criteria);
+      console.log('   Auto expire:', auto_expire);
+      console.log('   Expire days:', expire_days);
+
       // Validate title length
       if (title.length > 100) {
+        console.log('❌ Title too long:', title.length, 'chars');
         throw new Error("Title cannot exceed 100 characters");
       }
 
@@ -55,9 +72,11 @@ const sendInboxMessage = {
       if (auto_expire && expire_days) {
         expires_at = new Date();
         expires_at.setDate(expires_at.getDate() + expire_days);
+        console.log('⏰ Message will expire at:', expires_at);
       }
 
       // Create the message
+      console.log('\n💾 Creating inbox message in database...');
       const message = await InboxMessage.create({
         title,
         content,
@@ -68,69 +87,117 @@ const sendInboxMessage = {
         expire_days,
         expires_at,
       });
+      console.log('✅ Message created with ID:', message.id);
 
       // Get target users based on target_type
       let targetUsers = [];
       
+      console.log('\n👥 Determining target users...');
+      
       if (target_type === 'specific_users') {
+        console.log('   Mode: Specific users');
         if (!user_ids || user_ids.length === 0) {
+          console.log('❌ No user IDs provided');
           throw new Error("User IDs are required for specific_users target type");
         }
+        console.log('   Looking for user IDs:', user_ids);
         targetUsers = await User.findAll({
           where: { id: { [Op.in]: user_ids } },
-          attributes: ['id']
+          attributes: ['id', 'fullname', 'email']
         });
+        console.log('✅ Found', targetUsers.length, 'users');
+        targetUsers.forEach(u => console.log('   -', u.id, u.fullname, u.email));
+        
       } else if (target_type === 'all_users') {
+        console.log('   Mode: All users');
         targetUsers = await User.findAll({
-          attributes: ['id']
+          attributes: ['id', 'fullname', 'email']
         });
+        console.log('✅ Found', targetUsers.length, 'total users');
+        
       } else if (target_type === 'filtered_users') {
+        console.log('   Mode: Filtered users');
         if (!filter_criteria) {
+          console.log('❌ No filter criteria provided');
           throw new Error("Filter criteria are required for filtered_users target type");
         }
         const criteria = JSON.parse(filter_criteria);
+        console.log('   Criteria:', JSON.stringify(criteria, null, 2));
+        
+        console.log('\n🔍 Calling filterUsers function...');
         const filteredUserIds = await filterUsers(criteria);
-        targetUsers = await User.findAll({
-          where: { id: { [Op.in]: filteredUserIds } },
-          attributes: ['id']
-        });
+        console.log('✅ Filter returned', filteredUserIds.length, 'user IDs:', filteredUserIds);
+        
+        if (filteredUserIds.length === 0) {
+          console.log('⚠️ No users match the filter criteria');
+        } else {
+          console.log('   Fetching user details...');
+          targetUsers = await User.findAll({
+            where: { id: { [Op.in]: filteredUserIds } },
+            attributes: ['id', 'fullname', 'email']
+          });
+          console.log('✅ Found', targetUsers.length, 'users:');
+          targetUsers.forEach(u => console.log('   -', u.id, u.fullname, u.email));
+        }
       }
 
-      // Create recipient records
-      const recipientData = targetUsers.map(user => ({
-        message_id: message.id,
-        user_id: user.id,
-        is_delivered: false,
-        is_read: false,
-      }));
+      console.log('\n📊 Summary:');
+      console.log('   Message ID:', message.id);
+      console.log('   Target users:', targetUsers.length);
 
-      await InboxMessageRecipient.bulkCreate(recipientData);
+      // Create recipient records
+      if (targetUsers.length > 0) {
+        console.log('\n📝 Creating recipient records...');
+        const recipientData = targetUsers.map(user => ({
+          message_id: message.id,
+          user_id: user.id,
+          is_delivered: false,
+          is_read: false,
+        }));
+
+        await InboxMessageRecipient.bulkCreate(recipientData);
+        console.log('✅ Created', recipientData.length, 'recipient records');
+      } else {
+        console.log('⚠️ No recipient records to create (0 target users)');
+      }
 
       // Send FCM notifications to target users only
+      console.log('\n📱 FCM NOTIFICATION PROCESS');
+      console.log('-'.repeat(70));
+      
       try {
         if (targetUsers.length > 0) {
-          // Get FCM tokens for target users only
           const targetUserIds = targetUsers.map(user => user.id);
+          console.log('   Target user IDs:', targetUserIds);
+          
           const fcmTokens = [];
           
           // Collect FCM tokens for all target users
+          console.log('   Collecting FCM tokens...');
           for (const userId of targetUserIds) {
+            console.log('   - Checking user', userId, '...');
             const userTokens = await getUserFCMTokens(userId);
+            console.log('     Found', userTokens.length, 'tokens');
+            if (userTokens.length > 0) {
+              console.log('     Tokens:', userTokens.map(t => t.substring(0, 20) + '...'));
+            }
             fcmTokens.push(...userTokens);
           }
           
-          console.log(`📱 Sending FCM notifications to ${fcmTokens.length} tokens for ${targetUsers.length} users`);
+          console.log('\n   Total FCM tokens collected:', fcmTokens.length);
           
           if (fcmTokens.length > 0) {
+            console.log('   Sending FCM notifications...');
             await sendNotificationToTokens(fcmTokens, {
               messageId: message.id,
               title: title,
             });
             
-            console.log(`✅ FCM notifications sent for message: "${title}"`);
+            console.log('✅ FCM notifications sent successfully');
             
             // Mark as delivered for users who have FCM tokens
-            await InboxMessageRecipient.update(
+            console.log('   Marking messages as delivered...');
+            const [updatedCount] = await InboxMessageRecipient.update(
               { 
                 is_delivered: true, 
                 delivered_at: new Date() 
@@ -142,18 +209,37 @@ const sendInboxMessage = {
                 } 
               }
             );
+            console.log('✅ Marked', updatedCount, 'messages as delivered');
           } else {
-            console.log(`⚠️ No FCM tokens found for target users`);
+            console.log('⚠️ No FCM tokens found for any target users');
+            console.log('   Users need to:');
+            console.log('   1. Install the mobile app');
+            console.log('   2. Login at least once');
+            console.log('   3. Grant notification permissions');
           }
+        } else {
+          console.log('⚠️ No target users - skipping FCM notifications');
         }
       } catch (fcmError) {
-        console.error('❌ FCM notification failed:', fcmError);
+        console.error('❌ FCM notification failed:', fcmError.message);
+        console.error('   Stack:', fcmError.stack);
         // Don't fail the entire operation if FCM fails
       }
 
+      console.log('\n' + '='.repeat(70));
+      console.log('✅ SEND INBOX MESSAGE - COMPLETE');
+      console.log('   Message ID:', message.id);
+      console.log('   Recipients:', targetUsers.length);
+      console.log('='.repeat(70) + '\n');
+
       return message;
     } catch (error) {
-      console.error('Send inbox message error:', error);
+      console.error('\n' + '='.repeat(70));
+      console.error('❌ SEND INBOX MESSAGE - ERROR');
+      console.error('='.repeat(70));
+      console.error('Error:', error.message);
+      console.error('Stack:', error.stack);
+      console.error('='.repeat(70) + '\n');
       throw error;
     }
   },
