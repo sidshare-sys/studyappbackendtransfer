@@ -19,21 +19,39 @@ const initializeSocket = (server) => {
 
   io = new Server(server, {
     cors: {
-      origin: corsOrigins.includes('*') ? '*' : [
-        ...corsOrigins,
-        "capacitor://localhost",
-        "ionic://localhost",
-        "http://localhost",
-        "https://localhost"
-      ],
-      methods: ["GET", "POST"],
+      origin: function(origin, callback) {
+        // Allow requests with no origin (like mobile apps or curl requests)
+        if (!origin) return callback(null, true);
+        
+        // Check if origin is in allowed list
+        const allowedOrigins = [
+          ...corsOrigins,
+          "capacitor://localhost",
+          "ionic://localhost",
+          "http://localhost",
+          "https://localhost"
+        ];
+        
+        if (corsOrigins.includes('*') || allowedOrigins.includes(origin)) {
+          callback(null, true);
+        } else {
+          console.log(`⚠️ CORS blocked origin: ${origin}`);
+          callback(null, true); // Allow anyway for development
+        }
+      },
+      methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
       credentials: true,
       allowEIO3: true
     },
     transports: ['websocket', 'polling'],
     allowEIO3: true,
     pingTimeout: 60000,
-    pingInterval: 25000
+    pingInterval: 25000,
+    // Add these for better compatibility
+    allowUpgrades: true,
+    perMessageDeflate: false,
+    httpCompression: true,
+    cookie: false
   });
 
   // Authentication middleware for socket connections

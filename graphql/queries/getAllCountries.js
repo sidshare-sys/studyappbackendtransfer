@@ -17,32 +17,6 @@ const CountryListResponseType = new GraphQLObjectType({
   },
 });
 
-// const getAllCountries = {
-//   type: new GraphQLList(CountryType),
-//   args: {
-//     search: { type: GraphQLString },
-//     limit: { type: GraphQLInt },
-//     offset: { type: GraphQLInt },
-//   },
-//   resolve: async (_, { search, limit = 10, offset = 0 }) => {
-//     try {
-//       const where = {};
-//       if (search) {
-//         where.name = { [Op.like]: `%${search}%` };
-//       }
-
-//       return await Country.findAll({
-//         where,
-//         order: [["name", "ASC"]],
-//         limit,
-//         offset,
-//       });
-//     } catch (error) {
-//       throw new Error(error.message);
-//     }
-//   },
-// };
-
 const getAllCountries = {
   type: CountryListResponseType,
   args: {
@@ -65,11 +39,17 @@ const getAllCountries = {
     try {
       const where = {};
       if (search) {
-        where.name = { [Op.like]: `%${search}%` };
+        where[Op.or] = [
+          { name: { [Op.like]: `%${search}%` } },
+          { code: { [Op.like]: `%${search}%` } },
+          { isoCode: { [Op.like]: `%${search}%` } }
+        ];
       }
 
+      // Optimized query - only fetch required fields
       const { rows, count } = await Country.findAndCountAll({
         where,
+        attributes: ['id', 'name', 'code', 'price', 'currency', 'flag', 'isoCode'],
         order: [["name", "ASC"]],
         limit,
         offset,

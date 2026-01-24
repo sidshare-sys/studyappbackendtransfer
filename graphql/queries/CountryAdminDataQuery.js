@@ -1,6 +1,7 @@
 const { GraphQLObjectType, GraphQLList, GraphQLInt, GraphQLString, GraphQLBoolean } = require('graphql');
 const { CountryAdminData, Country } = require('../models');
 const CountryAdminDataType = require('../types/CountryAdminDataType');
+const { Op } = require('sequelize');
 
 const CountryAdminDataListResponse = new GraphQLObjectType({
   name: 'CountryAdminDataListResponse',
@@ -24,15 +25,23 @@ const getCountryAdminDataList = {
       const whereCountry = {};
       if (search && search.trim()) {
         const s = `%${search.trim()}%`;
-        whereCountry.name = { [require('sequelize').Op.like]: s };
+        whereCountry.name = { [Op.like]: s };
       }
 
+      // Optimized query - only fetch required fields
       const { rows: countries, count } = await Country.findAndCountAll({
         where: whereCountry,
-        include: [{ model: CountryAdminData, as: 'adminData' }],
+        attributes: ['id', 'name', 'code', 'price', 'currency', 'flag', 'isoCode'],
+        include: [{
+          model: CountryAdminData,
+          as: 'adminData',
+          attributes: ['countryId', 'blLabel', 'blValue', 'tinLabel', 'tinValue', 'businessIdLabel', 'businessIdValue'],
+          required: false
+        }],
         order: [['name', 'ASC']],
         limit,
-        offset
+        offset,
+        distinct: true
       });
 
       const rows = countries.map(c => {
@@ -62,10 +71,25 @@ const getCountryAdminDataByCountry = {
   args: { countryId: { type: GraphQLInt } },
   resolve: async (_, { countryId }) => {
     if (!countryId) return null;
-    const row = await CountryAdminData.findOne({ where: { countryId }, include: [{ model: Country, as: 'country' }] });
+    
+    // Optimized query - only fetch required fields
+    const row = await CountryAdminData.findOne({
+      where: { countryId },
+      attributes: ['countryId', 'blLabel', 'blValue', 'tinLabel', 'tinValue', 'businessIdLabel', 'businessIdValue'],
+      include: [{
+        model: Country,
+        as: 'country',
+        attributes: ['id', 'name', 'code', 'price', 'currency', 'flag', 'isoCode']
+      }]
+    });
+    
     if (row) return row;
 
-    const country = await Country.findByPk(countryId);
+    // If no admin data exists, fetch country and return defaults
+    const country = await Country.findByPk(countryId, {
+      attributes: ['id', 'name', 'code', 'price', 'currency', 'flag', 'isoCode']
+    });
+    
     if (!country) return null;
 
     const name = country.name;

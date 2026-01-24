@@ -55,8 +55,30 @@ const getAllExamPackages = {
   type: ExamPackageListResponse,
   async resolve() {
     try {
+      // Optimized query - only fetch required fields
       const packages = await ExamPackage.findAll({
-        include: [{ model: ExamPackageCountry, as: "countries" }],
+        attributes: [
+          'id',
+          'name',
+          'description',
+          'applicableGrades',
+          'subjects',
+          'examType',
+          'questionTypes',
+          'totalQuestions',
+          'duration',
+          'markingScheme',
+          'languageOptions',
+          'createdAt',
+          'updatedAt'
+        ],
+        include: [
+          {
+            model: ExamPackageCountry,
+            as: "countries",
+            attributes: ['id', 'examPackageId', 'countryId', 'price', 'currency', 'isActive', 'zoneId']
+          }
+        ],
       });
 
       const sanitized = packages.map((pkg) => ({
@@ -110,8 +132,30 @@ const getExamPackageById = {
   args: { id: { type: GraphQLInt } },
   async resolve(_, { id }) {
     try {
+      // Optimized query - only fetch required fields
       const pkg = await ExamPackage.findByPk(id, {
-        include: [{ model: ExamPackageCountry, as: "countries" }],
+        attributes: [
+          'id',
+          'name',
+          'description',
+          'applicableGrades',
+          'subjects',
+          'examType',
+          'questionTypes',
+          'totalQuestions',
+          'duration',
+          'markingScheme',
+          'languageOptions',
+          'createdAt',
+          'updatedAt'
+        ],
+        include: [
+          {
+            model: ExamPackageCountry,
+            as: "countries",
+            attributes: ['id', 'examPackageId', 'countryId', 'price', 'currency', 'isActive', 'zoneId']
+          }
+        ],
       });
 
       if (!pkg) {
@@ -151,7 +195,7 @@ const getExamPackageById = {
       return {
         success: true,
         message: "Exam package fetched successfully",
-        data: sanitizedPackage, // ✅ single object
+        data: sanitizedPackage,
       };
     } catch (error) {
       return {
@@ -169,8 +213,10 @@ const getExamPackageCountries = {
   args: { examPackageId: { type: GraphQLInt } },
   async resolve(_, { examPackageId }) {
     try {
+      // Optimized query - only fetch required fields
       const countries = await ExamPackageCountry.findAll({
         where: { examPackageId },
+        attributes: ['id', 'examPackageId', 'countryId', 'price', 'currency', 'isActive', 'zoneId', 'createdAt', 'updatedAt']
       });
 
       return {
@@ -183,7 +229,6 @@ const getExamPackageCountries = {
     }
   },
 };
-
 // const getUserPackageByClassAndCountry = {
 //   type: ExamPackageResponse,
 //   args: {
@@ -392,7 +437,7 @@ const getUserPackageByClassAndCountry = {
     }
   },
 };
-// 1. Get ExamPackages (without country relation) for Admin Panel
+// 1. Get ExamPackages (without country relation) for Admin Panel - Optimized
 const getExamPackagesAdmin = {
   type: ExamPackageListResponse,
   args: {
@@ -407,8 +452,24 @@ const getExamPackagesAdmin = {
         where.name = { [Op.like]: `%${search}%` };
       }
 
+      // Optimized query - only fetch required fields
       const { rows, count } = await ExamPackage.findAndCountAll({
         where,
+        attributes: [
+          'id',
+          'name',
+          'description',
+          'applicableGrades',
+          'subjects',
+          'examType',
+          'questionTypes',
+          'totalQuestions',
+          'duration',
+          'markingScheme',
+          'languageOptions',
+          'createdAt',
+          'updatedAt'
+        ],
         order: [["createdAt", "DESC"]],
         limit,
         offset,
@@ -487,7 +548,7 @@ const getExamPackagesAdmin = {
   },
 };
 
-// 2. Get ExamPackageCountries with pagination + search
+// 2. Get ExamPackageCountries with pagination + search - Optimized
 const getExamPackageCountriesAdmin = {
   type: ExamPackageCountryListResponse,
   args: {
@@ -503,9 +564,27 @@ const getExamPackageCountriesAdmin = {
         where["$country.name$"] = { [Op.like]: `%${search}%` };
       }
 
+      // Optimized query - only fetch required fields
       const { rows, count } = await ExamPackageCountry.findAndCountAll({
         where,
-        include: [{ model: Country, as: "country" }],
+        attributes: [
+          'id',
+          'examPackageId',
+          'countryId',
+          'price',
+          'currency',
+          'isActive',
+          'zoneId',
+          'createdAt',
+          'updatedAt'
+        ],
+        include: [
+          {
+            model: Country,
+            as: "country",
+            attributes: ['id', 'name', 'code', 'currency', 'flag', 'isoCode']
+          }
+        ],
         order: [["createdAt", "DESC"]],
         limit,
         offset,
