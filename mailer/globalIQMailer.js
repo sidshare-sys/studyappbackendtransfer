@@ -120,6 +120,14 @@ router.options("/bulk-happy-new-year", (req, res) => {
   res.sendStatus(200);
 });
 
+// CORS for Republic Day bulk endpoint
+router.options("/bulk-republic-day", (req, res) => {
+  res.header("Access-Control-Allow-Origin", "*");
+  res.header("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.header("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  res.sendStatus(200);
+});
+
 // ✅ Handle Global IQ Science Quest welcome email
 router.post("/welcome", async (req, res) => {
   const { email, studentName, allowDuplicate = false } = req.body;
@@ -3263,6 +3271,138 @@ router.post('/happy-new-year', async (req, res) => {
   }
 });
 
+// ✅ Send "Republic Day" email (single)
+router.post('/republic-day', async (req, res) => {
+  const { email, studentName, allowDuplicate = false } = req.body;
+
+  if (!email) {
+    return res.status(400).json({ message: 'Email is required.' });
+  }
+
+  let user = null;
+  const emailSubject = '🇮🇳 Happy Republic Day! Celebrating India\'s Democratic Values & Global Learning Excellence ✨';
+
+  try {
+    // Find user
+    user = await findUserByEmail(email);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found with this email address.' });
+    }
+
+    // Prevent duplicates
+    if (!allowDuplicate) {
+      const alreadyReceived = await hasUserReceivedEmail(user.id, 'republic_day');
+      if (alreadyReceived) {
+        return res.status(409).json({ 
+          message: 'Republic Day email has already been sent to this user.',
+          suggestion: 'Set allowDuplicate=true in request body to send anyway.'
+        });
+      }
+    }
+
+    // Compose email
+    await transporter.sendMail({
+      from: `"${COMPANY_NAME}" <${SUPPORT_EMAIL_SENDER}>`,
+      to: email,
+      subject: emailSubject,
+      attachments: [
+        { filename: 'logo.jpg', path: 'assets/logo/logo.jpg', cid: 'companylogo' },
+        { filename: 'RepublicDay.png', path: 'assets/logo/RepublicDay.png', cid: 'republicdaylogo' }
+      ],
+      html: `
+      <div style="max-width:650px;margin:0 auto;font-family:Arial,sans-serif;line-height:1.65;color:#374151;background:#f9fafb;">
+        <!-- Header with Company Logo -->
+        <div style="background:linear-gradient(135deg, #0b2d6e, #3ba9f4);padding:25px;text-align:center;">
+          <div style="margin-bottom:15px;">
+            <img src="cid:companylogo" alt="Twilight Finland Logo" style="max-width:180px;height:auto;border-radius:8px;" />
+          </div>
+          <div style="color:#f59e0b;font-size:16px;margin-top:8px;">Global Learning Excellence 🌟</div>
+        </div>
+        
+        <!-- Main Content -->
+        <div style="padding:35px 25px;background:#fff;">
+          <div style="text-align:center;margin-bottom:25px;">
+            <h1 style="color:#0b2d6e;margin:0;font-size:28px;font-weight:bold;">🇮🇳 Happy Republic Day! 🇮🇳</h1>
+          </div>
+          
+          <div style="text-align:left;margin-bottom:25px;">
+            <p style="margin:0 0 15px 0;color:#374151;font-size:16px;">Dear Students, Parents, and Esteemed Partners,</p>
+            <p style="margin:0 0 15px 0;color:#374151;font-size:16px;">Warm greetings from Twilight Finland Oy.</p>
+          </div>
+          
+          <!-- Republic Day Message -->
+          <div style="background:#fff3cd;padding:25px;border-radius:12px;margin:25px 0;border-left:5px solid #ff6b35;">
+            <p style="margin:0 0 15px 0;color:#374151;font-size:16px;">On the proud occasion of India's Republic Day, we extend our heartfelt wishes to all our students, parents, and partners across India. This day stands as a powerful reminder of India's democratic values, unity, and commitment to progress.</p>
+          </div>
+          
+          <!-- Shared Values Section -->
+          <div style="background:#e8f5e8;padding:25px;border-radius:12px;margin:25px 0;border-left:5px solid #28a745;">
+            <p style="margin:0 0 15px 0;color:#374151;font-size:16px;">At Twilight Finland, we strongly believe in the shared values that connect India and Finland—<strong style="color:#0b2d6e;">quality education</strong>, <strong style="color:#0b2d6e;">innovation</strong>, <strong style="color:#0b2d6e;">equality</strong>, and <strong style="color:#0b2d6e;">future readiness</strong>. Our journey with Indian students and families continues to inspire us, and we remain committed to supporting global learning experiences rooted in trust, excellence, and international collaboration.</p>
+          </div>
+          
+          <!-- Gratitude Section -->
+          <div style="background:#f0f9ff;padding:25px;border-radius:12px;margin:25px 0;border-left:5px solid #3ba9f4;">
+            <p style="margin:0 0 15px 0;color:#374151;font-size:16px;">We sincerely thank you for being an integral part of the Twilight Finland global learning community. Together, let us continue to empower young minds and build a brighter, more connected future.</p>
+          </div>
+          
+          <!-- Closing Message -->
+          <div style="background:linear-gradient(135deg, #ff6b35, #f59e0b);padding:25px;border-radius:12px;margin:25px 0;text-align:center;">
+            <p style="margin:0;font-size:18px;color:#fff;font-weight:600;">Wishing you and your families a very Happy Republic Day.</p>
+          </div>
+        </div>
+        
+        <!-- Republic Day Image Section -->
+        <div style="background:#fff;padding:30px 20px;text-align:center;border-top:2px solid #ff6b35;">
+          <div style="background:linear-gradient(135deg, #fff3cd, #ffeaa7);padding:25px;border-radius:15px;border:3px solid #ff6b35;box-shadow:0 8px 25px rgba(0,0,0,0.1);">
+            <h3 style="color:#0b2d6e;margin:0 0 20px 0;font-size:22px;font-weight:bold;">🇮🇳 Celebrating India's Republic Day 🇮🇳</h3>
+            <div style="margin:20px 0;">
+              <img src="cid:republicdaylogo" alt="Republic Day Celebration" style="max-width:100%;height:auto;border-radius:12px;box-shadow:0 4px 15px rgba(0,0,0,0.2);" />
+            </div>
+            <p style="margin:15px 0 0 0;color:#374151;font-size:16px;font-style:italic;">Honoring India's democratic values and our shared commitment to excellence in education!</p>
+          </div>
+        </div>
+        
+        <!-- Signature Section -->
+        <div style="background:#0b2d6e;padding:25px 20px;border-top:3px solid #ff6b35;">
+          <div style="text-align:left;">
+            <p style="margin:0 0 5px 0;color:#fff;font-size:12px;">Warm regards,</p>
+            <p style="margin:0 0 20px 0;color:#fff;font-size:12px;font-weight:bold;">Twilight Finland Oy Team</p>
+            
+            <div style="color:#374151;font-size:14px;line-height:1.6;">
+              <p style="margin:2px 0;">📧 <a href="mailto:${SUPPORT_EMAIL}" style="color:#fff;text-decoration:none;">${SUPPORT_EMAIL}</a></p>
+              <p style="margin:2px 0;">📞 <a href="tel:${COMPANY_PHONE}" style="color:#fff;text-decoration:none;">${COMPANY_PHONE}</a></p>
+              <p style="margin:2px 0;">🌐 <a href="${COMPANY_WEBSITE}" style="color:#fff;text-decoration:none;">${COMPANY_WEBSITE}</a></p>
+            </div>
+            
+            <div style="margin-top:15px;">
+              <img src="cid:companylogo" alt="Twilight Finland Logo" style="max-width:150px;height:auto;border-radius:5px;" />
+            </div>
+          </div>
+        </div>
+        
+        <!-- Footer -->
+        <div style="background:#0b2d6e;color:#fff;padding:15px;text-align:center;font-size:12px;">
+          <p style="margin:0;">&copy; ${new Date().getFullYear()} Twilight Finland. All rights reserved.</p>
+        </div>
+      </div>
+      `,
+    });
+
+    await trackEmailSent(user.id, email, 'republic_day', emailSubject, {
+      studentName: studentName || user.fullname,
+      allowDuplicate
+    });
+
+    return res.json({ message: 'Republic Day email sent successfully!' });
+  } catch (error) {
+    if (user) {
+      await trackEmailFailed(user.id, email, 'republic_day', emailSubject, error.message);
+    }
+    console.error('Error sending Republic Day email:', error);
+    return res.status(500).json({ message: 'Failed to send Republic Day email', error: error.message });
+  }
+});
+
 // ✅ Bulk "Happy New Year" email
 router.post('/bulk-happy-new-year', async (req, res) => {
   const { students } = req.body;
@@ -3411,6 +3551,151 @@ router.post('/bulk-happy-new-year', async (req, res) => {
   } catch (error) {
     console.error('Error in bulk Happy New Year email operation:', error);
     res.status(500).json({ message: 'Failed to process bulk Happy New Year email operation.', results });
+  }
+});
+
+// ✅ Bulk "Republic Day" email
+router.post('/bulk-republic-day', async (req, res) => {
+  const { students } = req.body;
+  if (!students || !Array.isArray(students) || students.length === 0) {
+    return res.status(400).json({ message: 'Students array is required and must contain at least one student.' });
+  }
+
+  const results = {
+    total: students.length,
+    successful: 0,
+    failed: 0,
+    skipped: 0,
+    errors: [],
+    skippedEmails: []
+  };
+
+  const emailSubject = '🇮🇳 Happy Republic Day! Celebrating India\'s Democratic Values & Global Learning Excellence ✨';
+
+  try {
+    const batchPromises = students.map(async (student, index) => {
+      let user = null;
+      try {
+        user = await findUserByEmail(student.email);
+        if (!user) {
+          results.failed++;
+          results.errors.push({ email: student.email, name: student.studentName || student.name || 'Unknown', error: 'User not found with this email address' });
+          return { success: false, email: student.email, error: 'User not found' };
+        }
+
+        await transporter.sendMail({
+          from: `"${COMPANY_NAME}" <${SUPPORT_EMAIL_SENDER}>`,
+          to: student.email,
+          subject: emailSubject,
+          attachments: [
+            { filename: 'logo.jpg', path: 'assets/logo/logo.jpg', cid: 'companylogo' },
+            { filename: 'RepublicDay.png', path: 'assets/logo/RepublicDay.png', cid: 'republicdaylogo' }
+          ],
+          html: `
+          <div style="max-width:650px;margin:0 auto;font-family:Arial,sans-serif;line-height:1.65;color:#374151;background:#f9fafb;">
+            <!-- Header with Company Logo -->
+            <div style="background:linear-gradient(135deg, #0b2d6e, #3ba9f4);padding:25px;text-align:center;">
+              <div style="margin-bottom:15px;">
+                <img src="cid:companylogo" alt="Twilight Finland Logo" style="max-width:180px;height:auto;border-radius:8px;" />
+              </div>
+              <div style="color:#f59e0b;font-size:16px;margin-top:8px;">Global Learning Excellence 🌟</div>
+            </div>
+            
+            <!-- Main Content -->
+            <div style="padding:35px 25px;background:#fff;">
+              <div style="text-align:center;margin-bottom:25px;">
+                <h1 style="color:#0b2d6e;margin:0;font-size:28px;font-weight:bold;">🇮🇳 Happy Republic Day! 🇮🇳</h1>
+              </div>
+              
+              <div style="text-align:left;margin-bottom:25px;">
+                <p style="margin:0 0 15px 0;color:#374151;font-size:16px;">Dear Students, Parents, and Esteemed Partners,</p>
+                <p style="margin:0 0 15px 0;color:#374151;font-size:16px;">Warm greetings from Twilight Finland Oy.</p>
+              </div>
+              
+              <!-- Republic Day Message -->
+              <div style="background:#fff3cd;padding:25px;border-radius:12px;margin:25px 0;border-left:5px solid #ff6b35;">
+                <p style="margin:0 0 15px 0;color:#374151;font-size:16px;">On the proud occasion of India's Republic Day, we extend our heartfelt wishes to all our students, parents, and partners across India. This day stands as a powerful reminder of India's democratic values, unity, and commitment to progress.</p>
+              </div>
+              
+              <!-- Shared Values Section -->
+              <div style="background:#e8f5e8;padding:25px;border-radius:12px;margin:25px 0;border-left:5px solid #28a745;">
+                <p style="margin:0 0 15px 0;color:#374151;font-size:16px;">At Twilight Finland, we strongly believe in the shared values that connect India and Finland—<strong style="color:#0b2d6e;">quality education</strong>, <strong style="color:#0b2d6e;">innovation</strong>, <strong style="color:#0b2d6e;">equality</strong>, and <strong style="color:#0b2d6e;">future readiness</strong>. Our journey with Indian students and families continues to inspire us, and we remain committed to supporting global learning experiences rooted in trust, excellence, and international collaboration.</p>
+              </div>
+              
+              <!-- Gratitude Section -->
+              <div style="background:#f0f9ff;padding:25px;border-radius:12px;margin:25px 0;border-left:5px solid #3ba9f4;">
+                <p style="margin:0 0 15px 0;color:#374151;font-size:16px;">We sincerely thank you for being an integral part of the Twilight Finland global learning community. Together, let us continue to empower young minds and build a brighter, more connected future.</p>
+              </div>
+              
+              <!-- Closing Message -->
+              <div style="background:linear-gradient(135deg, #ff6b35, #f59e0b);padding:25px;border-radius:12px;margin:25px 0;text-align:center;">
+                <p style="margin:0;font-size:18px;color:#fff;font-weight:600;">Wishing you and your families a very Happy Republic Day.</p>
+              </div>
+            </div>
+            
+            <!-- Republic Day Image Section -->
+            <div style="background:#fff;padding:30px 20px;text-align:center;border-top:2px solid #ff6b35;">
+              <div style="background:linear-gradient(135deg, #fff3cd, #ffeaa7);padding:25px;border-radius:15px;border:3px solid #ff6b35;box-shadow:0 8px 25px rgba(0,0,0,0.1);">
+                <h3 style="color:#0b2d6e;margin:0 0 20px 0;font-size:22px;font-weight:bold;">🇮🇳 Celebrating India's Republic Day 🇮🇳</h3>
+                <div style="margin:20px 0;">
+                  <img src="cid:republicdaylogo" alt="Republic Day Celebration" style="max-width:100%;height:auto;border-radius:12px;box-shadow:0 4px 15px rgba(0,0,0,0.2);" />
+                </div>
+                <p style="margin:15px 0 0 0;color:#374151;font-size:16px;font-style:italic;">Honoring India's democratic values and our shared commitment to excellence in education!</p>
+              </div>
+            </div>
+            
+            <!-- Signature Section -->
+            <div style="background:#0b2d6e;padding:25px 20px;border-top:3px solid #ff6b35;">
+              <div style="text-align:left;">
+                <p style="margin:0 0 5px 0;color:#fff;font-size:12px;">Warm regards,</p>
+                <p style="margin:0 0 20px 0;color:#fff;font-size:12px;font-weight:bold;">Twilight Finland Oy Team</p>
+                
+                <div style="color:#374151;font-size:14px;line-height:1.6;">
+                  <p style="margin:2px 0;">📧 <a href="mailto:${SUPPORT_EMAIL}" style="color:#fff;text-decoration:none;">${SUPPORT_EMAIL}</a></p>
+                  <p style="margin:2px 0;">📞 <a href="tel:${COMPANY_PHONE}" style="color:#fff;text-decoration:none;">${COMPANY_PHONE}</a></p>
+                  <p style="margin:2px 0;">🌐 <a href="${COMPANY_WEBSITE}" style="color:#fff;text-decoration:none;">${COMPANY_WEBSITE}</a></p>
+                </div>
+                
+                <div style="margin-top:15px;">
+                  <img src="cid:companylogo" alt="Twilight Finland Logo" style="max-width:150px;height:auto;border-radius:5px;" />
+                </div>
+              </div>
+            </div>
+            
+            <!-- Footer -->
+            <div style="background:#0b2d6e;color:#fff;padding:15px;text-align:center;font-size:12px;">
+              <p style="margin:0;">&copy; ${new Date().getFullYear()} Twilight Finland. All rights reserved.</p>
+            </div>
+          </div>
+          `,
+        });
+
+        await trackEmailSent(user.id, student.email, 'republic_day', emailSubject, {
+          studentName: student.studentName || student.name || user.fullname
+        });
+
+        results.successful++;
+        return { success: true, email: student.email, userId: user.id };
+      } catch (error) {
+        if (user) {
+          await trackEmailFailed(user.id, student.email, 'republic_day', emailSubject, error.message);
+        }
+        results.failed++;
+        results.errors.push({ email: student.email, name: student.studentName || student.name || 'Unknown', error: error.message });
+        return { success: false, email: student.email, error: error.message };
+      }
+    });
+
+    await Promise.allSettled(batchPromises);
+    const responseMessage = `Bulk Republic Day email operation completed. ${results.successful} emails sent successfully, ${results.failed} failed, ${results.skipped} skipped.`;
+    if (results.failed > 0 || results.skipped > 0) {
+      res.status(207).json({ message: responseMessage, results });
+    } else {
+      res.status(200).json({ message: responseMessage, results });
+    }
+  } catch (error) {
+    console.error('Error in bulk Republic Day email operation:', error);
+    res.status(500).json({ message: 'Failed to process bulk Republic Day email operation.', results });
   }
 });
 

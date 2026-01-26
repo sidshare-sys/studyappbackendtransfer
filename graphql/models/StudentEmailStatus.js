@@ -52,6 +52,8 @@ module.exports = (sequelize, DataTypes) => {
             return record.stage3InstructionsEmailSent;
           case 'happy_new_year':
             return record.happyNewYearEmailSent;
+          case 'republic_day':
+            return record.republicDayEmailSent;
           default:
             return false;
         }
@@ -112,6 +114,10 @@ module.exports = (sequelize, DataTypes) => {
           case 'happy_new_year':
             updateData.happyNewYearEmailSent = true;
             updateData.happyNewYearEmailSentAt = now;
+            break;
+          case 'republic_day':
+            updateData.republicDayEmailSent = true;
+            updateData.republicDayEmailSentAt = now;
             break;
           default:
             return false;
@@ -272,6 +278,15 @@ module.exports = (sequelize, DataTypes) => {
       allowNull: false
     },
     happyNewYearEmailSentAt: {
+      type: DataTypes.DATE,
+      allowNull: true
+    },
+    republicDayEmailSent: {
+      type: DataTypes.BOOLEAN,
+      defaultValue: false,
+      allowNull: false
+    },
+    republicDayEmailSentAt: {
       type: DataTypes.DATE,
       allowNull: true
     }
